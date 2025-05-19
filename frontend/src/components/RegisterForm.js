@@ -100,6 +100,12 @@ const RegisterForm = () => {
     }
   };
 
+  // gender
+  const handleGender = (e) => {
+    setGender(e.target.value);
+    setSubmitted(false);
+  };
+
   // handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -113,7 +119,15 @@ const RegisterForm = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ username, email, password }),
+        body: JSON.stringify({
+          username,
+          displayName,
+          email,
+          password,
+          dateOfBirth,
+          gender,
+          profileimage,
+        }),
       });
       if (!response.ok) {
         throw new Error("Network response was not ok");
@@ -124,12 +138,6 @@ const RegisterForm = () => {
       console.error("Error:", error);
       setError("Registration failed. Please try again.");
     }
-  };
-
-  // gender
-  const handleGender = (e) => {
-    setGender(e.target.value);
-    setSubmitted(false);
   };
 
   return (
@@ -236,6 +244,11 @@ const RegisterForm = () => {
             Register
           </button>
         </div>
+
+        <p className="haveAccount">
+          Already have an account? <br />
+          <a href="/LoginPage">Login</a>
+        </p>
       </form>
     </div>
   );
