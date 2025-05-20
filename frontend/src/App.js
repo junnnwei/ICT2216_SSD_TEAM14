@@ -1,9 +1,10 @@
-import logo from './logo.svg';
+import logo from "./logo.svg";
 import { useState, useEffect } from "react";
-import './App.css';
+import "./App.css";
 import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
 import TestPage from "./pages/TestPage";
+
 import {
   BrowserRouter as Router,
   Routes,
@@ -12,6 +13,7 @@ import {
   Outlet,
 } from "react-router-dom";
 import axios from "axios";
+import LoginPage from "./pages/LoginPage";
 
 function App() {
   const [userId, setUserId] = useState(0);
@@ -28,6 +30,7 @@ function App() {
       <Routes>
         <Route path="/" element={<RegisterPage />} />
         {/* ^ To change to login */}
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
 
