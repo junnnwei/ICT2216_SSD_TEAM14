@@ -16,7 +16,7 @@ import axios from "axios";
 function App() {
   const [userId, setUserId] = useState(0);
 
-  const ProtectedRoute = ({ userId, redirectPath = "/login" }) => {
+  const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
     if (userId === 0) {
       return <Navigate to={redirectPath} replace />;
     }
@@ -26,7 +26,7 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/login" element={<RegisterPage />} />
+        <Route path="/" element={<RegisterPage />} />
         {/* ^ To change to login */}
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
