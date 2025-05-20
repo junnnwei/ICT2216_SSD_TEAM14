@@ -2,7 +2,6 @@ require("dotenv").config();
 const express = require("express");
 const mysql = require("mysql");
 const cors = require("cors");
-const fs = require("fs");
 const app = express();
 const PORT = 5000;
 
@@ -10,8 +9,6 @@ app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 // app.use(express.json());
 
-
-const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 const db = mysql.createConnection({
   user: process.env.DB_USER,
   host: process.env.DB_HOST,
@@ -109,7 +106,7 @@ app.post("/chats/group", (req, res) => {
 // To login
 app.post("/login", (req, res) => {
   const { username, password } = req.body;
-  const query = "SELECT * FROM users WHERE username = ? AND password = ?";
+  const query = "SELECT * FROM user WHERE username = ? AND password = ?";
   db.query(query, [username, password], (err, results) => {
     if (err) return res.status(500).send(err);
     if (results.length === 0)
@@ -124,7 +121,7 @@ app.post("/login", (req, res) => {
 app.post("/register", (req, res) => {
   const { username, display_name, email, password, dob, gender } = req.body;
   const query = `
-    INSERT INTO users (username, display_name, email, password, dob, gender)
+    INSERT INTO user (username, display_name, email, password, dob, gender)
     VALUES (?, ?, ?, ?, ?, ?)
   `;
   db.query(
@@ -137,27 +134,11 @@ app.post("/register", (req, res) => {
   );
 });
 
-app.post("/registerTest", (req, res) => {
-  const { username, display_name, email, password, dob, gender } = req.body;
-  const query = `
-    INSERT INTO users (username, display_name, email, password, dob, gender,profile_image)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `;
-  db.query(
-    query,
-    [username, display_name, email, password, dob, gender, defaultProfilePic],
-    (err, result) => {
-      if (err) return res.status(500).send(err);
-      res.send({ id: result.insertId });
-    }
-  );
-});
-
 // Setting functions -----------------------------------------------------------------------------------------
 // Get user info by user ID
 app.get("/user/:id", (req, res) => {
   const { id } = req.params;
-  const query = "SELECT * FROM users WHERE id = ?";
+  const query = "SELECT * FROM user WHERE id = ?";
   db.query(query, [id], (err, results) => {
     if (err) return res.status(500).send(err);
     if (results.length === 0) return res.status(404).send("User not found");
@@ -169,7 +150,7 @@ app.get("/user/:id", (req, res) => {
 app.put("/user/:id/display_name", (req, res) => {
   const { id } = req.params;
   const { display_name } = req.body;
-  const query = "UPDATE users SET display_name = ? WHERE id = ?";
+  const query = "UPDATE user SET display_name = ? WHERE id = ?";
   db.query(query, [display_name, id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
@@ -180,7 +161,7 @@ app.put("/user/:id/display_name", (req, res) => {
 app.put("/user/:id/is_premium", (req, res) => {
   const { id } = req.params;
   const { is_premium } = req.body;
-  const query = "UPDATE users SET is_premium = ? WHERE id = ?";
+  const query = "UPDATE user SET is_premium = ? WHERE id = ?";
   db.query(query, [is_premium, id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
@@ -191,7 +172,7 @@ app.put("/user/:id/is_premium", (req, res) => {
 app.put("/user/:id/profile_image", (req, res) => {
   const { id } = req.params;
   const { profile_image } = req.body;
-  const query = "UPDATE users SET profile_image = ? WHERE id = ?";
+  const query = "UPDATE user SET profile_image = ? WHERE id = ?";
   db.query(query, [profile_image, id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
@@ -202,7 +183,7 @@ app.put("/user/:id/profile_image", (req, res) => {
 app.put("/user/:id/profile_image", (req, res) => {
   const { id } = req.params;
   const { profile_image } = req.body;
-  const query = "UPDATE users SET profile_image = ? WHERE id = ?";
+  const query = "UPDATE user SET profile_image = ? WHERE id = ?";
   db.query(query, [profile_image, id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
@@ -260,7 +241,7 @@ app.post("/acceptFriend", (req, res) => {
 
 // Get all users
 app.get("/users", (req, res) => {
-  const query = "SELECT * FROM users";
+  const query = "SELECT * FROM user";
   db.query(query, (err, results) => {
     if (err) return res.status(500).send(err);
     res.json(results);
@@ -270,7 +251,7 @@ app.get("/users", (req, res) => {
 // Get users with pagination (limit and offset)
 app.get("/users/paginated", (req, res) => {
   const offset = parseInt(req.query.offset) || 0; // Starting index
-  const query = "SELECT * FROM users LIMIT 10 OFFSET ?";
+  const query = "SELECT * FROM user LIMIT 10 OFFSET ?";
   db.query(query, [offset], (err, results) => {
     if (err) return res.status(500).send(err);
     res.json(results);
@@ -281,7 +262,7 @@ app.get("/users/paginated", (req, res) => {
 app.get("/users/search", (req, res) => {
   const { q } = req.query;
   const query = `
-    SELECT * FROM users
+    SELECT * FROM user
     WHERE username LIKE ? OR display_name LIKE ?
   `;
   const searchTerm = `%${q}%`;
