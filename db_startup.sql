@@ -1,6 +1,6 @@
 -- Database
-CREATE DATABASE IF NOT EXISTS messaging_app CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE messaging_app;
+CREATE DATABASE IF NOT EXISTS ICT2216-SIT-CHAT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE ICT2216-SIT-CHAT;
 
 
 -- Table deletions for fresh startup

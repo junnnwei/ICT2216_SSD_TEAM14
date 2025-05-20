@@ -12,8 +12,7 @@ const db = mysql.createConnection({
   user: "root",
   host: "127.0.0.1",
   password: "sql_pass123^*",
-  //   database: "sit-chat_db",
-  database: "image_upload_db",
+  database: "ICT2216-SIT-CHAT",
 });
 
 app.get("/", (req, res) => {
