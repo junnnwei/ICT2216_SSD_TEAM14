@@ -11,10 +11,7 @@ app.use(express.json({ limit: "10mb" }));
 // app.use(express.json());
 
 
-const defaultProfilePic = fs.readFileSync(
-  "backend/default_profile_pic.txt",
-  "utf8"
-);
+const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 const db = mysql.createConnection({
   user: process.env.DB_USER,
   host: process.env.DB_HOST,
