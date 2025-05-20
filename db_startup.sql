@@ -12,10 +12,10 @@ DROP TABLE IF EXISTS `chat`;
 DROP TABLE IF EXISTS `chat_type`;
 DROP TABLE IF EXISTS `friend`;
 DROP TABLE IF EXISTS `friend_request`;
-DROP TABLE IF EXISTS `user`;
+DROP TABLE IF EXISTS `users`;
 
 -- USER
-CREATE TABLE user (
+CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
     display_name VARCHAR(50),
@@ -28,14 +28,14 @@ CREATE TABLE user (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 -- Sample USER data
-LOCK TABLES `user` WRITE;
-INSERT INTO `user` (id, username, display_name, email, password, dob, is_premium, gender, created_at) VALUES
+LOCK TABLES `users` WRITE;
+INSERT INTO `users` (id, username, display_name, email, password, dob, is_premium, gender, created_at) VALUES
 (1, 'alex', 'IAmNotAlex', 'alex@gmail.com', 'abc', '2000-01-01', FALSE, 'female', NOW()),
 (2, 'teoenming', 'IAmNotTeoEnMing', 'teoenming@gmail.com', 'abc', '1999-05-15', TRUE,  'male', NOW()),
 (3, 'abc', 'Tester', 'abc@example.com', 'abc', '2002-03-30', TRUE, 'other', NOW()),
 (4, 'stevenlim', 'Steven Lim', 'stevenlim@gmail.com', 'abc', '2001-07-21', FALSE, 'male', NOW()),
 (5, 'xqc', 'xqc', 'xqc@example.com', 'abc', '1995-12-12', FALSE, 'female', NOW());
-ALTER TABLE `user` AUTO_INCREMENT = 6;
+ALTER TABLE `users` AUTO_INCREMENT = 6;
 UNLOCK TABLES;
 
 
