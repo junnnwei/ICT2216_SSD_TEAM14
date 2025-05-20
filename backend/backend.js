@@ -1,3 +1,4 @@
+require("dotenv").config();
 const express = require("express");
 const mysql = require("mysql");
 const cors = require("cors");
@@ -9,10 +10,10 @@ app.use(express.json({ limit: "10mb" }));
 // app.use(express.json());
 
 const db = mysql.createConnection({
-  user: "root",
-  host: "127.0.0.1",
-  password: "sql_pass123^*",
-  database: "ICT2216-SIT-CHAT",
+  user: process.env.DB_USER,
+  host: process.env.DB_HOST,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
 });
 
 app.get("/", (req, res) => {
@@ -59,7 +60,6 @@ app.get("/chatMessages/:chat_id", (req, res) => {
   });
 });
 
-
 // Create 1-1 chats
 app.post("/chats/private", (req, res) => {
   const { user1_id, user2_id } = req.body;
@@ -90,7 +90,7 @@ app.post("/chats/group", (req, res) => {
   db.query(query, [name, created_by], (err, result) => {
     if (err) return res.status(500).send(err);
     const chatId = result.insertId;
-    const values = member_ids.map(user_id => [chatId, user_id]);
+    const values = member_ids.map((user_id) => [chatId, user_id]);
     const memberQuery = `
       INSERT INTO chat_members (chat_id, user_id) VALUES ?
     `;
