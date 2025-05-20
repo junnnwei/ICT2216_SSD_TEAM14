@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const mysql = require("mysql");
 const cors = require("cors");
+const fs = require("fs");
 const app = express();
 const PORT = 5000;
 
@@ -9,6 +10,11 @@ app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 // app.use(express.json());
 
+
+const defaultProfilePic = fs.readFileSync(
+  "backend/default_profile_pic.txt",
+  "utf8"
+);
 const db = mysql.createConnection({
   user: process.env.DB_USER,
   host: process.env.DB_HOST,
@@ -127,6 +133,22 @@ app.post("/register", (req, res) => {
   db.query(
     query,
     [username, display_name, email, password, dob, gender],
+    (err, result) => {
+      if (err) return res.status(500).send(err);
+      res.send({ id: result.insertId });
+    }
+  );
+});
+
+app.post("/registerTest", (req, res) => {
+  const { username, display_name, email, password, dob, gender } = req.body;
+  const query = `
+    INSERT INTO users (username, display_name, email, password, dob, gender,profile_image)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
+  db.query(
+    query,
+    [username, display_name, email, password, dob, gender, defaultProfilePic],
     (err, result) => {
       if (err) return res.status(500).send(err);
       res.send({ id: result.insertId });
