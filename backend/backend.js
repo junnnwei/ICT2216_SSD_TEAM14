@@ -2,8 +2,11 @@ require("dotenv").config();
 const express = require("express");
 const mysql = require("mysql2");
 const cors = require("cors");
+const fs = require("fs");
 const app = express();
 const PORT = 5000;
+
+const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
@@ -55,6 +58,7 @@ app.get("/chats/:userId", (req, res) => {
   `;
   db.query(query, [userId], (err, results) => {
     if (err) return res.status(500).send(err);
+    console.log(query);
     res.json(results);
   });
 });
@@ -129,12 +133,12 @@ app.post("/login", (req, res) => {
 app.post("/register", (req, res) => {
   const { username, display_name, email, password, dob, gender } = req.body;
   const query = `
-    INSERT INTO user (username, display_name, email, password, dob, gender)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO user (username, display_name, email, password, dob, gender,profile_image)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `;
   db.query(
     query,
-    [username, display_name, email, password, dob, gender],
+    [username, display_name, email, password, dob, gender, defaultProfilePic],
     (err, result) => {
       if (err) return res.status(500).send(err);
       res.send({ id: result.insertId });
