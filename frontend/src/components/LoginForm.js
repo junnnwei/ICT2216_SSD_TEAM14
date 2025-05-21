@@ -1,5 +1,5 @@
 import React from "react";
-import "../styles/RegisterPage.css";
+// import "../styles/RegisterPage.css";
 import { useNavigate } from "react-router-dom";
 
 const LoginForm = () => {
