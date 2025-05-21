@@ -8,6 +8,8 @@ const LoginForm = () => {
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState("");
 
+  const navigate = useNavigate();
+
   // // route to reset password page
   // function resetPassword() {
   //   const navigation = useNavigate();
