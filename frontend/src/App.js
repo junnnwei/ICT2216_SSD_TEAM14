@@ -4,6 +4,8 @@ import './App.css';
 import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
 import TestPage from "./pages/TestPage";
+import LoginPage from "./pages/LoginPage";
+
 import {
   BrowserRouter as Router,
   Routes,
@@ -14,7 +16,7 @@ import {
 import axios from "axios";
 
 function App() {
-  const [userId, setUserId] = useState(0);
+  const [userId, setUserId] = useState(3);
 
   const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
     if (userId === 0) {
@@ -26,7 +28,7 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<RegisterPage />} />
+        <Route path="/" element={<LoginPage/>} />
         {/* ^ To change to login */}
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
