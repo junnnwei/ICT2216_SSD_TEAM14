@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS `chat_type`;
 DROP TABLE IF EXISTS `friend`;
 DROP TABLE IF EXISTS `friend_request`;
 DROP TABLE IF EXISTS `user`;
+DROP TABLE IF EXISTS `message_content_type`;
 
 -- USER
 CREATE TABLE user (
@@ -177,8 +178,8 @@ INSERT INTO `message` (id, chat_id, sender_id, content, content_type_id, sent_at
 (3, 2, 3, 'Hello I am Tester, how are you?', 1, '2024-08-01 10:02:00'),       -- text message
 (4, 2, 5, 'Hello I am xqc, how are you?', 1, '2024-08-01 10:02:00'),       -- text message
 (5, 3, 2, 'Hello I am Teo En Ming, how are you?', 1, '2024-09-01 10:06:00'),    -- text message
-(6, 3, 5, 'Hello I am Teo En Ming, how are you?', 2, '2024-09-01 11:07:00'),     -- image message
-(7, 3, 3, 'Hello I am Tester, welcome to this group!', 1, '2024-09-01 11:05:00');      -- text message
+(6, 3, 5, 'Hello I am xqc, how are you?', 2, '2024-09-01 11:07:00'),     -- image message
+(7, 3, 3, 'Hello I am Tester, welcome to this group!', 1, '2024-09-01 11:10:00');      -- text message
 ALTER TABLE `message` AUTO_INCREMENT = 8;
 UNLOCK TABLES;
 
