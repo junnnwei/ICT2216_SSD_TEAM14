@@ -1,6 +1,6 @@
-import logo from './logo.svg';
+import logo from "./logo.svg";
 import { useState, useEffect } from "react";
-import './App.css';
+import "./App.css";
 import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
 import TestPage from "./pages/TestPage";
@@ -30,6 +30,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LoginPage/>} />
         {/* ^ To change to login */}
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
 

@@ -1,5 +1,6 @@
 import React from "react";
 // import "../styles/RegisterPage.css";
+import { useNavigate } from "react-router-dom";
 
 const RegisterForm = () => {
   const [username, setUsername] = React.useState("");
@@ -8,8 +9,10 @@ const RegisterForm = () => {
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [dateOfBirth, setDateOfBirth] = React.useState("");
-  const [profileimage, setProfileImage] = React.useState(null);
+  // const [profileimage, setProfileImage] = React.useState(null);
   const [gender, setGender] = React.useState("");
+
+  const navigate = useNavigate();
 
   // check for errors
   const [submitted, setSubmitted] = React.useState(false);
@@ -89,16 +92,16 @@ const RegisterForm = () => {
   };
 
   // Profile pic
-  const handleProfileImage = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileImage(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+  // const handleProfileImage = (e) => {
+  //   const file = e.target.files[0];
+  //   if (file) {
+  //     const reader = new FileReader();
+  //     reader.onloadend = () => {
+  //       setProfileImage(reader.result);
+  //     };
+  //     reader.readAsDataURL(file);
+  //   }
+  // };
 
   // gender
   const handleGender = (e) => {
@@ -109,34 +112,40 @@ const RegisterForm = () => {
   // handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
     }
+
     try {
-      const response = await fetch("http://localhost:5000/api/register", {
+      const response = await fetch("http://localhost:5000/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          username,
-          displayName,
-          email,
-          password,
-          dateOfBirth,
-          gender,
-          profileimage,
+          username: username,
+          display_name: displayName,
+          email: email,
+          password: password,
+          dob: dateOfBirth,
+          gender: gender,
         }),
       });
+
       if (!response.ok) {
-        throw new Error("Network response was not ok");
+        const message = await response.text();
+        throw new Error(message || "Failed to register.");
       }
+
       const data = await response.json();
-      console.log(data);
+      console.log("Registration successful:", data);
+      setSubmitted(true);
+      navigate("/login");
     } catch (error) {
-      console.error("Error:", error);
-      setError("Registration failed. Please try again.");
+      console.error("Error:", error.message);
+      setError("Registration failed. " + error.message);
     }
   };
 
@@ -171,7 +180,7 @@ const RegisterForm = () => {
         <br />
         <label className="input">Email</label>
         <input
-          onchange={handleEmail}
+          onChange={handleEmail}
           type="email"
           value={email}
           placeholder="Enter your email"
@@ -180,18 +189,18 @@ const RegisterForm = () => {
         <br />
         <label className="label">Password</label>
         <input
-          onchange={handlePassword}
+          onChange={handlePassword}
           type="password"
-          value="password"
+          value={password}
           placeholder="Enter your password"
         />
 
         <br />
         <label className="label">Confirm Password</label>
         <input
-          onchange={handleConfirmPassword}
+          onChange={handleConfirmPassword}
           type="password"
-          value="confirmPassword"
+          value={confirmPassword}
           placeholder="Confirm your password"
         />
 
@@ -199,15 +208,15 @@ const RegisterForm = () => {
 
         <label className="label">Date of Birth</label>
         <input
-          onchange={handleDateOfBirth}
+          onChange={handleDateOfBirth}
           type="date"
-          value="dateOfBirth"
+          value={dateOfBirth}
           placeholder="Enter your date of birth"
         />
 
         <br />
-        <label className="label">Profile Image</label>
-        <input onchange={handleProfileImage} type="file" accept="image/*" />
+        {/* <label className="label">Profile Image</label>
+        <input onChange={handleProfileImage} type="file" accept="image/*" /> */}
 
         <br />
         <label className="label">Gender</label>
@@ -231,6 +240,7 @@ const RegisterForm = () => {
           <input
             type="radio"
             id="Others"
+            value="Others"
             checked={gender === "Others"}
             onChange={handleGender}
           />{" "}
@@ -246,8 +256,7 @@ const RegisterForm = () => {
         </div>
 
         <p className="haveAccount">
-          Already have an account? <br />
-          <a href="/LoginPage">Login</a>
+          Already have an account? <a href="/login">Login</a>
         </p>
       </form>
     </div>
