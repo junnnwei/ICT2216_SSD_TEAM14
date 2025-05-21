@@ -5,16 +5,20 @@ import { mockChatList } from "../mockData/mockChatList";
 const ChatList = ({ selectedChatId, chatList, onSelect }) => {
   return (
     <div className="chat-list">
-      {mockChatList.map((chat) => (
+      {chatList.map((chat) => (
         <div
           key={chat.id}
           className={`chat-item${
-            chat.id === selectedChatId ? "-selected" : ""
+            chat.chat_id === selectedChatId ? "-selected" : ""
           }`}
-          onClick={() => onSelect(chat.id)}
+          onClick={() => onSelect(chat.chat_id)}
         >
-          <div className="chat-name">{chat.name}</div>
-          <div className="chat-last-message">{chat.lastMessage}</div>
+          <div className="chat-name">{chat.chat_name}</div>
+          <div className="chat-last-message">
+            {chat.last_message && chat.last_message.length > 25
+              ? chat.last_message.slice(0, 25) + "..."
+              : chat.last_message}
+          </div>
         </div>
       ))}
     </div>

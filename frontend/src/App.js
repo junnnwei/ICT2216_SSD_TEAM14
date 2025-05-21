@@ -28,14 +28,14 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<LoginPage/>} />
+        <Route path="/" element={<LoginPage />} />
         {/* ^ To change to login */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
 
         <Route element={<ProtectedRoute userId={userId} />}>
-          <Route path="/chat" element={<MainChatPage />} />
+          <Route path="/chat" element={<MainChatPage userId={userId} />} />
         </Route>
       </Routes>
     </Router>

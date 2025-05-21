@@ -50,15 +50,51 @@ app.post("/sendMessage", (req, res) => {
 // To get list of chats of user by user_id
 app.get("/chats/:userId", (req, res) => {
   const { userId } = req.params;
+  // const query = `
+  //   SELECT chat.*
+  //   FROM chat_member
+  //   JOIN chat ON chat_member.chat_id = chat.id
+  //   WHERE chat_member.user_id = ?
+  // `;
+  // db.query(query, [userId], (err, results) => {
   const query = `
-    SELECT chat.*
-    FROM chat_member
-    JOIN chat ON chat_member.chat_id = chat.id
-    WHERE chat_member.user_id = ?
+    SELECT 
+      c.id AS chat_id,
+      CASE 
+        WHEN ct.name = 'private' THEN MAX(u2.display_name)
+        ELSE c.name
+      END AS chat_name,
+      MAX(m.content) AS last_message,
+      CASE 
+        WHEN ct.name = 'private' THEN MAX(u2.profile_image)
+        ELSE (
+          SELECT u3.profile_image
+          FROM chat_member cm3
+          JOIN user u3 ON cm3.user_id = u3.id
+          WHERE cm3.chat_id = c.id AND u3.id != ?
+          LIMIT 1
+        )
+      END AS profile_image
+    FROM chat_member cm
+    JOIN chat c ON cm.chat_id = c.id
+    JOIN chat_type ct ON c.chat_type_id = ct.id
+    LEFT JOIN (
+      SELECT m1.*
+      FROM message m1
+      INNER JOIN (
+        SELECT chat_id, MAX(sent_at) AS max_sent_at
+        FROM message
+        GROUP BY chat_id
+      ) m2 ON m1.chat_id = m2.chat_id AND m1.sent_at = m2.max_sent_at
+    ) m ON m.chat_id = c.id
+    LEFT JOIN chat_member cm2 ON ct.name = 'private' AND cm2.chat_id = c.id AND cm2.user_id != ?
+    LEFT JOIN user u2 ON ct.name = 'private' AND u2.id = cm2.user_id
+    WHERE cm.user_id = ?
+    GROUP BY c.id
+    ORDER BY MAX(m.sent_at) DESC
   `;
-  db.query(query, [userId], (err, results) => {
+  db.query(query, [userId, userId, userId], (err, results) => {
     if (err) return res.status(500).send(err);
-    console.log(query);
     res.json(results);
   });
 });
@@ -66,10 +102,16 @@ app.get("/chats/:userId", (req, res) => {
 // To get all messages of a chat by chat_id
 app.get("/chatMessages/:chat_id", (req, res) => {
   const { chat_id } = req.params;
-  db.query("SELECT * FROM message WHERE chat_id = ?", [id], (err, results) => {
-    if (err || results.length === 0) return res.status(404).send("Not found");
-    res.send(results[0]);
-  });
+  console.log("Requested chat_id:", chat_id);
+  db.query(
+    "SELECT * FROM message WHERE chat_id = ?",
+    [chat_id],
+    (err, results) => {
+      if (err) return res.status(500).send(err);
+      console.log("Requested results:", results);
+      res.json(results);
+    }
+  );
 });
 
 // Create 1-1 chats

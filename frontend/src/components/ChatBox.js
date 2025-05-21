@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 
-const ChatBox = ({ currentUserId, selectedChatId, messages }) => {
+const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
 
@@ -14,20 +14,20 @@ const ChatBox = ({ currentUserId, selectedChatId, messages }) => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [filteredMessages, selectedChatId]);
+  }, [messages, selectedChatId]);
 
 
   return (
     <div className="chat-box">
       {selectedChatId ? (
         <>
-          <h2 className="chat-header">Chat ID: {selectedChatId}</h2>
+          <h2 className="chat-header">{selectedChatName}</h2>
           <div className="messages">
-            {filteredMessages.map((msg) => (
+            {messages.map((msg) => (
               <div
                 key={msg.id}
                 className={`message ${
-                  msg.senderId === currentUserId
+                  msg.sender_id === currentUserId
                     ? "chat-message-sent"
                     : "chat-message-receive"
                 }`}

@@ -1,20 +1,54 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import ChatList from "../components/ChatList";
 import ChatBox from "../components/ChatBox";
 import SettingsPopup from "../components/SettingsPopup";
 import ProfilePopup from "../components/ProfilePopup";
 import { mockChatList } from "../mockData/mockChatList";
 import { mockChatMessages } from "../mockData/mockChatMessages";
+import LoadingSpinner from "../components/LoadingSpinner";
 import "../styles/MainChatPage.css";
 import "../styles/SettingsPopUp.css";
 import "../styles/ProfilePopUp.css";
 
-const MainChatPage = () => {
+const MainChatPage = ({ userId }) => {
   // const [selectedChat, setSelectedChat] = useState(mockChats[0]);
   const [selectedChatId, setSelectedChatId] = useState(null);
+  const [selectedChatName, setSelectedChatName] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState(1);
+  // const [currentUserId, setCurrentUserId] = useState(1);
+  const [currentUserId, setCurrentUserId] = useState(userId);
+  const [chatList, setChatList] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [loadingChats, setLoadingChats] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+
+  // Fetch chat list for current user
+  useEffect(() => {
+    setLoadingChats(true);
+    fetch(`http://localhost:5000/chats/${currentUserId}`)
+      .then((res) => res.json())
+      // .then((data) => setChatList(data))
+      .then((data) => setChatList(data))
+      .catch((err) => console.error("Failed to fetch chats", err))
+      .finally(() => {
+        setLoadingChats(false);
+      });
+  }, [currentUserId]);
+
+  // Fetch messages for selected chat
+  useEffect(() => {
+    if (selectedChatId) {
+      setLoadingMessages(true);
+      fetch(`http://localhost:5000/chatMessages/${selectedChatId}`)
+        .then((res) => res.json())
+        .then((data) => setMessages(Array.isArray(data) ? data : [data]))
+        .catch((err) => console.error("Failed to fetch messages", err))
+        .finally(() => setLoadingMessages(false));
+    } else {
+      setMessages([]);
+    }
+  }, [selectedChatId]);
 
   const closePopups = () => {
     setShowSettings(false);
@@ -22,6 +56,16 @@ const MainChatPage = () => {
   };
 
   const isPopupActive = showSettings || showProfile;
+
+  if (loadingChats) {
+    return <LoadingSpinner />;
+  }
+
+  const handleSelectChat = (chat_id) => {
+    const chat = chatList.find((c) => c.chat_id === chat_id);
+    setSelectedChatId(chat_id);
+    setSelectedChatName(chat ? chat.chat_name : null);
+  };
 
   return (
     <div className="main-container">
@@ -33,16 +77,21 @@ const MainChatPage = () => {
         </div>
         <ChatList
           selectedChatId={selectedChatId}
-          chatList={mockChatList}
-          onSelect={setSelectedChatId}
+          chatList={chatList}
+          onSelect={handleSelectChat}
         />
       </div>
       <div className="chat-window">
-        <ChatBox
-          currentUserId={currentUserId}
-          selectedChatId={selectedChatId}
-          messages={mockChatMessages}
-        />
+        {loadingMessages ? (
+          <LoadingSpinner />
+        ) : (
+          <ChatBox
+            currentUserId={currentUserId}
+            selectedChatId={selectedChatId}
+            selectedChatName={selectedChatName}
+            messages={messages}
+          />
+        )}
       </div>
 
       {showSettings && <SettingsPopup onClose={() => setShowSettings(false)} />}
