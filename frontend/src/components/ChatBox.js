@@ -13,6 +13,7 @@ const ChatBox = ({
   selectedFile,
   setShowAttachPhoto,
   showAttachPhoto,
+  loadChatList
 }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
@@ -53,6 +54,7 @@ const ChatBox = ({
       });
       setNewMessage("");
       if (loadMessages) loadMessages();
+      if (loadChatList) loadChatList(); 
     } catch (err) {
       console.error("Failed to send message", err);
     }

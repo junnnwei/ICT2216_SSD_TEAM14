@@ -32,18 +32,15 @@ const MainChatPage = ({ userId }) => {
 
   const [selectedFile, setSelectedFile] = useState(null);
 
-  // Fetch chat list for current user
-  useEffect(() => {
-    setLoadingChats(true);
+
+
+  const loadChatList = () => {
     fetch(`http://localhost:5000/chats/${currentUserId}`)
       .then((res) => res.json())
       .then((data) => setChatList(data))
       .catch((err) => console.error("Failed to fetch chats", err))
-      .finally(() => {
-        setLoadingChats(false);
-      });
-  }, [currentUserId]);
-
+      .finally(() => setLoadingChats(false));
+  };
   const loadMessages = () => {
     if (selectedChatId) {
       setLoadingMessages(true);
@@ -57,11 +54,17 @@ const MainChatPage = ({ userId }) => {
     }
   };
 
+  // Fetch chat list for current user
+  useEffect(() => {
+    setLoadingChats(true);
+    loadChatList();
+  }, [currentUserId]);
 
   // Fetch messages for selected chat
   useEffect(() => {
     loadMessages();
   }, [selectedChatId]);
+  
 
   const closePopups = () => {
     setShowSettings(false);
@@ -106,6 +109,7 @@ const MainChatPage = ({ userId }) => {
             selectedChatName={selectedChatName}
             selectedChatType={selectedChatType}
             loadMessages={loadMessages}
+            loadChatList={loadChatList}
             setSelectedFile={setSelectedFile}
             selectedFile={selectedFile}
             setShowAttachPhoto={setShowAttachPhoto}
