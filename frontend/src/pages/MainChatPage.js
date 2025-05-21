@@ -14,6 +14,7 @@ const MainChatPage = ({ userId }) => {
   // const [selectedChat, setSelectedChat] = useState(mockChats[0]);
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedChatName, setSelectedChatName] = useState(null);
+  const [selectedChatType, setSelectedChatType] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   // const [currentUserId, setCurrentUserId] = useState(1);
@@ -65,6 +66,8 @@ const MainChatPage = ({ userId }) => {
     const chat = chatList.find((c) => c.chat_id === chat_id);
     setSelectedChatId(chat_id);
     setSelectedChatName(chat ? chat.chat_name : null);
+    console.log(chat)
+    setSelectedChatType(chat.chat_type_id);
   };
 
   return (
@@ -89,6 +92,7 @@ const MainChatPage = ({ userId }) => {
             currentUserId={currentUserId}
             selectedChatId={selectedChatId}
             selectedChatName={selectedChatName}
+            selectedChatType={selectedChatType}
             messages={messages}
           />
         )}

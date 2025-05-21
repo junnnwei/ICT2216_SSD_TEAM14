@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 
-const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName }) => {
+const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, selectedChatType }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
 
@@ -32,7 +32,9 @@ const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName }) 
                     : "chat-message-receive"
                 }`}
               >
-                {/* <p className="chat-message-text">{msg.content}</p> */}
+                {msg.sender_id !== currentUserId && selectedChatType === 2 && (
+                  <div className="sender-name"><strong>{msg.display_name}</strong></div>
+                )}
                 <p className="chat-message-text">
                   {msg.content.split("\n").map((line, index) => (
                     <React.Fragment key={index}>

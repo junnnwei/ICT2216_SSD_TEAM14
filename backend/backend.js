@@ -50,16 +50,10 @@ app.post("/sendMessage", (req, res) => {
 // To get list of chats of user by user_id
 app.get("/chats/:userId", (req, res) => {
   const { userId } = req.params;
-  // const query = `
-  //   SELECT chat.*
-  //   FROM chat_member
-  //   JOIN chat ON chat_member.chat_id = chat.id
-  //   WHERE chat_member.user_id = ?
-  // `;
-  // db.query(query, [userId], (err, results) => {
   const query = `
     SELECT 
       c.id AS chat_id,
+      c.chat_type_id,
       CASE 
         WHEN ct.name = 'private' THEN MAX(u2.display_name)
         ELSE c.name
@@ -102,13 +96,14 @@ app.get("/chats/:userId", (req, res) => {
 // To get all messages of a chat by chat_id
 app.get("/chatMessages/:chat_id", (req, res) => {
   const { chat_id } = req.params;
-  console.log("Requested chat_id:", chat_id);
   db.query(
-    "SELECT * FROM message WHERE chat_id = ?",
+    `SELECT m.*, u.display_name
+     FROM message m
+     JOIN user u ON m.sender_id = u.id
+     WHERE m.chat_id = ?`,
     [chat_id],
     (err, results) => {
       if (err) return res.status(500).send(err);
-      console.log("Requested results:", results);
       res.json(results);
     }
   );
