@@ -37,8 +37,7 @@ const MainChatPage = ({ userId }) => {
       });
   }, [currentUserId]);
 
-  // Fetch messages for selected chat
-  useEffect(() => {
+  const loadMessages = () => {
     if (selectedChatId) {
       setLoadingMessages(true);
       fetch(`http://localhost:5000/chatMessages/${selectedChatId}`)
@@ -49,6 +48,10 @@ const MainChatPage = ({ userId }) => {
     } else {
       setMessages([]);
     }
+  };
+  // Fetch messages for selected chat
+  useEffect(() => {
+    loadMessages();
   }, [selectedChatId]);
 
   const closePopups = () => {
@@ -93,6 +96,7 @@ const MainChatPage = ({ userId }) => {
             selectedChatId={selectedChatId}
             selectedChatName={selectedChatName}
             selectedChatType={selectedChatType}
+            loadMessages={loadMessages}
             messages={messages}
           />
         )}

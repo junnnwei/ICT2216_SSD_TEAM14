@@ -1,14 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 
-const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, selectedChatType }) => {
+const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, selectedChatType, loadMessages }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
 
-  const filteredMessages = messages.filter(
-    (msg) => msg.chatId === selectedChatId
-  );
-
-  
 
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -16,6 +11,27 @@ const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, se
     }
   }, [messages, selectedChatId]);
 
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim()) return;
+    const payload = {
+      chat_id: selectedChatId,
+      sender_id: currentUserId,
+      content: newMessage,
+      content_type_id: 1,
+    };
+    try {
+      await fetch("http://localhost:5000/sendMessage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      setNewMessage("");
+      if (loadMessages) loadMessages();
+    } catch (err) {
+      console.error("Failed to send message", err);
+    }
+  };
 
   return (
     <div className="chat-box">
@@ -33,7 +49,9 @@ const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, se
                 }`}
               >
                 {msg.sender_id !== currentUserId && selectedChatType === 2 && (
-                  <div className="sender-name"><strong>{msg.display_name}</strong></div>
+                  <div className="sender-name">
+                    <strong>{msg.display_name}</strong>
+                  </div>
                 )}
                 <p className="chat-message-text">
                   {msg.content.split("\n").map((line, index) => (
@@ -56,7 +74,9 @@ const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, se
               onChange={(e) => setNewMessage(e.target.value)}
               rows={1}
             />
-            <button className="send-button">Send</button>
+            <button className="send-button" onClick={handleSendMessage}>
+              Send
+            </button>
           </div>
         </>
       ) : (
