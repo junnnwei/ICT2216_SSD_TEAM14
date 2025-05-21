@@ -1,9 +1,21 @@
 import React, { useState, useEffect, useRef } from "react";
+import AttachPhotoPopup from "./AttachPhotoPopup";
+import axios from "axios";
 
-const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, selectedChatType, loadMessages }) => {
+const ChatBox = ({
+  currentUserId,
+  selectedChatId,
+  messages,
+  selectedChatName,
+  selectedChatType,
+  loadMessages,
+  setSelectedFile,
+  selectedFile,
+  setShowAttachPhoto,
+  showAttachPhoto,
+}) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
-
 
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -11,15 +23,28 @@ const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, se
     }
   }, [messages, selectedChatId]);
 
+  // useEffect(() => {
+  //   console.log("selectedFile updated:", selectedFile);
+  // }, [selectedFile]);
 
-  const handleSendMessage = async () => {
-    if (!newMessage.trim()) return;
+  const handleFileChange = (e) => {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setSelectedFile(reader.result.split(",")[1]);
+      };
+    reader.readAsDataURL(file);
+    };
+
+  const handleSendMessage = async (content, messageType) => {
+    // if (!newMessage.trim()) return;
     const payload = {
       chat_id: selectedChatId,
       sender_id: currentUserId,
-      content: newMessage,
-      content_type_id: 1,
+      content: content,
+      content_type_id: messageType,
     };
+
     try {
       await fetch("http://localhost:5000/sendMessage", {
         method: "POST",
@@ -53,19 +78,41 @@ const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, se
                     <strong>{msg.display_name}</strong>
                   </div>
                 )}
-                <p className="chat-message-text">
-                  {msg.content.split("\n").map((line, index) => (
-                    <React.Fragment key={index}>
-                      {line}
-                      <br />
-                    </React.Fragment>
-                  ))}
-                </p>
+                {msg.content_type_id === 1 ? (
+                  <p className="chat-message-text">
+                    {msg.content.split("\n").map((line, index) => (
+                      <React.Fragment key={index}>
+                        {line}
+                        <br />
+                      </React.Fragment>
+                    ))}
+                  </p>
+                ) : msg.content_type_id === 2 ? (
+                  <img
+                    className="chat-message-image"
+                    src={`data:image/*;base64,${msg.content}`}
+                    alt="attachment"
+                    style={{
+                      maxWidth: "200px",
+                      maxHeight: "200px",
+                      borderRadius: "8px",
+                    }}
+                  />
+                ) : null}
               </div>
             ))}
             <div ref={messagesEndRef} />
           </div>
           <div className="message-input-container">
+            <button
+              className="attach-button"
+              style={{ marginRight: "8px" }}
+              title="Attach file"
+              type="button"
+              onClick={() => setShowAttachPhoto(true)}
+            >
+              📎
+            </button>
             <textarea
               type="text"
               className="message-input"
@@ -74,9 +121,23 @@ const ChatBox = ({ currentUserId, selectedChatId, messages, selectedChatName, se
               onChange={(e) => setNewMessage(e.target.value)}
               rows={1}
             />
-            <button className="send-button" onClick={handleSendMessage}>
+            <button
+              className="send-button"
+              onClick={() => handleSendMessage(newMessage, 1)}
+            >
               Send
             </button>
+
+            {showAttachPhoto && (
+              <AttachPhotoPopup
+                selectedFile={selectedFile}
+                handleUpload={() => {handleSendMessage(selectedFile, 2);setShowAttachPhoto(false);}}
+                handleFileChange={handleFileChange}
+                onClose={() => {
+                  setShowAttachPhoto(false);
+                }}
+              />
+            )}
           </div>
         </>
       ) : (

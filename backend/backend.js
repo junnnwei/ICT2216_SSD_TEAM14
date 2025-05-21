@@ -59,6 +59,7 @@ app.get("/chats/:userId", (req, res) => {
         ELSE c.name
       END AS chat_name,
       MAX(m.content) AS last_message,
+      MAX(m.content_type_id) AS last_message_type,
       CASE 
         WHEN ct.name = 'private' THEN MAX(u2.profile_image)
         ELSE (
@@ -100,7 +101,8 @@ app.get("/chatMessages/:chat_id", (req, res) => {
     `SELECT m.*, u.display_name
      FROM message m
      JOIN user u ON m.sender_id = u.id
-     WHERE m.chat_id = ?`,
+     WHERE m.chat_id = ?
+     ORDER BY m.sent_at ASC`,
     [chat_id],
     (err, results) => {
       if (err) return res.status(500).send(err);

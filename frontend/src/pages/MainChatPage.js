@@ -11,25 +11,32 @@ import "../styles/SettingsPopUp.css";
 import "../styles/ProfilePopUp.css";
 
 const MainChatPage = ({ userId }) => {
-  // const [selectedChat, setSelectedChat] = useState(mockChats[0]);
+  // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedChatName, setSelectedChatName] = useState(null);
   const [selectedChatType, setSelectedChatType] = useState(null);
+
+  // Manage popups
   const [showSettings, setShowSettings] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  // const [currentUserId, setCurrentUserId] = useState(1);
+  const [showAttachPhoto, setShowAttachPhoto] = useState(false);
+
+  // Track current user's data
   const [currentUserId, setCurrentUserId] = useState(userId);
   const [chatList, setChatList] = useState([]);
   const [messages, setMessages] = useState([]);
+
+  // Loading states
   const [loadingChats, setLoadingChats] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
+
+  const [selectedFile, setSelectedFile] = useState(null);
 
   // Fetch chat list for current user
   useEffect(() => {
     setLoadingChats(true);
     fetch(`http://localhost:5000/chats/${currentUserId}`)
       .then((res) => res.json())
-      // .then((data) => setChatList(data))
       .then((data) => setChatList(data))
       .catch((err) => console.error("Failed to fetch chats", err))
       .finally(() => {
@@ -49,6 +56,8 @@ const MainChatPage = ({ userId }) => {
       setMessages([]);
     }
   };
+
+
   // Fetch messages for selected chat
   useEffect(() => {
     loadMessages();
@@ -69,10 +78,10 @@ const MainChatPage = ({ userId }) => {
     const chat = chatList.find((c) => c.chat_id === chat_id);
     setSelectedChatId(chat_id);
     setSelectedChatName(chat ? chat.chat_name : null);
-    console.log(chat)
     setSelectedChatType(chat.chat_type_id);
   };
 
+  
   return (
     <div className="main-container">
       {isPopupActive && <div className="overlay" onClick={closePopups}></div>}
@@ -97,6 +106,10 @@ const MainChatPage = ({ userId }) => {
             selectedChatName={selectedChatName}
             selectedChatType={selectedChatType}
             loadMessages={loadMessages}
+            setSelectedFile={setSelectedFile}
+            selectedFile={selectedFile}
+            setShowAttachPhoto={setShowAttachPhoto}
+            showAttachPhoto={showAttachPhoto}
             messages={messages}
           />
         )}
