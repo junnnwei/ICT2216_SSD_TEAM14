@@ -173,13 +173,13 @@ CREATE TABLE message (
 -- Sample MESSAGE data
 LOCK TABLES `message` WRITE;
 INSERT INTO `message` (id, chat_id, sender_id, content, content_type_id, sent_at) VALUES
-(1, 1, 2, 'Hello I am Teo En Ming, how are you?', 1, '2024-07-01 10:01:00'),      -- text message
-(2, 1, 3, 'Hello I am Tester, how are you?', 1, '2024-07-01 10:01:00'),      -- text message
-(3, 2, 3, 'Hello I am Tester, how are you?', 1, '2024-08-01 10:02:00'),       -- text message
-(4, 2, 5, 'Hello I am xqc, how are you?', 1, '2024-08-01 10:02:00'),       -- text message
-(5, 3, 2, 'Hello I am Teo En Ming, how are you?', 1, '2024-09-01 10:06:00'),    -- text message
-(6, 3, 5, 'Hello I am xqc, how are you?', 2, '2024-09-01 11:07:00'),     -- image message
-(7, 3, 3, 'Hello I am Tester, welcome to this group!', 1, '2024-09-01 11:10:00');      -- text message
+(1, 1, 2, 'Hello I am Teo En Ming, how are you?', 1, '2024-07-01 10:01:00'), 
+(2, 1, 3, 'Hello I am Tester, how are you?', 1, '2024-07-01 10:01:00'), 
+(3, 2, 3, 'Hello I am Tester, how are you?', 1, '2024-08-01 10:02:00'), 
+(4, 2, 5, 'Hello I am xqc, how are you?', 1, '2024-08-01 10:02:00'), 
+(5, 3, 2, 'Hello I am Teo En Ming, how are you?', 1, '2024-09-01 10:06:00'),  
+(6, 3, 5, 'Hello I am xqc, how are you?', 2, '2024-09-01 11:07:00'), 
+(7, 3, 3, 'Hello I am Tester, welcome to this group!', 1, '2024-09-01 11:10:00'); 
 ALTER TABLE `message` AUTO_INCREMENT = 8;
 UNLOCK TABLES;
 
