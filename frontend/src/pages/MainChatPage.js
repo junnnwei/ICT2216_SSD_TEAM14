@@ -10,6 +10,9 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import "../styles/MainChatPage.css";
 import "../styles/SettingsPopUp.css";
 import "../styles/ProfilePopUp.css";
+import "../styles/AddFriend.css"
+import AddFriend from "../components/AddFriendPopUp";
+
 
 const MainChatPage = ({ userId }) => {
   // To track selected chat
@@ -21,6 +24,7 @@ const MainChatPage = ({ userId }) => {
   const [showSettings, setShowSettings] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showAttachPhoto, setShowAttachPhoto] = useState(false);
+  const [showAddFriend, setShowAddFriend] = useState(false);
 
   // Track current user's data
   const [currentUserId, setCurrentUserId] = useState(userId);
@@ -111,9 +115,10 @@ const MainChatPage = ({ userId }) => {
   const closePopups = () => {
     setShowSettings(false);
     setShowProfile(false);
+    setShowAddFriend(false);
   };
 
-  const isPopupActive = showSettings || showProfile;
+  const isPopupActive = showSettings || showProfile || showAddFriend;
 
   if (loadingChats) {
     return <LoadingSpinner />;
@@ -133,6 +138,7 @@ const MainChatPage = ({ userId }) => {
         <div className="top-bar">
           <button onClick={() => setShowProfile(true)}>Profile</button>
           <button onClick={() => setShowSettings(true)}>Settings</button>
+          <button onClick={() => setShowAddFriend(true)}>Add Friend</button>
         </div>
         <ChatList
           selectedChatId={selectedChatId}
@@ -161,9 +167,24 @@ const MainChatPage = ({ userId }) => {
         )}
       </div>
 
-      
-      {showSettings && <SettingsPopup userId={currentUserId} onClose={() => setShowSettings(false)} />}
-      {showProfile && <ProfilePopup userId={currentUserId} onClose={() => setShowProfile(false)} />}
+      {showSettings && (
+        <SettingsPopup
+          userId={currentUserId}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+      {showProfile && (
+        <ProfilePopup
+          userId={currentUserId}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
+      {showAddFriend && (
+        <AddFriend
+          currentUserId={currentUserId}
+          onClose={() => setShowAddFriend(false)}
+        />
+      )}
     </div>
   );
 };

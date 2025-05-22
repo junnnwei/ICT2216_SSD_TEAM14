@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import "../styles/AddFriends.css";
 
 const AddFriend = ({ currentUserId, onClose }) => {
   const [query, setQuery] = useState("");
