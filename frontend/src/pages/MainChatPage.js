@@ -161,8 +161,9 @@ const MainChatPage = ({ userId }) => {
         )}
       </div>
 
-      {showSettings && <SettingsPopup onClose={() => setShowSettings(false)} />}
-      {showProfile && <ProfilePopup onClose={() => setShowProfile(false)} />}
+      
+      {showSettings && <SettingsPopup userId={currentUserId} onClose={() => setShowSettings(false)} />}
+      {showProfile && <ProfilePopup userId={currentUserId} onClose={() => setShowProfile(false)} />}
     </div>
   );
 };
