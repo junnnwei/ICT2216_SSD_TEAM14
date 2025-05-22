@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import FriendProfilePopup from "./FriendProfilePopup";// For friend profile popup
 import AttachPhotoPopup from "./AttachPhotoPopup";
 import axios from "axios";
 
@@ -17,6 +18,7 @@ const ChatBox = ({
 }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
+  const [popupUserId, setPopupUserId] = useState(null); // For friend profile popup
 
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -61,6 +63,7 @@ const ChatBox = ({
   };
 
   return (
+    <>
     <div className="chat-box">
       {selectedChatId ? (
         <>
@@ -77,7 +80,8 @@ const ChatBox = ({
               >
                 {msg.sender_id !== currentUserId && selectedChatType === 2 && (
                   <div className="sender-name">
-                    <strong>{msg.display_name}</strong>
+                    <strong onClick={() => setPopupUserId(msg.sender_id)} // For friend profile popup
+                      >{msg.display_name}</strong>
                   </div>
                 )}
                 {msg.content_type_id === 1 ? (
@@ -146,6 +150,11 @@ const ChatBox = ({
         <div>Please choose a chat</div>
       )}
     </div>
+    {/* Friend Profile Popup */}
+    {popupUserId && (
+      <FriendProfilePopup userId={popupUserId} onClose={() => setPopupUserId(null)} />
+    )}
+  </>
   );
 };
 
