@@ -16,7 +16,7 @@ import {
 import axios from "axios";
 
 function App() {
-  const [userId, setUserId] = useState(3);
+  const [userId, setUserId] = useState(0);
 
   const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
     if (userId === 0) {
