@@ -1,6 +1,5 @@
 import React from "react";
 
-import { mockChatList } from "../mockData/mockChatList";
 
 const ChatList = ({ selectedChatId, chatList, onSelect }) => {
   return (

@@ -4,8 +4,6 @@ import ChatList from "../components/ChatList";
 import ChatBox from "../components/ChatBox";
 import SettingsPopup from "../components/SettingsPopup";
 import ProfilePopup from "../components/ProfilePopup";
-import { mockChatList } from "../mockData/mockChatList";
-import { mockChatMessages } from "../mockData/mockChatMessages";
 import LoadingSpinner from "../components/LoadingSpinner";
 import "../styles/MainChatPage.css";
 import "../styles/SettingsPopUp.css";
