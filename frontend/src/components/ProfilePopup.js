@@ -18,14 +18,13 @@ const ProfilePopup = ({ onClose }) => {
       <h3>Profile</h3>
       {user ? (
         <div>
-          <p><strong>ID:</strong> {user.id}</p>
           <p><strong>Username:</strong> {user.username}</p>
           <p><strong>Display Name:</strong> {user.display_name}</p>
           <p><strong>Email:</strong> {user.email}</p>
-          <p><strong>Date of Birth:</strong> {user.dob}</p>
+                    <p><strong>Date of Birth:</strong> {user.dob ? user.dob.split('T')[0] : ''}</p>
           <p><strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}</p>
           <p><strong>Gender:</strong> {user.gender}</p>
-          <p><strong>Created At:</strong> {user.created_at}</p>
+          <p><strong>Created At:</strong> {user.created_at ? user.created_at.split('T')[0] : ''}</p>
           {user.profile_image && (
             <div>
               <strong>Profile Image:</strong><br />
