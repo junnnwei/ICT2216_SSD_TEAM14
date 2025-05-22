@@ -33,29 +33,21 @@ const SettingsPopup = ({ onClose }) => {
     }
   };
 
-  // Cancel Premium handler
-  const handleCancelPremium = async () => {
-    const userId = localStorage.getItem("userId");
-    await fetch(`http://localhost:5000/user/${userId}/is_premium`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ is_premium: 0 }),
-    });
-    setUser({ ...user, is_premium: 0 });
-    alert("Premium cancelled.");
-  };
-
-  return (
+    return (
     <div className="settings-popup">
       <h3>Settings</h3>
       {user && user.is_premium ? (
-        <button onClick={handleCancelPremium}>Cancel Premium</button>
+        <div>
+          <p style={{ fontWeight: "bold", color: "gold" }}>Premium User</p>
+          <button onClick={() => alert("Filter Group clicked!")}>Filter Group</button>
+          <button onClick={() => alert("Create Group clicked!")} style={{ marginLeft: 8 }}>Create Group</button>
+        </div>
       ) : (
         <button onClick={handleBuyPremium}>Buy Premium</button>
       )}
       <button style={{ marginLeft: 8 }} onClick={onClose}>Close</button>
     </div>
-  );
+    );
 };
 
 export default SettingsPopup;
