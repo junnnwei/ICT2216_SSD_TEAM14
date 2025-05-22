@@ -41,37 +41,37 @@ const LoginForm = () => {
   };
 
   // handle submit
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setSubmitted(true);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitted(true);
 
-  try {
-    const response = await fetch("http://localhost:5000/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        username,
-        password,
-      }),
-    });
+    try {
+      const response = await fetch("http://localhost:5000/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: username.trim(),
+          password: password.trim(),
+        }),
+      });
 
-    if (!response.ok) {
-      throw new Error("Invalid credentials");
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.log("Login failed response:", data);
+        throw new Error(data || "Invalid credentials");
+      }
+
+      console.log("Login success:", data);
+      setError("");
+      navigate("/chat");
+    } catch (err) {
+      console.error("Login error:", err.message);
+      setError("Login failed. Please check your username and password.");
     }
-
-    const data = await response.json();
-    console.log("Login success:", data);
-    setError("");
-    // back to main page
-    navigate("/main");
-  } catch (err) {
-    console.error(err);
-    setError("Login failed. Please check your username and password.");
-  }
-};
-
+  };
 
   // create the login form
   return (
