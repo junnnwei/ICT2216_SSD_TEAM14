@@ -6,11 +6,46 @@ const fs = require("fs");
 const app = express();
 const PORT = 5000;
 
+// To load default profile picture 
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
+
+
+// Setup Socket.io 
+const http = require("http");
+const server = http.createServer(app);
+const { Server } = require("socket.io");
+const io = new Server(server, {
+  cors: { origin: "*" },
+});
+
+// app.listen(PORT, () => {
+//   console.log(`Server running on http://localhost:${PORT}`);
+// });
+
+server.listen(5000, () => {
+  console.log("Server running on http://localhost:5000");
+});
+
+
+io.on("connection", (socket) => {
+  console.log("A user connected:", socket.id);
+
+  socket.on("join_chat", (chatId) => {
+    socket.join(`chat_${chatId}`);
+  });
+
+  socket.on("send_message", (data) => {
+    io.to(`chat_${data.chat_id}`).emit("receive_message", data);
+  });
+
+  socket.on("disconnect", () => {
+    console.log("User disconnected:", socket.id);
+  });
+});
+
 
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
-// app.use(express.json());
 
 const db = mysql.createConnection({
   user: process.env.DB_USER,
@@ -323,6 +358,3 @@ app.get("/users/search", (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});

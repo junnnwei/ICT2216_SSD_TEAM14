@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { io } from "socket.io-client";
 import ChatList from "../components/ChatList";
 import ChatBox from "../components/ChatBox";
 import SettingsPopup from "../components/SettingsPopup";
@@ -32,7 +33,49 @@ const MainChatPage = ({ userId }) => {
 
   const [selectedFile, setSelectedFile] = useState(null);
 
+  const socketRef = useRef(null);
+  useEffect(() => {
+    socketRef.current = io("http://localhost:5000");
+    return () => {
+      socketRef.current.disconnect();
+    };
+  }, []);
 
+  // Join chat room when chat loads
+  useEffect(() => {
+    if (socketRef.current && chatList.length > 0) {
+      chatList.forEach((chat) => {
+        socketRef.current.emit("join_chat", chat.chat_id);
+      });
+    }
+  }, [chatList]);
+
+  // Join chat room when selectedChatId changes
+  useEffect(() => {
+    if (selectedChatId && socketRef.current) {
+      socketRef.current.emit("join_chat", selectedChatId);
+    }
+  }, [selectedChatId]);
+
+  // Listen for new messages and update UI
+  useEffect(() => {
+    if (!socketRef.current) return;
+
+    const handleReceiveMessage = (msg) => {
+      setLoadingChats(true);
+      loadChatList();
+      if (selectedChatId && msg.chat_id === selectedChatId) {
+        loadMessages();
+      }
+    };
+
+    socketRef.current.on("receive_message", handleReceiveMessage);
+
+    return () => {
+      socketRef.current.off("receive_message", handleReceiveMessage);
+    };
+    // eslint-disable-next-line
+  }, [selectedChatId]);
 
   const loadChatList = () => {
     fetch(`http://localhost:5000/chats/${currentUserId}`)
@@ -64,7 +107,6 @@ const MainChatPage = ({ userId }) => {
   useEffect(() => {
     loadMessages();
   }, [selectedChatId]);
-  
 
   const closePopups = () => {
     setShowSettings(false);
@@ -84,7 +126,6 @@ const MainChatPage = ({ userId }) => {
     setSelectedChatType(chat.chat_type_id);
   };
 
-  
   return (
     <div className="main-container">
       {isPopupActive && <div className="overlay" onClick={closePopups}></div>}
@@ -114,6 +155,7 @@ const MainChatPage = ({ userId }) => {
             selectedFile={selectedFile}
             setShowAttachPhoto={setShowAttachPhoto}
             showAttachPhoto={showAttachPhoto}
+            socketRef={socketRef}
             messages={messages}
           />
         )}
