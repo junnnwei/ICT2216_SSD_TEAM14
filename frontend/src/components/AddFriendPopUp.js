@@ -1,0 +1,116 @@
+import React, { useState } from "react";
+import "../styles/AddFriends.css";
+
+const AddFriend = ({ currentUserId, onClose }) => {
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [pendingRequests, setPendingRequests] = useState([]);
+
+  const handleSearch = async () => {
+    if (query.trim() === "") return;
+
+    setLoading(true);
+    try {
+      const res = await fetch(`http://localhost:5000/users/search?q=${query}`);
+      const data = await res.json();
+      // search results
+      const filteredResults = data.filter((user) => user.id !== currentUserId);
+      setSearchResults(filteredResults);
+    } catch (error) {
+      alert("You cant't add yourself. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // add friend
+  const handleAddFriend = async (receiver_id) => {
+    try {
+      setLoading(true);
+      await fetch("http://localhost:5000/friend_requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender_id: currentUserId,
+          receiver_id,
+        }),
+      });
+      setPendingRequests((prev) => [...prev, receiver_id]);
+    } catch (error) {
+      alert("Failed to send request");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  //cancel friend request
+  const handleCancelRequest = async (receiver_id) => {
+    try {
+      setLoading(true);
+      await fetch("http://localhost:5000/cancel_friend_request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender_id: currentUserId,
+          receiver_id,
+        }),
+      });
+      setPendingRequests((prev) => prev.filter((id) => id !== receiver_id));
+    } catch (error) {
+      alert("Failed to cancel request");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="addfriend-popup">
+      <div className="header">Add Friend</div>
+      <div className="search">
+        <input
+          type="text"
+          placeholder="Search by username..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+        />
+        <button onClick={handleSearch} disabled={loading}>
+          {loading ? "Searching..." : "Search"}
+        </button>
+      </div>
+
+      <div className="search-results">
+        {searchResults.map((user) => (
+          <div key={user.id} className="friend-item">
+            <img
+              src={`data:image/jpeg;base64,${user.profile_image}`}
+              alt="Profile"
+            />
+            <div className="friend-info">
+              <div className="friend-name">{user.display_name}</div>
+              <div className="friend-username">@{user.username}</div>
+            </div>
+            {pendingRequests.includes(user.id) ? (
+              <button
+                onClick={() => handleCancelRequest(user.id)}
+                disabled={loading}
+              >
+                Cancel Request
+              </button>
+            ) : (
+              <button
+                onClick={() => handleAddFriend(user.id)}
+                disabled={loading}
+              >
+                Add
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default AddFriend;
