@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
 
-const SettingsPopup = ({ onClose }) => {
+const SettingsPopup = ({ userId, onClose }) => {
   const [user, setUser] = useState(null);
 
   // Fetch user info
   const fetchUser = async () => {
-    const userId = localStorage.getItem("userId");
     if (userId) {
       const res = await fetch(`http://localhost:5000/user/${userId}`);
       const data = await res.json();
@@ -15,11 +14,10 @@ const SettingsPopup = ({ onClose }) => {
 
   useEffect(() => {
     fetchUser();
-  }, []);
+  }, [userId]);
 
   // Buy Premium handler
   const handleBuyPremium = async () => {
-    const userId = localStorage.getItem("userId");
     const response = await fetch("http://localhost:5000/create-checkout-session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -35,7 +33,6 @@ const SettingsPopup = ({ onClose }) => {
 
   // Cancel Premium handler
   const handleCancelPremium = async () => {
-    const userId = localStorage.getItem("userId");
     await fetch(`http://localhost:5000/user/${userId}/is_premium`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
