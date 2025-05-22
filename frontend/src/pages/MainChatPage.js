@@ -12,9 +12,10 @@ import "../styles/SettingsPopUp.css";
 import "../styles/ProfilePopUp.css";
 import "../styles/AddFriend.css"
 import AddFriend from "../components/AddFriendPopUp";
+import logoutIcon from "../assets/log-out.svg";
 
 
-const MainChatPage = ({ userId }) => {
+const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedChatName, setSelectedChatName] = useState(null);
@@ -27,7 +28,7 @@ const MainChatPage = ({ userId }) => {
   const [showAddFriend, setShowAddFriend] = useState(false);
 
   // Track current user's data
-  const [currentUserId, setCurrentUserId] = useState(userId);
+  // const [currentUserId, setCurrentUserId] = useState(userId);
   const [chatList, setChatList] = useState([]);
   const [messages, setMessages] = useState([]);
 
@@ -136,9 +137,25 @@ const MainChatPage = ({ userId }) => {
       {isPopupActive && <div className="overlay" onClick={closePopups}></div>}
       <div className="sidebar">
         <div className="top-bar">
+          <button onClick={() => setShowSettings(true)}>⚙️</button>
           <button onClick={() => setShowProfile(true)}>Profile</button>
-          <button onClick={() => setShowSettings(true)}>Settings</button>
           <button onClick={() => setShowAddFriend(true)}>Add Friend</button>
+          <button
+            onClick={() => setCurrentUserId(0)}
+            style={{
+              padding: "2px 5px",
+              margin: 0,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+            }}
+          >
+            <img
+              src={logoutIcon}
+              alt="Logout"
+              style={{ width: 22, height: 22 }}
+            />
+          </button>
         </div>
         <ChatList
           selectedChatId={selectedChatId}

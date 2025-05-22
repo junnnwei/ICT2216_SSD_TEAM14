@@ -16,7 +16,13 @@ import {
 import axios from "axios";
 
 function App() {
-  const [userId, setUserId] = useState(0);
+  const [userId, setUserId] = useState(() => {
+    return Number(localStorage.getItem("userId")) || 0;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("userId", userId);
+  }, [userId]);
 
   const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
     if (userId === 0) {
@@ -40,7 +46,12 @@ function App() {
         <Route path="/test" element={<TestPage />} />
 
         <Route element={<ProtectedRoute userId={userId} />}>
-          <Route path="/chat" element={<MainChatPage userId={userId} />} />
+          <Route
+            path="/chat"
+            element={
+              <MainChatPage currentUserId={userId} setCurrentUserId={setUserId} />
+            }
+          />
         </Route>
       </Routes>
     </Router>
