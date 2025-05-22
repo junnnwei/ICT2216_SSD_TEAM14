@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
-const LoginForm = () => {
+const LoginForm = ({ setUserId }) => {
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [submitted, setSubmitted] = React.useState(false);
@@ -46,7 +46,7 @@ const LoginForm = () => {
       }
 
       console.log("Login success:", data);
-      localStorage.setItem("userId", data.user_id);
+      setUserId(data.id || data.user_id);
       setError("");
       navigate("/chat");
     } catch (err) {

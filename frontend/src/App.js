@@ -25,12 +25,17 @@ function App() {
     return <Outlet />;
   };
 
+  // to check which user logged in
+  useEffect(() => {
+    console.log("userId updated:", userId);
+  }, [userId]);
+
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<LoginPage />} />
+        <Route path="/" element={<LoginPage setUserId={setUserId} />} />
         {/* ^ To change to login */}
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<LoginPage setUserId={setUserId} />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
 

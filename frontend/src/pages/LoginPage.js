@@ -3,10 +3,10 @@ import LoginForm from "../components/LoginForm";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 
-function LoginPage() {
+function LoginPage({setUserId}) {
   return (
     <div className="login-page">
-      <LoginForm />
+      <LoginForm setUserId={setUserId}/>
     </div>
   );
 }
