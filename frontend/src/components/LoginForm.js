@@ -1,5 +1,4 @@
 import React from "react";
-// import "../styles/RegisterPage.css";
 import { useNavigate } from "react-router-dom";
 
 const LoginForm = () => {
@@ -9,24 +8,6 @@ const LoginForm = () => {
   const [error, setError] = React.useState("");
 
   const navigate = useNavigate();
-
-  // // route to reset password page
-  // function resetPassword() {
-  //   const navigation = useNavigate();
-
-  //   const handleResetPassword = () => {
-  //     navigation("/reset-password");
-  //   };
-  // }
-
-  // // route to register page
-  // function register() {
-  //   const navigation = useNavigate();
-
-  //   const handleRegister = () => {
-  //     navigation("/register");
-  //   };
-  // }
 
   // handle username
   const handleUserName = (e) => {
@@ -65,6 +46,7 @@ const LoginForm = () => {
       }
 
       console.log("Login success:", data);
+      localStorage.setItem("userId", data.user_id);
       setError("");
       navigate("/chat");
     } catch (err) {
