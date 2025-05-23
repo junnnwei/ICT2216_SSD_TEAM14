@@ -24,17 +24,16 @@ function App() {
     localStorage.setItem("userId", userId);
   }, [userId]);
 
+  useEffect(() => {
+    console.log("Logged-in userId:", userId);
+  }, [userId]);
+
   const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
     if (userId === 0) {
       return <Navigate to={redirectPath} replace />;
     }
     return <Outlet />;
   };
-
-  // to check which user logged in
-  useEffect(() => {
-    console.log("userId updated:", userId);
-  }, [userId]);
 
   return (
     <Router>
@@ -49,7 +48,10 @@ function App() {
           <Route
             path="/chat"
             element={
-              <MainChatPage currentUserId={userId} setCurrentUserId={setUserId} />
+              <MainChatPage
+                currentUserId={userId}
+                setCurrentUserId={setUserId}
+              />
             }
           />
         </Route>
