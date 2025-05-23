@@ -11,6 +11,7 @@ import "../styles/ProfilePopUp.css";
 import "../styles/AddFriend.css"
 import AddFriend from "../components/AddFriendPopUp";
 import logoutIcon from "../assets/log-out.svg";
+import { useLocation } from "react-router-dom"; // for premium users
 
 
 const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
@@ -29,6 +30,19 @@ const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
   // const [currentUserId, setCurrentUserId] = useState(userId);
   const [chatList, setChatList] = useState([]);
   const [messages, setMessages] = useState([]);
+  
+  //For premium users
+  const location = useLocation();
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("subscribed") === "1" && currentUserId) {
+      fetch(`http://localhost:5000/user/${currentUserId}/is_premium`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_premium: 1 }),
+      });
+    }
+  }, [location.search, currentUserId]);
 
   // Loading states
   const [loadingChats, setLoadingChats] = useState(true);

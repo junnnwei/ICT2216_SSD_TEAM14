@@ -9,6 +9,10 @@ const PORT = 5000;
 // To load default profile picture 
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 
+//Stripe
+//need to install stripe package (npm install stripe)
+const Stripe = require('stripe');
+const stripe = Stripe('sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib'); // Replace with your real secret key
 
 // Setup Socket.io 
 const http = require("http");
@@ -357,4 +361,28 @@ app.get("/users/search", (req, res) => {
     res.json(results);
   });
 });
+
+// Stripe payment route
+app.post('/create-checkout-session', async (req, res) => {
+  try {
+    const { userId } = req.body;
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ['card'],
+      line_items: [
+        {
+          price: 'price_1RRbth4KHyKmLPwyBzHcC1Vd', // Replace with your actual Stripe Price ID
+          quantity: 1,
+        },
+      ],
+      mode: 'payment', // Use 'payment' for one-time, 'subscription' for recurring
+      success_url: 'http://localhost:3000/chat?subscribed=1',
+      cancel_url: 'http://localhost:3000/cancel',
+      metadata: { userId: userId }
+    });
+    res.json({ url: session.url });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 
