@@ -14,6 +14,21 @@ DROP TABLE IF EXISTS `friend`;
 DROP TABLE IF EXISTS `friend_request`;
 DROP TABLE IF EXISTS `user`;
 DROP TABLE IF EXISTS `message_content_type`;
+DROP TABLE IF EXISTS `user_role`;
+
+
+-- USER ROLE TYPE
+CREATE TABLE user_role (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_role ENUM('admin', 'user') DEFAULT 'user'
+);
+-- Sample USER ROLE data
+LOCK TABLES `user_role` WRITE;
+INSERT INTO `user_role` (id, user_role) VALUES
+(1, 'admin'),
+(2, 'user');
+ALTER TABLE `user_role` AUTO_INCREMENT = 3;
+UNLOCK TABLES;
 
 -- USER
 CREATE TABLE user (
@@ -23,19 +38,21 @@ CREATE TABLE user (
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     dob DATE,
+    user_role_id INT NOT NULL,
     is_premium BOOLEAN DEFAULT FALSE,
     profile_image LONGTEXT ,
     gender ENUM('male', 'female', 'other') DEFAULT 'other',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_role_id) REFERENCES user_role(id)
 );
 -- Sample USER data
 LOCK TABLES `user` WRITE;
-INSERT INTO `user` (id, username, display_name, email, password, dob, is_premium, gender, created_at) VALUES
-(1, 'alex', 'IAmNotAlex', 'alex@gmail.com', 'abc', '2000-01-01', FALSE, 'female', NOW()),
-(2, 'teoenming', 'IAmNotTeoEnMing', 'teoenming@gmail.com', 'abc', '1999-05-15', TRUE,  'male', NOW()),
-(3, 'abc', 'Tester', 'abc@example.com', 'abc', '2002-03-30', TRUE, 'other', NOW()),
-(4, 'stevenlim', 'Steven Lim', 'stevenlim@gmail.com', 'abc', '2001-07-21', FALSE, 'male', NOW()),
-(5, 'xqc', 'xqc', 'xqc@example.com', 'abc', '1995-12-12', FALSE, 'female', NOW());
+INSERT INTO `user` (id, username, display_name, email, password, dob, user_role_id, is_premium, gender, created_at) VALUES
+(1, 'alex', 'IAmNotAlex', 'alex@gmail.com', 'abc', '2000-01-01', 1, FALSE, 'female', NOW()),
+(2, 'teoenming', 'IAmNotTeoEnMing', 'teoenming@gmail.com', 'abc', '1999-05-15', 2, TRUE,  'male', NOW()),
+(3, 'abc', 'Tester', 'abc@example.com', 'abc', '2002-03-30', 1, TRUE, 'other', NOW()),
+(4, 'stevenlim', 'Steven Lim', 'stevenlim@gmail.com', 'abc', '2001-07-21', 2, FALSE, 'male', NOW()),
+(5, 'xqc', 'xqc', 'xqc@example.com', 'abc', '1995-12-12', 2, FALSE, 'female', NOW());
 UPDATE user
 SET profile_image = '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';
 ALTER TABLE `user` AUTO_INCREMENT = 6;
