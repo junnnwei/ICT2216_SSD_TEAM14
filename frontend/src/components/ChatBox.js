@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import FriendProfilePopup from "./FriendProfilePopup";// For friend profile popup
+import FriendProfilePopup from "./FriendProfilePopup"; // For friend profile popup
 import AttachPhotoPopup from "./AttachPhotoPopup";
 import axios from "axios";
 
@@ -15,7 +15,8 @@ const ChatBox = ({
   showAttachPhoto,
   loadChatList,
   socketRef,
-  selectedChatUserId
+  selectedChatUserId,
+  userPremium,
 }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
@@ -113,15 +114,17 @@ const ChatBox = ({
               <div ref={messagesEndRef} />
             </div>
             <div className="message-input-container">
-              <button
-                className="attach-button"
-                style={{ marginRight: "8px" }}
-                title="Attach file"
-                type="button"
-                onClick={() => setShowAttachPhoto(true)}
-              >
-                📎
-              </button>
+              {userPremium && (
+                <button
+                  className="attach-button"
+                  style={{ marginRight: "8px" }}
+                  title="Attach file"
+                  type="button"
+                  onClick={() => setShowAttachPhoto(true)}
+                >
+                  📎
+                </button>
+              )}
               <textarea
                 type="text"
                 className="message-input"

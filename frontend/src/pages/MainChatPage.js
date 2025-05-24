@@ -14,11 +14,15 @@ import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
 
 
-const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
+const MainChatPage = ({
+  currentUserId,
+  setCurrentUserId,
+  userPremium,
+  setUserPremium,
+}) => {
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedChatName, setSelectedChatName] = useState(null);
-  const [selectedChatType, setSelectedChatType] = useState(null);
   const [selectedChatUserId, setSelectedChatUserId] = useState(null);
 
   // Manage popups
@@ -31,7 +35,7 @@ const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
   // const [currentUserId, setCurrentUserId] = useState(userId);
   const [chatList, setChatList] = useState([]);
   const [messages, setMessages] = useState([]);
-  
+
   //For premium users
   const location = useLocation();
   useEffect(() => {
@@ -142,7 +146,6 @@ const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
     const chat = chatList.find((c) => c.chat_id === chat_id);
     setSelectedChatId(chat_id);
     setSelectedChatName(chat ? chat.chat_name : null);
-    setSelectedChatType(chat.chat_type_id);
     setSelectedChatUserId(chat.user_id);
   };
 
@@ -185,7 +188,6 @@ const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
             currentUserId={currentUserId}
             selectedChatId={selectedChatId}
             selectedChatName={selectedChatName}
-            selectedChatType={selectedChatType}
             loadMessages={loadMessages}
             loadChatList={loadChatList}
             setSelectedFile={setSelectedFile}
@@ -195,6 +197,7 @@ const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
             socketRef={socketRef}
             messages={messages}
             selectedChatUserId={selectedChatUserId}
+            userPremium={userPremium}
           />
         )}
       </div>

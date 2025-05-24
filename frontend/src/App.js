@@ -20,9 +20,17 @@ function App() {
     return Number(localStorage.getItem("userId")) || 0;
   });
 
+  const [userPremium, setUserPremium] = useState(() => {
+    return localStorage.getItem("isPremium") === "false";
+  });
+
   useEffect(() => {
     localStorage.setItem("userId", userId);
   }, [userId]);
+
+  useEffect(() => {
+    localStorage.setItem("userId", userPremium);
+  }, [userPremium]);
 
   useEffect(() => {
     console.log("Logged-in userId:", userId);
@@ -51,6 +59,8 @@ function App() {
               <MainChatPage
                 currentUserId={userId}
                 setCurrentUserId={setUserId}
+                userPremium={userPremium}
+                setUserPremium={setUserPremium}
               />
             }
           />
