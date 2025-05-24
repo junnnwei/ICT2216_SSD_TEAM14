@@ -6,7 +6,6 @@ const fs = require("fs");
 const app = express();
 const PORT = 5000;
 
-// To load default profile picture 
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 
 //Stripe
@@ -16,26 +15,13 @@ const stripe = Stripe(
   "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
 ); // Replace with your real secret key
 
-// Setup Socket.io 
+
 const http = require("http");
 const server = http.createServer(app);
 const { Server } = require("socket.io");
 const io = new Server(server, {
   cors: { origin: "*" },
 });
-
-// // socket.io for friend requests
-// socket.on("send_friend_request", (data) => {
-//   io.emit("receive_friend_request", data);
-// });
-
-// socket.on("accept_friend_request", (data) => {
-//   io.emit("friend_request_accepted", data);
-// });
-
-// app.listen(PORT, () => {
-//   console.log(`Server running on http://localhost:${PORT}`);
-// });
 
 server.listen(5000, () => {
   console.log("Server running on http://localhost:5000");
@@ -120,44 +106,7 @@ app.get("/chats/:userId", (req, res) => {
   WHERE c.user1_id = ? OR c.user2_id = ?
   ORDER BY m.sent_at DESC
     `;
-  const query1 = `
-    SELECT 
-      c.id AS chat_id,
-      c.chat_type_id,
-      CASE 
-        WHEN ct.name = 'private' THEN MAX(u2.display_name)
-        ELSE c.name
-      END AS chat_name,
-      MAX(m.content) AS last_message,
-      MAX(m.content_type_id) AS last_message_type,
-      CASE 
-        WHEN ct.name = 'private' THEN MAX(u2.profile_image)
-        ELSE (
-          SELECT u3.profile_image
-          FROM chat_member cm3
-          JOIN user u3 ON cm3.user_id = u3.id
-          WHERE cm3.chat_id = c.id AND u3.id != ?
-          LIMIT 1
-        )
-      END AS profile_image
-    FROM chat_member cm
-    JOIN chat c ON cm.chat_id = c.id
-    JOIN chat_type ct ON c.chat_type_id = ct.id
-    LEFT JOIN (
-      SELECT m1.*
-      FROM message m1
-      INNER JOIN (
-        SELECT chat_id, MAX(sent_at) AS max_sent_at
-        FROM message
-        GROUP BY chat_id
-      ) m2 ON m1.chat_id = m2.chat_id AND m1.sent_at = m2.max_sent_at
-    ) m ON m.chat_id = c.id
-    LEFT JOIN chat_member cm2 ON ct.name = 'private' AND cm2.chat_id = c.id AND cm2.user_id != ?
-    LEFT JOIN user u2 ON ct.name = 'private' AND u2.id = cm2.user_id
-    WHERE cm.user_id = ?
-    GROUP BY c.id
-    ORDER BY MAX(m.sent_at) DESC
-  `;
+  
   db.query(query, [userId, userId, userId], (err, results) => {
     if (err) return res.status(500).send(err);
     res.json(results);
