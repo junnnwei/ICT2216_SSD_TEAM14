@@ -19,6 +19,7 @@ const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedChatName, setSelectedChatName] = useState(null);
   const [selectedChatType, setSelectedChatType] = useState(null);
+  const [selectedChatUserId, setSelectedChatUserId] = useState(null);
 
   // Manage popups
   const [showSettings, setShowSettings] = useState(false);
@@ -142,6 +143,7 @@ const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
     setSelectedChatId(chat_id);
     setSelectedChatName(chat ? chat.chat_name : null);
     setSelectedChatType(chat.chat_type_id);
+    setSelectedChatUserId(chat.user_id);
   };
 
   return (
@@ -192,6 +194,7 @@ const MainChatPage = ({ currentUserId, setCurrentUserId }) => {
             showAttachPhoto={showAttachPhoto}
             socketRef={socketRef}
             messages={messages}
+            selectedChatUserId={selectedChatUserId}
           />
         )}
       </div>

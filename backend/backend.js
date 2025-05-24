@@ -87,6 +87,7 @@ app.get("/chats/:userId", (req, res) => {
   const query = `
   SELECT 
     c.id AS chat_id,
+    u_other.id AS user_id,
     u_other.display_name AS chat_name,
     u_other.profile_image AS profile_image,
     m.content AS last_message,

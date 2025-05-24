@@ -8,7 +8,6 @@ const ChatBox = ({
   selectedChatId,
   messages,
   selectedChatName,
-  selectedChatType,
   loadMessages,
   setSelectedFile,
   selectedFile,
@@ -16,6 +15,7 @@ const ChatBox = ({
   showAttachPhoto,
   loadChatList,
   socketRef,
+  selectedChatUserId
 }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
@@ -71,7 +71,12 @@ const ChatBox = ({
       <div className="chat-box">
         {selectedChatId ? (
           <>
-            <h2 className="chat-header">{selectedChatName}</h2>
+            <h2
+              className="chat-header"
+              onClick={() => setPopupUserId(selectedChatUserId)}
+            >
+              {selectedChatName}
+            </h2>
             <div className="messages">
               {messages.map((msg) => (
                 <div
@@ -82,16 +87,6 @@ const ChatBox = ({
                       : "chat-message-receive"
                   }`}
                 >
-                  {msg.sender_id !== currentUserId &&
-                    selectedChatType === 2 && (
-                      <div className="sender-name">
-                        <strong
-                          onClick={() => setPopupUserId(msg.sender_id)} // For friend profile popup
-                        >
-                          {msg.display_name}
-                        </strong>
-                      </div>
-                    )}
                   {msg.content_type_id === 1 ? (
                     <p className="chat-message-text">
                       {msg.content.split("\n").map((line, index) => (
