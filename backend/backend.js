@@ -6,21 +6,32 @@ const fs = require("fs");
 const app = express();
 const PORT = 5000;
 
-// To load default profile picture 
+// To load default profile picture
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 
 //Stripe
 //need to install stripe package (npm install stripe)
-const Stripe = require('stripe');
-const stripe = Stripe('sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib'); // Replace with your real secret key
+const Stripe = require("stripe");
+const stripe = Stripe(
+  "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
+); // Replace with your real secret key
 
-// Setup Socket.io 
+// Setup Socket.io
 const http = require("http");
 const server = http.createServer(app);
 const { Server } = require("socket.io");
 const io = new Server(server, {
   cors: { origin: "*" },
 });
+
+// // socket.io for friend requests
+// socket.on("send_friend_request", (data) => {
+//   io.emit("receive_friend_request", data);
+// });
+
+// socket.on("accept_friend_request", (data) => {
+//   io.emit("friend_request_accepted", data);
+// });
 
 // app.listen(PORT, () => {
 //   console.log(`Server running on http://localhost:${PORT}`);
@@ -29,7 +40,6 @@ const io = new Server(server, {
 server.listen(5000, () => {
   console.log("Server running on http://localhost:5000");
 });
-
 
 io.on("connection", (socket) => {
   console.log("A user connected:", socket.id);
@@ -46,7 +56,6 @@ io.on("connection", (socket) => {
     console.log("User disconnected:", socket.id);
   });
 });
-
 
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
@@ -207,16 +216,27 @@ app.post("/login", (req, res) => {
 
 // Register functions -----------------------------------------------------------------------------------------
 
+const user_role_id = 1;
+
 // Register user
 app.post("/register", (req, res) => {
   const { username, display_name, email, password, dob, gender } = req.body;
   const query = `
-    INSERT INTO user (username, display_name, email, password, dob, gender,profile_image)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO user (username, display_name, email, password, dob, gender,profile_image, user_role_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `;
   db.query(
     query,
-    [username, display_name, email, password, dob, gender, defaultProfilePic],
+    [
+      username,
+      display_name,
+      email,
+      password,
+      dob,
+      gender,
+      defaultProfilePic,
+      user_role_id,
+    ],
     (err, result) => {
       if (err) return res.status(500).send(err);
       res.send({ id: result.insertId });
@@ -299,7 +319,7 @@ app.post("/purchaseFeature", (req, res) => {
 app.post("/friend_requests", (req, res) => {
   const { sender_id, receiver_id } = req.body;
   const query = `
-    INSERT INTO friend_requests (sender_id, receiver_id, requested_at)
+    INSERT INTO friend_request (sender_id, receiver_id, requested_at)
     VALUES (?, ?, NOW())
   `;
   db.query(query, [sender_id, receiver_id], (err, result) => {
@@ -308,24 +328,70 @@ app.post("/friend_requests", (req, res) => {
   });
 });
 
-// Accept friend request / add friend (Includes deleting the request)
+// Get friend requests received by a user
+app.get("/friend_requests/:userId", (req, res) => {
+  const { userId } = req.params;
+  const query = `
+    SELECT fr.sender_id, u.display_name AS sender_name
+    FROM friend_request fr
+    JOIN user u ON fr.sender_id = u.id
+    WHERE fr.receiver_id = ?
+  `;
+  db.query(query, [userId], (err, results) => {
+    if (err) return res.status(500).send(err);
+    res.json(results);
+  });
+});
+
+// Accept friend request
 app.post("/acceptFriend", (req, res) => {
   const { user1_id, user2_id } = req.body;
-  const insertQuery = `
-    INSERT INTO friends (user1_id, user2_id, created_at)
+  const query = `
+    INSERT INTO friend (user1_id, user2_id, created_at)
     VALUES (?, ?, NOW())
   `;
-  db.query(insertQuery, [user1_id, user2_id], (err, result) => {
+  db.query(query, [user1_id, user2_id], (err, result) => {
     if (err) return res.status(500).send(err);
+    
+    // Remove the friend request after accepting
     const deleteQuery = `
-      DELETE FROM friend_requests
+      DELETE FROM friend_request
       WHERE (sender_id = ? AND receiver_id = ?)
          OR (sender_id = ? AND receiver_id = ?)
     `;
     db.query(deleteQuery, [user1_id, user2_id, user2_id, user1_id], (err2) => {
       if (err2) return res.status(500).send(err2);
-      res.send({ id: result.insertId, deleted: true });
+      res.send({ success: true });
     });
+  });
+});
+
+// cancel friend request
+app.post("/cancelFriendRequest", (req, res) => {
+  const { sender_id, receiver_id } = req.body;
+  const query = `
+    DELETE FROM friend_request
+    WHERE (sender_id = ? AND receiver_id = ?)
+       OR (sender_id = ? AND receiver_id = ?)
+  `;
+  db.query(query, [sender_id, receiver_id, receiver_id, sender_id], (err) => {
+    if (err) return res.status(500).send(err);
+    res.send({ success: true });
+  });
+});
+
+// Get friend requests for a user
+app.get("/friend_requests/:userId", (req, res) => {
+  const { userId } = req.params;
+  const query = `
+    SELECT fr.sender_id, u.display_name AS sender_name
+    FROM friend_request fr
+    JOIN user u ON fr.sender_id = u.id
+    WHERE fr.receiver_id = ?
+  `;
+  db.query(query, [userId], (err, results) => {
+    if (err) return res.status(500).send(err);
+    res.json(results);
   });
 });
 
@@ -361,28 +427,3 @@ app.get("/users/search", (req, res) => {
     res.json(results);
   });
 });
-
-// Stripe payment route
-app.post('/create-checkout-session', async (req, res) => {
-  try {
-    const { userId } = req.body;
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
-      line_items: [
-        {
-          price: 'price_1RRbth4KHyKmLPwyBzHcC1Vd', // Replace with your actual Stripe Price ID
-          quantity: 1,
-        },
-      ],
-      mode: 'payment', // Use 'payment' for one-time, 'subscription' for recurring
-      success_url: 'http://localhost:3000/chat?subscribed=1',
-      cancel_url: 'http://localhost:3000/cancel',
-      metadata: { userId: userId }
-    });
-    res.json({ url: session.url });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-
