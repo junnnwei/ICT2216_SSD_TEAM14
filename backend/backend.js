@@ -6,15 +6,17 @@ const fs = require("fs");
 const app = express();
 const PORT = 5000;
 
-// To load default profile picture 
+// To load default profile picture
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 
 //Stripe
 //need to install stripe package (npm install stripe)
-const Stripe = require('stripe');
-const stripe = Stripe('sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib'); // Replace with your real secret key
+const Stripe = require("stripe");
+const stripe = Stripe(
+  "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
+); // Replace with your real secret key
 
-// Setup Socket.io 
+// Setup Socket.io
 const http = require("http");
 const server = http.createServer(app);
 const { Server } = require("socket.io");
@@ -29,7 +31,6 @@ const io = new Server(server, {
 server.listen(5000, () => {
   console.log("Server running on http://localhost:5000");
 });
-
 
 io.on("connection", (socket) => {
   console.log("A user connected:", socket.id);
@@ -46,7 +47,6 @@ io.on("connection", (socket) => {
     console.log("User disconnected:", socket.id);
   });
 });
-
 
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
@@ -90,6 +90,28 @@ app.post("/sendMessage", (req, res) => {
 app.get("/chats/:userId", (req, res) => {
   const { userId } = req.params;
   const query = `
+  SELECT 
+    c.id AS chat_id,
+    u_other.display_name AS chat_name,
+    u_other.profile_image AS profile_image,
+    m.content AS last_message,
+    m.content_type_id AS last_message_type,
+    m.sent_at AS last_message_time
+  FROM chat c
+  JOIN user u_other ON u_other.id = (CASE WHEN c.user1_id = ? THEN c.user2_id ELSE c.user1_id END)
+  LEFT JOIN (
+    SELECT m2.*
+    FROM message m2
+    INNER JOIN (
+      SELECT chat_id, MAX(id) AS max_id
+      FROM message
+      GROUP BY chat_id
+    ) m3 ON m2.chat_id = m3.chat_id AND m2.id = m3.max_id
+  ) m ON m.chat_id = c.id
+  WHERE c.user1_id = ? OR c.user2_id = ?
+  ORDER BY m.sent_at DESC
+    `;
+  const query1 = `
     SELECT 
       c.id AS chat_id,
       c.chat_type_id,
@@ -151,43 +173,17 @@ app.get("/chatMessages/:chat_id", (req, res) => {
 });
 
 // Create 1-1 chats
-app.post("/chats/private", (req, res) => {
+app.post("/chat/create", (req, res) => {
   const { user1_id, user2_id } = req.body;
+  const [uid1, uid2] =
+    user1_id < user2_id ? [user1_id, user2_id] : [user2_id, user1_id];
   const query = `
-    INSERT INTO chats (chat_type_id, created_by)
-    VALUES (1, ?)
+    INSERT INTO chat (user1_id, user2_id)
+    VALUES (?, ?)
   `;
-  db.query(query, [user1_id], (err, result) => {
+  db.query(query, [uid1, uid2], (err, result) => {
     if (err) return res.status(500).send(err);
-    const chatId = result.insertId;
-    const memberQuery = `
-      INSERT INTO chat_members (chat_id, user_id) VALUES (?, ?), (?, ?)
-    `;
-    db.query(memberQuery, [chatId, user1_id, chatId, user2_id], (err2) => {
-      if (err2) return res.status(500).send(err2);
-      res.send({ chat_id: chatId });
-    });
-  });
-});
-
-// Create group chat
-app.post("/chats/group", (req, res) => {
-  const { name, created_by, member_ids } = req.body;
-  const query = `
-    INSERT INTO chats (chat_type_id, name, created_by)
-    VALUES (2, ?, ?)
-  `;
-  db.query(query, [name, created_by], (err, result) => {
-    if (err) return res.status(500).send(err);
-    const chatId = result.insertId;
-    const values = member_ids.map((user_id) => [chatId, user_id]);
-    const memberQuery = `
-      INSERT INTO chat_members (chat_id, user_id) VALUES ?
-    `;
-    db.query(memberQuery, [values], (err2) => {
-      if (err2) return res.status(500).send(err2);
-      res.send({ chat_id: chatId });
-    });
+    res.send({ chat_id: result.insertId });
   });
 });
 
@@ -363,26 +359,24 @@ app.get("/users/search", (req, res) => {
 });
 
 // Stripe payment route
-app.post('/create-checkout-session', async (req, res) => {
+app.post("/create-checkout-session", async (req, res) => {
   try {
     const { userId } = req.body;
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
+      payment_method_types: ["card"],
       line_items: [
         {
-          price: 'price_1RRbth4KHyKmLPwyBzHcC1Vd', // Replace with your actual Stripe Price ID
+          price: "price_1RRbth4KHyKmLPwyBzHcC1Vd", // Replace with your actual Stripe Price ID
           quantity: 1,
         },
       ],
-      mode: 'payment', // Use 'payment' for one-time, 'subscription' for recurring
-      success_url: 'http://localhost:3000/chat?subscribed=1',
-      cancel_url: 'http://localhost:3000/cancel',
-      metadata: { userId: userId }
+      mode: "payment", // Use 'payment' for one-time, 'subscription' for recurring
+      success_url: "http://localhost:3000/chat?subscribed=1",
+      cancel_url: "http://localhost:3000/cancel",
+      metadata: { userId: userId },
     });
     res.json({ url: session.url });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
-
-
