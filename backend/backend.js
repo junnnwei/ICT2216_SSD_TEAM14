@@ -395,3 +395,23 @@ app.post("/create-checkout-session", async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+// Ban a user 
+app.put("/user/:id/ban", (req, res) => {
+  const { id } = req.params;
+  const query = "UPDATE user SET is_banned = TRUE WHERE id = ?";
+  db.query(query, [id], (err, result) => {
+    if (err) return res.status(500).send(err);
+    res.send({ success: true });
+  });
+});
+
+// Unban a user 
+app.put("/user/:id/unban", (req, res) => {
+  const { id } = req.params;
+  const query = "UPDATE user SET is_banned = FALSE WHERE id = ?";
+  db.query(query, [id], (err, result) => {
+    if (err) return res.status(500).send(err);
+    res.send({ success: true });
+  });
+});
