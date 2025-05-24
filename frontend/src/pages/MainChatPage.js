@@ -17,8 +17,9 @@ import { useLocation } from "react-router-dom"; // for premium users
 const MainChatPage = ({
   currentUserId,
   setCurrentUserId,
-  userPremium,
-  setUserPremium,
+  userIsPremium,
+  setUserIsPremium,
+  userIsAdmin
 }) => {
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
@@ -197,7 +198,7 @@ const MainChatPage = ({
             socketRef={socketRef}
             messages={messages}
             selectedChatUserId={selectedChatUserId}
-            userPremium={userPremium}
+            userIsPremium={userIsPremium}
           />
         )}
       </div>
@@ -210,6 +211,7 @@ const MainChatPage = ({
       )}
       {showProfile && (
         <ProfilePopup
+          userIsAdmin={userIsAdmin}
           userId={currentUserId}
           onClose={() => setShowProfile(false)}
         />

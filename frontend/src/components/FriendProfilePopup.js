@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-const FriendProfilePopup = ({ userId, onClose }) => {
+const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -19,17 +19,36 @@ const FriendProfilePopup = ({ userId, onClose }) => {
       <h3>Friend Profile</h3>
       {user ? (
         <div>
-          <p><strong>ID:</strong> {user.id}</p>
-          <p><strong>Username:</strong> {user.username}</p>
-          <p><strong>Display Name:</strong> {user.display_name}</p>
-          <p><strong>Email:</strong> {user.email}</p>
-          <p><strong>Date of Birth:</strong> {user.dob ? user.dob.split('T')[0] : ''}</p>
-          <p><strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}</p>
-          <p><strong>Gender:</strong> {user.gender}</p>
-          <p><strong>Created At:</strong> {user.created_at ? user.created_at.split('T')[0] : ''}</p>
+          <p>
+            <strong>ID:</strong> {user.id}
+          </p>
+          <p>
+            <strong>Username:</strong> {user.username}
+          </p>
+          <p>
+            <strong>Display Name:</strong> {user.display_name}
+          </p>
+          <p>
+            <strong>Email:</strong> {user.email}
+          </p>
+          <p>
+            <strong>Date of Birth:</strong>{" "}
+            {user.dob ? user.dob.split("T")[0] : ""}
+          </p>
+          <p>
+            <strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}
+          </p>
+          <p>
+            <strong>Gender:</strong> {user.gender}
+          </p>
+          <p>
+            <strong>Created At:</strong>{" "}
+            {user.created_at ? user.created_at.split("T")[0] : ""}
+          </p>
           {user.profile_image && (
             <div>
-              <strong>Profile Image:</strong><br />
+              <strong>Profile Image:</strong>
+              <br />
               <img
                 src={`data:image/jpeg;base64,${user.profile_image}`}
                 alt="Profile"
@@ -42,6 +61,14 @@ const FriendProfilePopup = ({ userId, onClose }) => {
         <p>Loading...</p>
       )}
       <button onClick={onClose}>Close</button>
+      {userIsAdmin && (
+        <button
+          onClick={onClose}
+          style={{ backgroundColor: "red", color: "white", marginLeft:"10px" }}
+        >
+          Ban User
+        </button>
+      )}
     </div>
   );
 };
