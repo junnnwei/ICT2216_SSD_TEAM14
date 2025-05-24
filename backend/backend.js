@@ -371,10 +371,9 @@ app.post("/cancelFriendRequest", (req, res) => {
   const { sender_id, receiver_id } = req.body;
   const query = `
     DELETE FROM friend_request
-    WHERE (sender_id = ? AND receiver_id = ?)
-       OR (sender_id = ? AND receiver_id = ?)
+    WHERE sender_id = ? AND receiver_id = ?
   `;
-  db.query(query, [sender_id, receiver_id, receiver_id, sender_id], (err) => {
+  db.query(query, [sender_id, receiver_id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
   });
