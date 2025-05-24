@@ -63,8 +63,18 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
       <button onClick={onClose}>Close</button>
       {userIsAdmin && (
         <button
-          onClick={onClose}
-          style={{ backgroundColor: "red", color: "white", marginLeft:"10px" }}
+          onClick={async () => {
+            try {
+              await fetch(`http://localhost:5000/user/${userId}/ban`, {
+                method: "PUT",
+              });
+              alert("User has been banned.");
+              onClose();
+            } catch (err) {
+              alert("Failed to ban user.");
+            }
+          }}
+          style={{ backgroundColor: "red", color: "white", marginLeft: "10px" }}
         >
           Ban User
         </button>
