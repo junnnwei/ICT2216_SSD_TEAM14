@@ -47,7 +47,7 @@ CREATE TABLE user (
 -- Sample USER data
 LOCK TABLES `user` WRITE;
 INSERT INTO `user` (id, username, display_name, email, password, dob, user_role_id, is_premium, is_banned, gender, created_at) VALUES
-(1, 'alex', 'IAmNotAlex', 'alex@gmail.com', 'abc', '2000-01-01', 1, FALSE, FALSE, 'female', NOW()),
+(1, 'alex', 'IAmNotAlex', 'alex@gmail.com', 'abc', '2000-01-01', 1, TRUE, FALSE, 'female', NOW()),
 (2, 'teoenming', 'IAmNotTeoEnMing', 'teoenming@gmail.com', 'abc', '1999-05-15', 2, TRUE, FALSE,  'male', NOW()),
 (3, 'abc', 'Tester', 'abc@example.com', 'abc', '2002-03-30', 1, TRUE, FALSE, 'other', NOW()),
 (4, 'stevenlim', 'Steven Lim', 'stevenlim@gmail.com', 'abc', '2001-07-21', 2, FALSE, FALSE, 'male', NOW()),
