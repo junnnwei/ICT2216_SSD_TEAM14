@@ -228,7 +228,7 @@ const MainChatPage = ({
                 setShowSideNavBar(false);
               }}
             >
-              Profile
+              👤 Profile
             </button>
             <button
               onClick={() => {
@@ -236,7 +236,7 @@ const MainChatPage = ({
                 setShowSideNavBar(false);
               }}
             >
-              Add Friend
+              ➕ Add Friend
             </button>
             <button
               onClick={() => {
@@ -244,7 +244,7 @@ const MainChatPage = ({
                 setShowSideNavBar(false);
               }}
             >
-              Friend Request
+              📩 Friend Request
             </button>
             <button
               onClick={() => {
@@ -252,7 +252,7 @@ const MainChatPage = ({
                 setShowSideNavBar(false);
               }}
             >
-              Friend List
+              🧑‍🤝‍🧑 Friend List
             </button>
           </div>
         )}
