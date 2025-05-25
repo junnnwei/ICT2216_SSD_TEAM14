@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 
+// popup for friend requests
 const FriendRequestPopUp = ({ currentUserId, onClose }) => {
   const [friendRequests, setFriendRequests] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -23,6 +24,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
     fetchFriendRequests();
   }, [currentUserId]);
 
+  // accept friend request
   const handleAcceptRequest = async (sender_id) => {
     try {
       setLoading(true);
@@ -45,6 +47,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
     }
   };
 
+  // reject friend request
   const handleRejectRequest = async (sender_id) => {
     try {
       setLoading(true);

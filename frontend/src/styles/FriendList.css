@@ -1,0 +1,66 @@
+.friend-list-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  padding: 20px;
+  border: 1px solid #ccc;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  z-index: 20;
+  width: 300px;
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+}
+
+.friend-list-popup h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.friend-list-popup ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.friend-list-popup li {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 5px;
+  border-radius: 5px;
+  transition: background 0.2s;
+}
+
+.friend-list-popup li:hover {
+  background: #f2f2f2;
+}
+
+.friend-list-popup img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-right: 10px;
+}
+
+.friend-list-popup button {
+  margin-top: 15px;
+  width: 100%;
+  padding: 8px;
+  background-color: #008cba;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.friend-list-popup button:hover {
+  background-color: #0074a1;
+}
