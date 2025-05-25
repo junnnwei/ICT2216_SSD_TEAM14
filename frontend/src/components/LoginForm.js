@@ -9,19 +9,19 @@ const LoginForm = ({ setUserId }) => {
 
   const navigate = useNavigate();
 
-  // handle username
+  //username
   const handleUserName = (e) => {
     setUsername(e.target.value);
     setSubmitted(false);
   };
 
-  // handle pw
+  // passowrd
   const handlePassword = (e) => {
     setPassword(e.target.value);
     setSubmitted(false);
   };
 
-  // handle submit
+  //submit
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitted(true);
@@ -41,12 +41,18 @@ const LoginForm = ({ setUserId }) => {
       const data = await response.json();
 
       if (!response.ok) {
-        console.log("Login failed response:", data);
-        throw new Error(data || "Invalid credentials");
+        throw new Error(data?.message || "Invalid credentials");
       }
 
-      console.log("Login success:", data);
-      setUserId(data.id || data.user_id);
+      const userId = data.id || data.user_id;
+      const isPremium = data.is_premium || data.is_premium_user;
+      const isAdmin = data.is_admin || data.is_admin_user;
+
+      localStorage.setItem("userId", userId);
+      localStorage.setItem("isPremium", isPremium);
+      localStorage.setItem("isAdmin", isAdmin);
+
+      setUserId(userId);
       setError("");
       navigate("/chat");
     } catch (err) {
@@ -55,7 +61,6 @@ const LoginForm = ({ setUserId }) => {
     }
   };
 
-  // create the login form
   return (
     <div className="login-form">
       <h2>Login</h2>
@@ -83,7 +88,6 @@ const LoginForm = ({ setUserId }) => {
         {submitted && error && <p className="error">{error}</p>}
         <button type="submit">Login</button>
       </form>
-      {submitted && !error && <p className="success">Login successful!</p>}
       <p>
         Don't have an account? <a href="/register">Register here</a>
       </p>
