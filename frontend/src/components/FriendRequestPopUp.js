@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 
+// popup for friend requests
 const FriendRequestPopUp = ({ currentUserId, onClose }) => {
   const [friendRequests, setFriendRequests] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -23,18 +24,22 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
     fetchFriendRequests();
   }, [currentUserId]);
 
+  // accept friend request
   const handleAcceptRequest = async (sender_id) => {
     try {
       setLoading(true);
+      const [user1_id, user2_id] =
+        currentUserId < sender_id
+          ? [currentUserId, sender_id]
+          : [sender_id, currentUserId];
+
       await fetch("http://localhost:5000/acceptFriend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user1_id: currentUserId,
-          user2_id: sender_id,
-        }),
+        body: JSON.stringify({ user1_id, user2_id }),
       });
       fetchFriendRequests();
+      window.location.reload();
     } catch (error) {
       alert("Failed to accept request");
     } finally {
@@ -42,16 +47,14 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
     }
   };
 
+  // reject friend request
   const handleRejectRequest = async (sender_id) => {
     try {
       setLoading(true);
       await fetch("http://localhost:5000/cancelFriendRequest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sender_id,
-          receiver_id: currentUserId,
-        }),
+        body: JSON.stringify({ sender_id, receiver_id: currentUserId }),
       });
       fetchFriendRequests();
     } catch (error) {

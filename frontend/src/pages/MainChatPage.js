@@ -5,25 +5,29 @@ import ChatBox from "../components/ChatBox";
 import SettingsPopup from "../components/SettingsPopup";
 import ProfilePopup from "../components/ProfilePopup";
 import LoadingSpinner from "../components/LoadingSpinner";
+import AddFriend from "../components/AddFriendPopUp";
+import FriendRequestPopUp from "../components/FriendRequestPopUp";
+import FriendList from "../components/FriendListPopUp";
 import "../styles/MainChatPage.css";
 import "../styles/SettingsPopUp.css";
 import "../styles/ProfilePopUp.css";
-import "../styles/AddFriend.css"
-import AddFriend from "../components/AddFriendPopUp";
+import "../styles/AddFriend.css";
+import "../styles/FriendRequestPopUp.css";
+import "../styles/FriendList.css";
 import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
-
 
 const MainChatPage = ({
   currentUserId,
   setCurrentUserId,
   userIsPremium,
   setUserIsPremium,
-  userIsAdmin
+  userIsAdmin,
 }) => {
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedChatName, setSelectedChatName] = useState(null);
+  const [selectedChatType, setSelectedChatType] = useState(null);
   const [selectedChatUserId, setSelectedChatUserId] = useState(null);
 
   // Manage popups
@@ -31,6 +35,8 @@ const MainChatPage = ({
   const [showProfile, setShowProfile] = useState(false);
   const [showAttachPhoto, setShowAttachPhoto] = useState(false);
   const [showAddFriend, setShowAddFriend] = useState(false);
+  const [showFriendRequest, setShowFriendRequest] = useState(false);
+  const [showFriendList, setShowFriendList] = useState(false);
 
   // Track current user's data
   // const [currentUserId, setCurrentUserId] = useState(userId);
@@ -135,9 +141,16 @@ const MainChatPage = ({
     setShowSettings(false);
     setShowProfile(false);
     setShowAddFriend(false);
+    setShowFriendRequest(false);
+    setShowFriendList(false);
   };
 
-  const isPopupActive = showSettings || showProfile || showAddFriend;
+  const isPopupActive =
+    showSettings ||
+    showProfile ||
+    showAddFriend ||
+    showFriendRequest ||
+    showFriendList;
 
   if (loadingChats) {
     return <LoadingSpinner />;
@@ -147,6 +160,7 @@ const MainChatPage = ({
     const chat = chatList.find((c) => c.chat_id === chat_id);
     setSelectedChatId(chat_id);
     setSelectedChatName(chat ? chat.chat_name : null);
+    setSelectedChatType(chat.chat_type_id);
     setSelectedChatUserId(chat.user_id);
   };
 
@@ -158,6 +172,11 @@ const MainChatPage = ({
           <button onClick={() => setShowSettings(true)}>⚙️</button>
           <button onClick={() => setShowProfile(true)}>Profile</button>
           <button onClick={() => setShowAddFriend(true)}>Add Friend</button>
+          <button onClick={() => setShowFriendRequest(true)}>
+            Friend Request
+          </button>
+          <button onClick={() => setShowFriendList(true)}>Friend List</button>
+
           <button
             onClick={() => setCurrentUserId(0)}
             style={{
@@ -220,6 +239,20 @@ const MainChatPage = ({
         <AddFriend
           currentUserId={currentUserId}
           onClose={() => setShowAddFriend(false)}
+        />
+      )}
+
+      {showFriendRequest && (
+        <FriendRequestPopUp
+          currentUserId={currentUserId}
+          onClose={() => setShowFriendRequest(false)}
+        />
+      )}
+
+      {showFriendList && (
+        <FriendList
+          currentUserId={currentUserId}
+          onClose={() => setShowFriendList(false)}
         />
       )}
     </div>
