@@ -15,7 +15,6 @@ const stripe = Stripe(
   "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
 ); // Replace with your real secret key
 
-
 const http = require("http");
 const server = http.createServer(app);
 const { Server } = require("socket.io");
@@ -107,7 +106,7 @@ app.get("/chats/:userId", (req, res) => {
   WHERE c.user1_id = ? OR c.user2_id = ?
   ORDER BY m.sent_at DESC
     `;
-  
+
   db.query(query, [userId, userId, userId], (err, results) => {
     if (err) return res.status(500).send(err);
     res.json(results);
@@ -298,7 +297,7 @@ app.post("/acceptFriend", (req, res) => {
   `;
   db.query(query, [user1_id, user2_id], (err, result) => {
     if (err) return res.status(500).send(err);
-    
+
     // Remove the friend request after accepting
     const deleteQuery = `
       DELETE FROM friend_request
@@ -349,6 +348,34 @@ app.get("/users", (req, res) => {
   });
 });
 
+// Get all friends for a user
+app.get("/friends/:userId", (req, res) => {
+  const { userId } = req.params;
+  const query = `
+    SELECT u.id AS friend_id, u.display_name, u.username, u.profile_image
+    FROM friend f
+    JOIN user u ON u.id = IF(f.user1_id = ?, f.user2_id, f.user1_id)
+    WHERE f.user1_id = ? OR f.user2_id = ?
+  `;
+  db.query(query, [userId, userId, userId], (err, results) => {
+    if (err) return res.status(500).send(err);
+    res.json(results);
+  });
+});
+
+app.get("/friend_requests_sent/:userId", (req, res) => {
+  const { userId } = req.params;
+  const query = `
+    SELECT receiver_id
+    FROM friend_request
+    WHERE sender_id = ?
+  `;
+  db.query(query, [userId], (err, results) => {
+    if (err) return res.status(500).send(err);
+    res.json(results.map((r) => r.receiver_id));
+  });
+});
+
 // Get users with pagination (limit and offset)
 app.get("/users/paginated", (req, res) => {
   const offset = parseInt(req.query.offset) || 0; // Starting index
@@ -396,7 +423,7 @@ app.post("/create-checkout-session", async (req, res) => {
   }
 });
 
-// Ban a user 
+// Ban a user
 app.put("/user/:id/ban", (req, res) => {
   const { id } = req.params;
   const query = "UPDATE user SET is_banned = TRUE WHERE id = ?";
@@ -406,7 +433,7 @@ app.put("/user/:id/ban", (req, res) => {
   });
 });
 
-// Unban a user 
+// Unban a user
 app.put("/user/:id/unban", (req, res) => {
   const { id } = req.params;
   const query = "UPDATE user SET is_banned = FALSE WHERE id = ?";
