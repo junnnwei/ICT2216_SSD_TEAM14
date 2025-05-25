@@ -37,6 +37,7 @@ const MainChatPage = ({
   const [showAddFriend, setShowAddFriend] = useState(false);
   const [showFriendRequest, setShowFriendRequest] = useState(false);
   const [showFriendList, setShowFriendList] = useState(false);
+  const [showSideNavBar, setShowSideNavBar] = useState(false);
 
   // Track current user's data
   // const [currentUserId, setCurrentUserId] = useState(userId);
@@ -143,6 +144,7 @@ const MainChatPage = ({
     setShowAddFriend(false);
     setShowFriendRequest(false);
     setShowFriendList(false);
+    setShowSideNavBar(false);
   };
 
   const isPopupActive =
@@ -150,7 +152,8 @@ const MainChatPage = ({
     showProfile ||
     showAddFriend ||
     showFriendRequest ||
-    showFriendList;
+    showFriendList ||
+    showSideNavBar;
 
   if (loadingChats) {
     return <LoadingSpinner />;
@@ -168,14 +171,20 @@ const MainChatPage = ({
     <div className="main-container">
       {isPopupActive && <div className="overlay" onClick={closePopups}></div>}
       <div className="sidebar">
-        <div className="top-bar">
-          <button onClick={() => setShowSettings(true)}>⚙️</button>
-          <button onClick={() => setShowProfile(true)}>Profile</button>
-          <button onClick={() => setShowAddFriend(true)}>Add Friend</button>
-          <button onClick={() => setShowFriendRequest(true)}>
-            Friend Request
+        <div className="top-bar" style={{ justifyContent: "space-between" }}>
+          <button
+            onClick={() => setShowSideNavBar((open) => !open)}
+            style={{
+              background: "none",
+              border: "none",
+              fontSize: "1.5em",
+              cursor: "pointer",
+              marginRight: 8,
+            }}
+            aria-label="Open menu"
+          >
+            ☰
           </button>
-          <button onClick={() => setShowFriendList(true)}>Friend List</button>
 
           <button
             onClick={() => setCurrentUserId(0)}
@@ -185,6 +194,7 @@ const MainChatPage = ({
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
+              border: "none",
             }}
           >
             <img
@@ -194,6 +204,58 @@ const MainChatPage = ({
             />
           </button>
         </div>
+        {showSideNavBar && (
+          <div
+            className="side-nav-menu"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+              margin: "16px 0",
+            }}
+          >
+            <button
+              onClick={() => {
+                setShowSettings(true);
+                setShowSideNavBar(false);
+              }}
+            >
+              ⚙️ Settings
+            </button>
+            <button
+              onClick={() => {
+                setShowProfile(true);
+                setShowSideNavBar(false);
+              }}
+            >
+              Profile
+            </button>
+            <button
+              onClick={() => {
+                setShowAddFriend(true);
+                setShowSideNavBar(false);
+              }}
+            >
+              Add Friend
+            </button>
+            <button
+              onClick={() => {
+                setShowFriendRequest(true);
+                setShowSideNavBar(false);
+              }}
+            >
+              Friend Request
+            </button>
+            <button
+              onClick={() => {
+                setShowFriendList(true);
+                setShowSideNavBar(false);
+              }}
+            >
+              Friend List
+            </button>
+          </div>
+        )}
         <ChatList
           selectedChatId={selectedChatId}
           chatList={chatList}
