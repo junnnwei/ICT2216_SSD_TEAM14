@@ -54,9 +54,27 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<LoginPage setUserId={setUserId} />} />
+        <Route
+          path="/"
+          element={
+            <LoginPage
+              setUserId={setUserId}
+              setUserIsPremium={setUserIsPremium}
+              setUserIsAdmin={setUserIsAdmin}
+            />
+          }
+        />
         {/* ^ To change to login */}
-        <Route path="/login" element={<LoginPage setUserId={setUserId} />} />
+        <Route
+          path="/login"
+          element={
+            <LoginPage
+              setUserId={setUserId}
+              setUserIsPremium={setUserIsPremium}
+              setUserIsAdmin={setUserIsAdmin}
+            />
+          }
+        />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
 
