@@ -166,27 +166,83 @@ const user_role_id = 1;
 // Register user
 app.post("/register", (req, res) => {
   const { username, display_name, email, password, dob, gender } = req.body;
-  const query = `
-    INSERT INTO user (username, display_name, email, password, dob, gender,profile_image, user_role_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `;
-  db.query(
-    query,
-    [
-      username,
-      display_name,
-      email,
-      password,
-      dob,
-      gender,
-      defaultProfilePic,
-      user_role_id,
-    ],
-    (err, result) => {
-      if (err) return res.status(500).send(err);
-      res.send({ id: result.insertId });
-    }
+
+  // Required fields
+  if (!username || !display_name || !email || !password || !dob || !gender) {
+    return res.status(400).send("Please fill in all required fields.");
+  }
+
+  // Email format validation
+  const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+  if (!emailRegex.test(email)) {
+    return res
+      .status(400)
+      .send("Email must be 7digits@sit.singaporetech.edu.sg");
+  }
+
+  // Complex password validation
+  const pwRegex =
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
+  if (!pwRegex.test(password)) {
+    return res
+      .status(400)
+      .send(
+        "Password must be at least 8 characters, including upper, lower, number, and special character."
+      );
+  }
+
+  // Age validation
+  const today = new Date();
+  const dobDate = new Date(dob);
+  const minDob = new Date(
+    today.getFullYear() - 18,
+    today.getMonth(),
+    today.getDate()
   );
+  if (dobDate > minDob) {
+    return res.status(400).send("You must be at least 18 years old.");
+  }
+
+  // Check for duplicate username
+  const checkUsernameQuery = "SELECT id FROM user WHERE username = ?";
+  db.query(checkUsernameQuery, [username], (err, usernameResults) => {
+    if (err) return res.status(500).send("Error checking username.");
+    if (usernameResults.length > 0) {
+      return res.status(409).send("Username already exists.");
+    }
+
+    // Check for duplicate email
+    const checkEmailQuery = "SELECT id FROM user WHERE email = ?";
+    db.query(checkEmailQuery, [email], (err2, emailResults) => {
+      if (err2) return res.status(500).send("Error checking email.");
+      if (emailResults.length > 0) {
+        return res.status(409).send("Email already exists.");
+      }
+
+      // All field filled up, insert into db
+      const insertQuery = `
+      INSERT INTO user (username, display_name, email, password, dob, gender, profile_image, user_role_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+      db.query(
+        insertQuery,
+        [
+          username,
+          display_name,
+          email,
+          password,
+          dob,
+          gender,
+          defaultProfilePic,
+          user_role_id,
+        ],
+        (err3, result3) => {
+          if (err3) return res.status(500).send("Registration failed.");
+          res.send({ id: result3.insertId });
+        }
+      );
+    });
+  });
 });
 
 // Setting functions -----------------------------------------------------------------------------------------

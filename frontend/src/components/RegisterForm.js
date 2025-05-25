@@ -1,5 +1,4 @@
 import React from "react";
-// import "../styles/RegisterPage.css";
 import { useNavigate } from "react-router-dom";
 
 const RegisterForm = () => {
@@ -9,59 +8,76 @@ const RegisterForm = () => {
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [dateOfBirth, setDateOfBirth] = React.useState("");
-  // const [profileimage, setProfileImage] = React.useState(null);
   const [gender, setGender] = React.useState("");
 
   const navigate = useNavigate();
 
-  // check for errors
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState("");
 
   //handle username
-  const handleUserName = (e) => {
-    setUsername(e.target.value);
+  //username
+  const handleUserName = async (e) => {
+    const value = e.target.value;
+    setUsername(value);
     setSubmitted(false);
-    if (
-      // duplicate username
-      username === "existingUser"
-    ) {
-      setError("Username already exists");
+
+    const res = await fetch(
+      `http://localhost:5000/check_username?username=${value}`
+    );
+    const data = await res.json();
+    if (data.exists) {
+      setError("Username already exists. Please choose another.");
     } else {
       setError("");
     }
   };
 
-  // handle display name
+  // display name
   const handleDisplayName = (e) => {
     setDisplayName(e.target.value);
     setSubmitted(false);
   };
 
-  // handle email
-  const handleEmail = (e) => {
-    setEmail(e.target.value);
+  // email
+  const handleEmail = async (e) => {
+    const value = e.target.value;
+    setEmail(value);
     setSubmitted(false);
 
-    const emailRegex = /\S+@\S+\.\S+/;
-    if (!emailRegex.test(e.target.value)) {
-      setError("Invalid email format");
+    const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+    if (!emailRegex.test(value)) {
+      setError("Email must be in the format 7digits@sit.singaporetech.edu.sg");
+      return;
+    }
+
+    const res = await fetch(`http://localhost:5000/check_email?email=${value}`);
+    const data = await res.json();
+    if (data.exists) {
+      setError("Email already exists. Please use another.");
     } else {
       setError("");
     }
   };
 
-  // handle password
+  // password
   const handlePassword = (e) => {
-    setPassword(e.target.value);
+    const value = e.target.value;
+    setPassword(value);
     setSubmitted(false);
-    if (password.length < 8) {
-      // set complex pw
-      setError("Password must be at least 8 characters long");
-    } else setError("");
+
+    const pwRegex =
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
+    if (!pwRegex.test(value)) {
+      setError(
+        "Password must be at least 8 characters, including upper, lower, number, and special char."
+      );
+    } else {
+      setError("");
+    }
   };
 
-  // cfm pw
+  // confirm password
   const handleConfirmPassword = (e) => {
     const value = e.target.value;
     setConfirmPassword(value);
@@ -74,34 +90,28 @@ const RegisterForm = () => {
     }
   };
 
-  // DOB
+  // date of birth
   const handleDateOfBirth = (e) => {
-    setDateOfBirth(e.target.value);
+    const value = e.target.value;
+    setDateOfBirth(value);
     setSubmitted(false);
 
-    const dob = new Date(e.target.value);
-    const minDate = new Date();
+    const dob = new Date(value);
     const today = new Date();
-    minDate.setFullYear(today.getFullYear() - 12);
+    const minAgeDate = new Date(
+      today.getFullYear() - 18,
+      today.getMonth(),
+      today.getDate()
+    );
 
     if (dob > today) {
       setError("Date of birth cannot be in the future");
-    } else if (dob > minDate) {
-      setError("You must be at least 12 years old to register");
+    } else if (dob > minAgeDate) {
+      setError("You must be at least 18 years old to register");
+    } else {
+      setError("");
     }
   };
-
-  // Profile pic
-  // const handleProfileImage = (e) => {
-  //   const file = e.target.files[0];
-  //   if (file) {
-  //     const reader = new FileReader();
-  //     reader.onloadend = () => {
-  //       setProfileImage(reader.result);
-  //     };
-  //     reader.readAsDataURL(file);
-  //   }
-  // };
 
   // gender
   const handleGender = (e) => {
@@ -109,28 +119,68 @@ const RegisterForm = () => {
     setSubmitted(false);
   };
 
-  // handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (
+      !username ||
+      !displayName ||
+      !email ||
+      !password ||
+      !confirmPassword ||
+      !dateOfBirth ||
+      !gender
+    ) {
+      setError("Please fill in all required fields.");
+      return;
+    }
+
+    const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+    const pwRegex =
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
+    const dob = new Date(dateOfBirth);
+    const today = new Date();
+    const minAgeDate = new Date(
+      today.getFullYear() - 18,
+      today.getMonth(),
+      today.getDate()
+    );
+
+    // validation
+    // email validation
+    if (!emailRegex.test(email)) {
+      setError("Invalid email format.");
+      return;
+    }
+
+    // password validation
+    if (!pwRegex.test(password)) {
+      setError("Password is too weak.");
+      return;
+    }
+
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("Passwords do not match.");
+      return;
+    }
+
+    // age validation
+    if (dob > minAgeDate) {
+      setError("You must be at least 18 years old.");
       return;
     }
 
     try {
       const response = await fetch("http://localhost:5000/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: username,
+          username,
           display_name: displayName,
-          email: email,
-          password: password,
+          email,
+          password,
           dob: dateOfBirth,
-          gender: gender,
+          gender,
         }),
       });
 
@@ -154,107 +204,77 @@ const RegisterForm = () => {
       <div>
         <h1>Registration</h1>
       </div>
-
       <div className="messages">
         {error && <p className="error">{error}</p>}
         {submitted && <p className="success">Registration successful!</p>}
       </div>
-
       <form>
         <label className="input">Username</label>
         <input
-          onChange={handleUserName}
           type="text"
           value={username}
+          onChange={handleUserName}
           placeholder="Enter your username"
         />
-
-        <br />
-        <label className="input">DisplayName</label>
+        <label className="input">Display Name</label>
         <input
-          onChange={handleDisplayName}
           type="text"
           value={displayName}
+          onChange={handleDisplayName}
           placeholder="Enter your display name"
         />
-        <br />
         <label className="input">Email</label>
         <input
-          onChange={handleEmail}
           type="email"
           value={email}
+          onChange={handleEmail}
           placeholder="Enter your email"
         />
-
-        <br />
         <label className="label">Password</label>
         <input
-          onChange={handlePassword}
           type="password"
           value={password}
+          onChange={handlePassword}
           placeholder="Enter your password"
         />
-
-        <br />
         <label className="label">Confirm Password</label>
         <input
-          onChange={handleConfirmPassword}
           type="password"
           value={confirmPassword}
+          onChange={handleConfirmPassword}
           placeholder="Confirm your password"
         />
-
-        <br />
-
         <label className="label">Date of Birth</label>
-        <input
-          onChange={handleDateOfBirth}
-          type="date"
-          value={dateOfBirth}
-          placeholder="Enter your date of birth"
-        />
-
-        <br />
-        {/* <label className="label">Profile Image</label>
-        <input onChange={handleProfileImage} type="file" accept="image/*" /> */}
-
-        <br />
+        <input type="date" value={dateOfBirth} onChange={handleDateOfBirth} />
         <label className="label">Gender</label>
         <div className="gender">
           <input
             type="radio"
-            id="Male"
             value="male"
             checked={gender === "male"}
             onChange={handleGender}
-          />
+          />{" "}
           Male
           <input
             type="radio"
-            id="Female"
             value="female"
             checked={gender === "female"}
             onChange={handleGender}
-          />
+          />{" "}
           Female
           <input
             type="radio"
-            id="Other"
             value="other"
             checked={gender === "other"}
             onChange={handleGender}
           />{" "}
           Other
         </div>
-
-        <br />
-
         <div className="subButton">
           <button type="submit" onClick={handleSubmit}>
             Register
           </button>
         </div>
-
         <p className="haveAccount">
           Already have an account? <a href="/login">Login</a>
         </p>
