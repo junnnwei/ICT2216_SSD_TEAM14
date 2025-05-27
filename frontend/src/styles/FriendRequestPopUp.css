@@ -1,11 +1,88 @@
+/* FriendRequestPopUp.css */
 .friend-request-popup {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: #fff;
-    padding: 20px;
-    border: 1px solid #ccc;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    z-index: 20;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  padding: 25px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  z-index: 20;
+  width: 350px;
+  font-family: Arial, sans-serif;
+}
+
+.friend-request-popup h3 {
+  font-size: 20px;
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.friend-request-popup ul {
+  list-style: none;
+  padding: 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.friend-request-popup li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8f8f8;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+.friend-request-popup p {
+  margin: 0;
+  font-weight: bold;
+  flex: 1;
+}
+
+.friend-request-popup button {
+  margin-left: 10px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* NEW button colors */
+.friend-request-popup .btn-green {
+  background-color: #22bb33;
+  color: white;
+}
+
+.friend-request-popup .btn-green:hover {
+  background-color: #1e9c2f;
+}
+
+.friend-request-popup .btn-red {
+  background-color: #e74c3c;
+  color: white;
+}
+
+.friend-request-popup .btn-red:hover {
+  background-color: #c0392b;
+}
+
+.friend-request-popup .btn-blue {
+  background-color: #007bff;
+  color: white;
+  width: 100%;
+  margin-top: 15px;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.friend-request-popup .btn-blue:hover {
+  background-color: #0056b3;
 }

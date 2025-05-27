@@ -5,22 +5,22 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
   const [friendRequests, setFriendRequests] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchFriendRequests = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `http://localhost:5000/friend_requests/${currentUserId}`
-      );
-      const data = await res.json();
-      setFriendRequests(data);
-    } catch (error) {
-      console.error("Failed to fetch friend requests", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchFriendRequests = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(
+          `http://localhost:5000/friend_requests/${currentUserId}`
+        );
+        const data = await res.json();
+        setFriendRequests(data);
+      } catch (error) {
+        console.error("Failed to fetch friend requests", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchFriendRequests();
   }, [currentUserId]);
 
@@ -38,7 +38,11 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user1_id, user2_id }),
       });
-      fetchFriendRequests();
+
+      // Remove accepted request from UI
+      setFriendRequests((prev) =>
+        prev.filter((request) => request.sender_id !== sender_id)
+      );
       window.location.reload();
     } catch (error) {
       alert("Failed to accept request");
@@ -56,7 +60,11 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sender_id, receiver_id: currentUserId }),
       });
-      fetchFriendRequests();
+
+      // Remove rejected request from UI
+      setFriendRequests((prev) =>
+        prev.filter((request) => request.sender_id !== sender_id)
+      );
     } catch (error) {
       alert("Failed to reject request");
     } finally {
@@ -74,17 +82,25 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
           {friendRequests.map((request) => (
             <li key={request.sender_id}>
               <p>{request.sender_name}</p>
-              <button onClick={() => handleAcceptRequest(request.sender_id)}>
+              <button
+                className="btn-green"
+                onClick={() => handleAcceptRequest(request.sender_id)}
+              >
                 Accept
               </button>
-              <button onClick={() => handleRejectRequest(request.sender_id)}>
+              <button
+                className="btn-red"
+                onClick={() => handleRejectRequest(request.sender_id)}
+              >
                 Reject
               </button>
             </li>
           ))}
         </ul>
       )}
-      <button onClick={onClose}>Close</button>
+      <button className="btn-blue" onClick={onClose}>
+        Close
+      </button>
     </div>
   );
 };
