@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import "../styles/ProfilePopUp.css";
+
 
 const ProfilePopup = ({ onClose }) => {
   const [user, setUser] = useState(null);
@@ -50,37 +52,44 @@ const ProfilePopup = ({ onClose }) => {
               />
             </label>
             <br />
-            <button type="submit">Save</button>
-            <button type="button" onClick={() => setEditMode(false)}>Cancel</button>
+                <div className="profile-btn-row">
+                  <button type="submit">Save</button>
+                  <button type="button" onClick={() => setEditMode(false)}>Cancel</button>
+    </div>
           </form>
       ):(
         <div>
+          {user.profile_image && (
+              <div className="profile-header-row">
+                <img
+                  src={`data:image/jpeg;base64,${user.profile_image}`}
+                  alt="Profile"
+                  className="profile-image"
+                />
+                <span className="display-name">{user.display_name}</span>
+              </div>
+            )}
+
+
           <p><strong>Username:</strong> {user.username}</p>
-          <p><strong>Display Name:</strong> {user.display_name}</p>
           <p><strong>Email:</strong> {user.email}</p>
-                    <p><strong>Date of Birth:</strong> {user.dob ? user.dob.split('T')[0] : ''}</p>
+          <p><strong>Date of Birth:</strong> {user.dob ? user.dob.split('T')[0] : ''}</p>
           <p><strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}</p>
           <p><strong>Gender:</strong> {user.gender}</p>
           <p><strong>Created At:</strong> {user.created_at ? user.created_at.split('T')[0] : ''}</p>
-          {user.profile_image && (
-            <div>
-              <strong>Profile Image:</strong><br />
-              <img
-                src={`data:image/jpeg;base64,${user.profile_image}`}
-                alt="Profile"
-                style={{ width: "100px", height: "100px", objectFit: "cover" }}
-              />
+           <div className="profile-btn-row">
+              <button onClick={() => setEditMode(true)}>
+                Edit Profile
+              </button>
+              <button onClick={onClose}>
+                Close
+              </button>
             </div>
-          )}
-                      <button onClick={() => setEditMode(true)} style={{ marginTop: 8 }}>
-              Edit Profile
-            </button>
           </div>
-      )
+        )
       ) : (
         <p>Loading...</p>
       )}
-      <button onClick={onClose}>Close</button>
     </div>
   );
 };
