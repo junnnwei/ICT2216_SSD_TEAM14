@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import "../styles/Login.css";
 
 const LoginForm = ({ setUserId }) => {
   const [username, setUsername] = React.useState("");
