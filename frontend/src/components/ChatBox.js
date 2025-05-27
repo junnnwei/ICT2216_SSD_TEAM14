@@ -16,7 +16,7 @@ const ChatBox = ({
   loadChatList,
   socketRef,
   selectedChatUserId,
-  userPremium,
+  userIsPremium,
   userIsAdmin,
 }) => {
   const [newMessage, setNewMessage] = useState("");
@@ -115,7 +115,7 @@ const ChatBox = ({
               <div ref={messagesEndRef} />
             </div>
             <div className="message-input-container">
-              {userPremium && (
+              {userIsPremium && (
                 <button
                   className="attach-button"
                   style={{ marginRight: "8px" }}

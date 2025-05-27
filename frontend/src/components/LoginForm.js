@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Login.css";
 
-const LoginForm = ({ setUserId, setUserIsAdmin }) => {
+const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [submitted, setSubmitted] = React.useState(false);
@@ -55,6 +55,8 @@ const LoginForm = ({ setUserId, setUserIsAdmin }) => {
 
       setUserId(userId);
       setUserIsAdmin(isAdmin);
+      setUserIsPremium(isPremium);
+
       setError("");
       navigate("/chat");
     } catch (err) {

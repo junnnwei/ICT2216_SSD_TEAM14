@@ -21,7 +21,7 @@ function App() {
   });
 
   const [userIsPremium, setUserIsPremium] = useState(() => {
-    return localStorage.getItem("isPremium") === "false";
+    return localStorage.getItem("isPremium") === "true";
   });
 
   const [userIsAdmin, setUserIsAdmin] = useState(() => {
