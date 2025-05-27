@@ -16,7 +16,7 @@ const RegisterForm = () => {
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState("");
 
-  //username
+  // Username
   const handleUserName = async (e) => {
     const value = e.target.value;
     setUsername(value);
@@ -26,20 +26,18 @@ const RegisterForm = () => {
       `http://localhost:5000/check_username?username=${value}`
     );
     const data = await res.json();
-    if (data.exists) {
-      setError("Username already exists. Please choose another.");
-    } else {
-      setError("");
-    }
+    setError(
+      data.exists ? "Username already exists. Please choose another." : ""
+    );
   };
 
-  // display name
+  // Display Name
   const handleDisplayName = (e) => {
     setDisplayName(e.target.value);
     setSubmitted(false);
   };
 
-  // email
+  // Email
   const handleEmail = async (e) => {
     const value = e.target.value;
     setEmail(value);
@@ -53,14 +51,10 @@ const RegisterForm = () => {
 
     const res = await fetch(`http://localhost:5000/check_email?email=${value}`);
     const data = await res.json();
-    if (data.exists) {
-      setError("Email already exists. Please use another.");
-    } else {
-      setError("");
-    }
+    setError(data.exists ? "Email already exists. Please use another." : "");
   };
 
-  // password
+  // Password
   const handlePassword = (e) => {
     const value = e.target.value;
     setPassword(value);
@@ -68,29 +62,23 @@ const RegisterForm = () => {
 
     const pwRegex =
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
-    if (!pwRegex.test(value)) {
-      setError(
-        "Password must be at least 8 characters, including upper, lower, number, and special char."
-      );
-    } else {
-      setError("");
-    }
+    setError(
+      !pwRegex.test(value)
+        ? "Password must be at least 8 characters, including upper, lower, number, and special char."
+        : ""
+    );
   };
 
-  // confirm password
+  // Confirm Password
   const handleConfirmPassword = (e) => {
     const value = e.target.value;
     setConfirmPassword(value);
     setSubmitted(false);
 
-    if (value !== password) {
-      setError("Passwords do not match");
-    } else {
-      setError("");
-    }
+    setError(value !== password ? "Passwords do not match" : "");
   };
 
-  // date of birth
+  // Date of Birth
   const handleDateOfBirth = (e) => {
     const value = e.target.value;
     setDateOfBirth(value);
@@ -113,12 +101,13 @@ const RegisterForm = () => {
     }
   };
 
-  // gender
+  // Gender
   const handleGender = (e) => {
     setGender(e.target.value);
     setSubmitted(false);
   };
 
+  // Submit
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -135,6 +124,7 @@ const RegisterForm = () => {
       return;
     }
 
+    // Validataion
     const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
     const pwRegex =
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
@@ -146,15 +136,11 @@ const RegisterForm = () => {
       today.getDate()
     );
 
-    // validation 
-    
-    // email validation
     if (!emailRegex.test(email)) {
       setError("Invalid email format.");
       return;
     }
 
-    // password validation
     if (!pwRegex.test(password)) {
       setError("Password is too weak.");
       return;
@@ -165,11 +151,12 @@ const RegisterForm = () => {
       return;
     }
 
-    // age validation
     if (dob > minAgeDate) {
       setError("You must be at least 18 years old.");
       return;
     }
+
+    let success = false;
 
     try {
       const response = await fetch("http://localhost:5000/register", {
@@ -193,10 +180,15 @@ const RegisterForm = () => {
       const data = await response.json();
       console.log("Registration successful:", data);
       setSubmitted(true);
-      navigate("/login");
+      success = true;
     } catch (error) {
       console.error("Error:", error.message);
       setError("Registration failed. " + error.message);
+    }
+
+    // Redict to Login page
+    if (success) {
+      navigate("/login");
     }
   };
 
