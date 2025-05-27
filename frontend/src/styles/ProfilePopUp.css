@@ -30,18 +30,14 @@
     margin-bottom: 16px;
 }
 
-
-.profile-btn-row button {
-    background: #fff;
-    color: #222;
-    border: 1px solid #aaa;
-    width: auto;
-    font-weight: normal;
-    border-radius: 4px;
-    transition: background 0.2s;
-    box-shadow: none;
-}
-
-.profile-btn-row button:hover {
-    background: #f0f0f0;
+.profile-popup button {
+    margin-top: 8px;
+    width: 100%;
+    padding: 10px;
+    background-color: #007bff;
+    color: white;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
 }

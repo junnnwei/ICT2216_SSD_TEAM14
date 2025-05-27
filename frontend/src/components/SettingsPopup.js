@@ -171,12 +171,13 @@ const SettingsPopup = ({ onClose }) => {
             <br />
             {passwordError && <p style={{ color: "red" }}>{passwordError}</p>}
             <button type="submit"> Change Password</button>
-            <button type="button" onClick={() => setShowChangePassword(false)} style={{ marginLeft: 8 }}>
+            <button type="button" onClick={() => setShowChangePassword(false)}>
               Cancel
             </button>
           </form>
 
-            ) : (
+      ) : (
+        <>
         <div className="settings-flex-row">
           <div className="settings-section">
              {user && user.is_premium ? (
@@ -187,11 +188,11 @@ const SettingsPopup = ({ onClose }) => {
                   sending media in your chats!
                 </p>
         </div>
+        
       ) : (
         <button onClick={handleBuyPremium}>Buy Premium</button>
         
       )}
-      <button onClick={onClose}>Close</button>
 
       {successMessage && (
         <div className="success-message">
@@ -214,11 +215,15 @@ const SettingsPopup = ({ onClose }) => {
             setConfirmPasswordError("");
           }}>
             Change Password
+            
           </button>
           </div>
         </div>
+         <div style={{ display: "flex", justifyContent: "center", marginTop: "24px" }}>
+          <button onClick={onClose}>Close</button>
+        </div>
         
-        
+        </>
       )}
     
     </div>
