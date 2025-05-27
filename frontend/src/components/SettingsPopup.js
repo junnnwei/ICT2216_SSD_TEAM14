@@ -219,9 +219,7 @@ const SettingsPopup = ({ onClose }) => {
           </button>
           </div>
         </div>
-         <div style={{ display: "flex", justifyContent: "center", marginTop: "24px" }}>
-          <button onClick={onClose}>Close</button>
-        </div>
+        
         
         </>
       )}

@@ -73,10 +73,12 @@ const ProfilePopup = ({ onClose }) => {
 
           <p><strong>Username:</strong> {user.username}</p>
           <p><strong>Email:</strong> {user.email}</p>
-          <p><strong>Date of Birth:</strong> {user.dob ? user.dob.split('T')[0] : ''}</p>
+          <p><strong>Date of Birth:</strong> {user.dob ? user.dob.slice(0, 10) : ""}</p>
           <p><strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}</p>
           <p><strong>Gender:</strong> {user.gender}</p>
           <p><strong>Created At:</strong> {user.created_at ? user.created_at.split('T')[0] : ''}</p>
+           
+           
            <div className="profile-btn-row">
               <button onClick={() => setEditMode(true)}>
                 Edit Profile
