@@ -314,6 +314,45 @@ app.post("/purchaseFeature", (req, res) => {
   });
 });
 
+app.post("/user/change-password", (req, res) => {
+  const { userId, oldPassword, newPassword } = req.body;
+  if (!userId || !oldPassword || !newPassword) {
+    return res.status(400).json({ success: false, message: "Missing fields." });
+  }
+
+  // First, check if the old password matches
+  const checkQuery = "SELECT * FROM user WHERE id = ? AND password = ?";
+  db.query(checkQuery, [userId, oldPassword], (err, results) => {
+    if (err) return res.status(500).json({ success: false, message: "Server error." });
+    if (results.length === 0) {
+      return res.status(400).json({ success: false, message: "Old password does not match" });
+    }
+
+    // If old password matches, update to new password
+    const updateQuery = "UPDATE user SET password = ? WHERE id = ?";
+    db.query(updateQuery, [newPassword, userId], (err2) => {
+      if (err2) return res.status(500).json({ success: false, message: "Failed to update password." });
+      res.json({ success: true });
+    });
+  });
+});
+
+app.post("/user/check-password", (req, res) => {
+  const { userId, oldPassword } = req.body;
+  if (!userId || !oldPassword) {
+    return res.status(400).json({ success: false, message: "Missing fields." });
+  }
+  const checkQuery = "SELECT * FROM user WHERE id = ? AND password = ?";
+  db.query(checkQuery, [userId, oldPassword], (err, results) => {
+    if (err) return res.status(500).json({ success: false, message: "Server error." });
+    if (results.length === 0) {
+      return res.status(400).json({ success: false, message: "Old password does not match" });
+    }
+    res.json({ success: true });
+  });
+});
+
+
 // Friend functions -----------------------------------------------------------------------------------------
 
 // Send friend request
