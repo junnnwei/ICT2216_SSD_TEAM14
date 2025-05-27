@@ -5,20 +5,22 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchFriends = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`http://localhost:5000/friends/${currentUserId}`);
-      const data = await res.json();
-      setFriends(data);
-    } catch (error) {
-      console.error("Failed to fetch friends", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchFriends = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(
+          `http://localhost:5000/friends/${currentUserId}`
+        );
+        const data = await res.json();
+        setFriends(data);
+      } catch (error) {
+        console.error("Failed to fetch friends", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchFriends();
   }, [currentUserId]);
 
@@ -54,15 +56,22 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
                 src={`data:image/jpeg;base64,${friend.profile_image}`}
                 alt="Profile"
               />
-              <span>{friend.display_name} (@{friend.username})</span>
-              <button onClick={() => handleSelectChat(friend.friend_id)}>
+              <span>
+                {friend.display_name} (@{friend.username})
+              </span>
+              <button
+                className="chat-btn"
+                onClick={() => handleSelectChat(friend.friend_id)}
+              >
                 Chat
               </button>
             </li>
           ))}
         </ul>
       )}
-      <button onClick={onClose}>Close</button>
+      <button className="btn-blue close-btn" onClick={onClose}>
+        Close
+      </button>
     </div>
   );
 };
