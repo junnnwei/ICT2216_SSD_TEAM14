@@ -9,3 +9,39 @@
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     z-index: 20;
 }
+.profile-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    gap: 16px;
+}
+
+
+.profile-header-row .display-name {
+    font-size: 1.3em;
+    font-weight: bold;
+    color: #333;
+    margin-left: 8px;
+}
+
+.profile-popup h3 {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+
+.profile-btn-row button {
+    background: #fff;
+    color: #222;
+    border: 1px solid #aaa;
+    width: auto;
+    font-weight: normal;
+    border-radius: 4px;
+    transition: background 0.2s;
+    box-shadow: none;
+}
+
+.profile-btn-row button:hover {
+    background: #f0f0f0;
+}

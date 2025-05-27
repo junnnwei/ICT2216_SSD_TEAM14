@@ -8,4 +8,56 @@
     border: 1px solid #ccc;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     z-index: 20;
+    min-width: 290px;
+    max-width: 350px;
+}
+
+
+.settings-popup h3 {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.settings-flex-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    margin-top: 24px;
+    margin-bottom: 16px;
+    min-width: 350px;
+}
+
+.settings-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 12px;
+    align-items: center;
+}
+
+.settings-divider {
+    width: 1px;
+    background: #ccc;
+    margin: 0 8px;
+}
+
+.settings-popup form {
+    text-align: center;
+}
+
+.settings-popup .close-btn-row {
+    display: flex;
+    justify-content: center;
+}
+
+.settings-popup button {
+    margin-top: 8px;
+}
+
+.success-message {
+  color: green;
+  font-weight: bold;
+  margin-top: 20px;
+  text-align: center;
 }
