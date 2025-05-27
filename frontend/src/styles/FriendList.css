@@ -13,7 +13,6 @@
   font-family: Arial, sans-serif;
 }
 
-
 .friend-list-popup h3 {
   margin-top: 0;
   margin-bottom: 15px;
@@ -35,6 +34,8 @@
   margin-bottom: 12px;
   padding: 5px;
   border-radius: 5px;
+  flex-direction: column; 
+  align-items: flex-start;
 }
 
 .friend-list-popup li:hover {
@@ -50,7 +51,6 @@
 }
 
 .friend-list-popup button {
-  margin-top: 15px;
   width: 100%;
   padding: 8px;
   background-color: #007bff;
@@ -59,13 +59,14 @@
   border-radius: 5px;
   font-weight: bold;
   cursor: pointer;
+  margin-top: 10px;
 }
 
 .friend-list-popup button:hover {
   background-color: #0056b3;
 }
 
-.close-btn {
+.friend-list-popup .close-btn {
   margin-top: 15px;
   width: 100%;
   padding: 10px;
@@ -77,33 +78,33 @@
   cursor: pointer;
 }
 
-.close-btn:hover {
+.friend-list-popup .close-btn:hover {
   background-color: #0056b3;
 }
 
-.btn-green {
+.friend-list-popup .btn-green {
   background-color: #28a745;
   color: white;
 }
 
-.btn-green:hover {
+.friend-list-popup .btn-green:hover {
   background-color: #218838;
 }
 
-.btn-red {
-  background-color: #dc3545;
+.friend-list-popup .btn-red {
+  background-color: #dc3545 !important;
   color: white;
 }
 
-.btn-red:hover {
-  background-color: #c82333;
+.friend-list-popup .btn-red:hover {
+  background-color: #c82333 !important;
 }
 
-.btn-blue {
+.friend-list-popup .btn-blue {
   background-color: #007bff;
   color: white;
 }
 
-.btn-blue:hover {
+.friend-list-popup .btn-blue:hover {
   background-color: #0056b3;
 }

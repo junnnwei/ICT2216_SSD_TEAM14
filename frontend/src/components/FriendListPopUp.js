@@ -41,6 +41,26 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
     window.location.reload();
   };
 
+  // removing a friend
+  const handleRemoveFriend = async (friendId) => {
+    const [user1_id, user2_id] =
+      currentUserId < friendId
+        ? [currentUserId, friendId]
+        : [friendId, currentUserId];
+
+    try {
+      await fetch("http://localhost:5000/removeFriend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user1_id, user2_id }),
+      });
+      setFriends(friends.filter((f) => f.friend_id !== friendId));
+    } catch (err) {
+      console.error("Failed to remove friend", err);
+      alert("Failed to remove friend.");
+    }
+  };
+
   return (
     <div className="friend-list-popup">
       <h3>Your Friends</h3>
@@ -59,12 +79,20 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
               <span>
                 {friend.display_name} (@{friend.username})
               </span>
-              <button
-                className="chat-btn"
-                onClick={() => handleSelectChat(friend.friend_id)}
-              >
-                Chat
-              </button>
+              <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
+                <button
+                  className="btn-blue"
+                  onClick={() => handleSelectChat(friend.friend_id)}
+                >
+                  Chat
+                </button>
+                <button
+                  className="btn-red"
+                  onClick={() => handleRemoveFriend(friend.friend_id)}
+                >
+                  Remove
+                </button>
+              </div>
             </li>
           ))}
         </ul>
