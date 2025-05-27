@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import "../styles/RegisterPage.css";
 
 const RegisterForm = () => {
   const [username, setUsername] = React.useState("");
@@ -15,7 +16,6 @@ const RegisterForm = () => {
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState("");
 
-  //handle username
   //username
   const handleUserName = async (e) => {
     const value = e.target.value;
@@ -146,7 +146,8 @@ const RegisterForm = () => {
       today.getDate()
     );
 
-    // validation
+    // validation 
+    
     // email validation
     if (!emailRegex.test(email)) {
       setError("Invalid email format.");
