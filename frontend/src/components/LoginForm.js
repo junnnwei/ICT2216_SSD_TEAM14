@@ -91,9 +91,6 @@ const LoginForm = ({ setUserId }) => {
       <p>
         Don't have an account? <a href="/register">Register here</a>
       </p>
-      <p>
-        Forgot your password? <a href="/reset-password">Reset it here</a>
-      </p>
     </div>
   );
 };
