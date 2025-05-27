@@ -537,3 +537,14 @@ app.put("/user/:id/unban", (req, res) => {
     res.send({ success: true });
   });
 });
+
+// Check ban status
+app.get("/user/:id/ban-status", (req, res) => {
+  const { id } = req.params;
+  const query = "SELECT is_banned FROM user WHERE id = ?";
+  db.query(query, [id], (err, results) => {
+    if (err) return res.status(500).send(err);
+    if (results.length === 0) return res.status(404).send("User not found");
+    res.json({ is_banned: results[0].is_banned });
+  });
+});

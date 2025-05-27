@@ -25,8 +25,9 @@ function App() {
   });
 
   const [userIsAdmin, setUserIsAdmin] = useState(() => {
-    return localStorage.getItem("isAdmin") === "false";
+    return localStorage.getItem("isAdmin") === "true";
   });
+
 
   useEffect(() => {
     localStorage.setItem("userId", userId);
@@ -40,9 +41,6 @@ function App() {
     localStorage.setItem("isAdmin", userIsAdmin);
   }, [userIsAdmin]);
 
-  useEffect(() => {
-    console.log("Logged-in userId:", userId);
-  }, [userId]);
 
   const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
     if (userId === 0) {
@@ -88,6 +86,7 @@ function App() {
                 userIsPremium={userIsPremium}
                 setUserPremium={setUserIsPremium}
                 userIsAdmin={userIsAdmin}
+                setUserIsAdmin={setUserIsAdmin}
               />
             }
           />

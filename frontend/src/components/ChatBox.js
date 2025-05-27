@@ -17,6 +17,7 @@ const ChatBox = ({
   socketRef,
   selectedChatUserId,
   userPremium,
+  userIsAdmin,
 }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
@@ -162,6 +163,7 @@ const ChatBox = ({
       {/* Friend Profile Popup */}
       {popupUserId && (
         <FriendProfilePopup
+          userIsAdmin={userIsAdmin}
           userId={popupUserId}
           onClose={() => setPopupUserId(null)}
         />

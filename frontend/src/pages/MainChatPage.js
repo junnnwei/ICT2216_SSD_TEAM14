@@ -23,6 +23,7 @@ const MainChatPage = ({
   userIsPremium,
   setUserIsPremium,
   userIsAdmin,
+  setUserIsAdmin,
 }) => {
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
@@ -280,6 +281,7 @@ const MainChatPage = ({
             messages={messages}
             selectedChatUserId={selectedChatUserId}
             userIsPremium={userIsPremium}
+            userIsAdmin={userIsAdmin}
           />
         )}
       </div>
@@ -306,6 +308,7 @@ const MainChatPage = ({
 
       {showFriendRequest && (
         <FriendRequestPopUp
+          userIsAdmin={userIsAdmin}
           currentUserId={currentUserId}
           onClose={() => setShowFriendRequest(false)}
         />

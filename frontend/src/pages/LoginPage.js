@@ -1,10 +1,10 @@
 import React from "react";
 import LoginForm from "../components/LoginForm";
 
-function LoginPage({ setUserId }) {
+function LoginPage({ setUserId, setUserIsAdmin }) {
   return (
     <div className="login-page">
-      <LoginForm setUserId={setUserId} />
+      <LoginForm setUserId={setUserId} setUserIsAdmin={setUserIsAdmin} />
     </div>
   );
 }
