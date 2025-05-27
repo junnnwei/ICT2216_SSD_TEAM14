@@ -108,6 +108,10 @@ const AddFriend = ({ currentUserId, onClose }) => {
           </div>
         ))}
       </div>
+
+      <button className="close-btn" onClick={onClose}>
+        Close
+      </button>
     </div>
   );
 };
