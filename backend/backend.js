@@ -150,14 +150,28 @@ app.post("/chat/create", (req, res) => {
 // To login
 app.post("/login", (req, res) => {
   const { username, password } = req.body;
-  const query = "SELECT * FROM user WHERE username = ? AND password = ?";
-  db.query(query, [username, password], (err, results) => {
-    if (err) return res.status(500).send(err);
-    if (results.length === 0)
-      return res.status(401).send("Invalid credentials");
-    console.log("Login result:", results[0]);
 
-    res.json(results[0]);
+  const query = "SELECT * FROM user WHERE username = ?";
+  db.query(query, [username], (err, results) => {
+    if (err) return res.status(500).json({ message: "Server error" });
+    
+    // Error messages
+    if (results.length === 0) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const user = results[0];
+
+    if (user.password !== password) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+
+    if (user.is_banned) {
+      return res.status(403).json({ message: "This account has been banned." });
+    }
+
+    // Success
+    res.json(user);
   });
 });
 

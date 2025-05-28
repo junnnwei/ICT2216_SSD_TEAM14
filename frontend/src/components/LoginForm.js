@@ -30,24 +30,38 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
     try {
       const response = await fetch("http://localhost:5000/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           username: username.trim(),
           password: password.trim(),
         }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data?.message || "Invalid credentials");
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (err) {
+        console.error("Failed to parse server response:", err);
       }
 
-      const userId = data.id || data.user_id;
-      const isPremium = data.is_premium === 1 || data.is_premium_user === true;
-      const isAdmin = data.user_role_id === 1 || data.is_admin_user === true;
+      // Error messages
+      if (!response.ok) {
+        if (data?.message === "This account has been banned.") {
+          setError("This account is banned. Please contact support.");
+        } else if (data?.message === "Invalid credentials") {
+          setError("Wrong password. Please try again.");
+        } else if (data?.message === "User not found") {
+          setError("Username does not exist.");
+        } else {
+          setError("Login failed. Please try again.");
+        }
+        return;
+      }
+
+      // Successful login
+      const userId = data.id;
+      const isPremium = data.is_premium === 1;
+      const isAdmin = data.user_role_id === 1;
 
       localStorage.setItem("userId", userId);
       localStorage.setItem("isPremium", isPremium);
@@ -61,7 +75,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       navigate("/chat");
     } catch (err) {
       console.error("Login error:", err.message);
-      setError("Login failed. Please check your username and password.");
+      setError("Something went wrong. Please try again later.");
     }
   };
 
