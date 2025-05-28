@@ -93,11 +93,15 @@ const MainChatPage = ({
     if (!socketRef.current) return;
 
     const handleReceiveMessage = (msg) => {
-      setLoadingChats(true);
-      loadChatList();
+      // setLoadingChats(true);
+      // loadChatList();
       if (selectedChatId && msg.chat_id === selectedChatId) {
-        loadMessages();
+        // loadMessages();
+        // React state update that adds a new message to the existing list of messages -> to support UI dynamic update
+        setMessages((prevMessages) => [...prevMessages, msg]);
       }
+
+      loadChatList();
     };
 
     socketRef.current.on("receive_message", handleReceiveMessage);
