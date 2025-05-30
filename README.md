@@ -38,6 +38,28 @@ Make sure the schema `ict2216_sit_chat` is selected, then run the contents of `d
 
 
 ## Other Notes:
-In frontend/.env, amend the REACT_APP_API_BASE= field according to which environment you're in.
+In frontend/.env, amend the REACT_APP_API_BASE= field according to which environment you're in. This file is already provided within the git repository under the frontend/ directory as it doesn't contain sensitive information.
 
-In backend/.env amend the FRONTEND_ORIGIN= field according to which environment you're in.
+```
+# For Development
+# REACT_APP_API_BASE=http://localhost:5000 (uncomment this if development)
+
+# For Production
+# REACT_APP_API_BASE=https://sitandchat.ddns.net/api (uncomment this if production)
+```
+
+In backend/.env amend the FRONTEND_ORIGIN= field according to which environment you're in. This file is not provided and you'll have to create it under backend/ directory
+
+```
+DB_USER=<db-username>
+DB_HOST=127.0.0.1
+DB_PASSWORD=<db-password>
+DB_NAME=<db-name>
+DB_PORT=<db-port>
+
+## For Development
+# FRONTEND_ORIGIN=http://localhost:3000 (uncomment this if development)
+
+## For Production
+# FRONTEND_ORIGIN=https://sitandchat.ddns.net (uncomment this if production)
+```
