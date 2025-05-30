@@ -16,7 +16,7 @@ const FRONTEND_BASE_URL = process.env.FRONTEND_ORIGIN || "http://localhost:3000"
 /* WebSocket IO */
 const io = new Server(server, {
   // Defined to strictly frontend port for security
-  cors: { origin: FRONTEND_BASE_URL },
+  cors: { origin: `${FRONTEND_BASE_URL}` },
   methods: ["GET", "POST"]
 });
 

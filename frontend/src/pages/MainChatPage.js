@@ -67,7 +67,7 @@ const MainChatPage = ({
 
   const socketRef = useRef(null);
   useEffect(() => {
-    socketRef.current = io(`${API_BASE}`);
+    socketRef.current = io("${API_BASE}");
     return () => {
       socketRef.current.disconnect();
     };

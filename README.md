@@ -38,6 +38,6 @@ Make sure the schema `ict2216_sit_chat` is selected, then run the contents of `d
 
 
 ## Other Notes:
-In frontend/.env, amend the REACT_APP_API_BASE= field according to which environment you're in.
+The .env file in frontend/ only exists in development, but NOT the production.
 
-In backend/.env amend the FRONTEND_ORIGIN= field according to which environment you're in.
+In backend/env. amend the FRONTEND_ORIGIN= field according to which environment you're in.
