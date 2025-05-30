@@ -15,7 +15,7 @@ const PORT = 5000;
 /* WebSocket IO */
 const io = new Server(server, {
   // Defined to strictly frontend port for security
-  cors: { origin: FRONTEND_BASE_URL },
+  cors: { origin: "http://localhost.com:3000" },
   methods: ["GET", "POST"],
   credentials: true,
 });

@@ -5,6 +5,7 @@ import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
 import TestPage from "./pages/TestPage";
 import LoginPage from "./pages/LoginPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 import {
   BrowserRouter as Router,
@@ -71,6 +72,12 @@ function App() {
               setUserIsPremium={setUserIsPremium}
               setUserIsAdmin={setUserIsAdmin}
             />
+          }
+        />
+         <Route
+          path="/forgotpassword"
+          element={
+            <ForgotPasswordPage/>
           }
         />
         <Route path="/register" element={<RegisterPage />} />
