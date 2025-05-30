@@ -17,7 +17,8 @@ const FRONTEND_BASE_URL = process.env.FRONTEND_ORIGIN || "http://localhost:3000"
 const io = new Server(server, {
   // Defined to strictly frontend port for security
   cors: { origin: FRONTEND_BASE_URL },
-  methods: ["GET", "POST"]
+  methods: ["GET", "POST"],
+  credentials: true,
 });
 
 app.use(cors());

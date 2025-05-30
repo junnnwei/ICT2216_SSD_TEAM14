@@ -16,7 +16,7 @@ import "../styles/FriendRequestPopUp.css";
 import "../styles/FriendList.css";
 import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
-import { API_BASE } from '../utils/api';
+import { API_BASE, WS_BASE } from '../utils/api';
 
 const MainChatPage = ({
   currentUserId,
@@ -67,7 +67,7 @@ const MainChatPage = ({
 
   const socketRef = useRef(null);
   useEffect(() => {
-    socketRef.current = io(`${API_BASE}`);
+    socketRef.current = io(WS_BASE, {transports: ["websocket"],});
     return () => {
       socketRef.current.disconnect();
     };
