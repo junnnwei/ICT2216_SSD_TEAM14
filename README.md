@@ -35,3 +35,9 @@ Open `db_startup.sql` in your MySQL client.
 Make sure the schema `ict2216_sit_chat` is selected, then run the contents of `db_startup.sql` to set up all tables and sample data.
 
 ---
+
+
+## Other Notes:
+The .env file in frontend/ only exists in development, but NOT the production.
+
+In backend/env. amend the FRONTEND_ORIGIN= field according to which environment you're in.
