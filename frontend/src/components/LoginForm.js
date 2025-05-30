@@ -110,7 +110,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       <p>
         Don't have an account? <a href="/register">Register here</a>
       </p>
-      <p>Forgotten your password? <a href="/forgotpassword">Reset password</a>
+        <p>Forgotten your password? <a href="/forgotpassword">Reset password</a>
       </p>
     </div>
   );

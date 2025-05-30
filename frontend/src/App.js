@@ -7,7 +7,6 @@ import TestPage from "./pages/TestPage";
 import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
-
 import {
   BrowserRouter as Router,
   Routes,
@@ -75,7 +74,7 @@ function App() {
             />
           }
         />
-        <Route
+         <Route
           path="/forgotpassword"
           element={
             <ForgotPasswordPage/>
