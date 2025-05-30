@@ -1,7 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/RegisterPage.css";
-import { API_BASE } from '../utils/api';
 
 const RegisterForm = () => {
   const [username, setUsername] = React.useState("");
@@ -24,7 +23,7 @@ const RegisterForm = () => {
     setSubmitted(false);
 
     const res = await fetch(
-      `${API_BASE}/check_username?username=${value}`
+      `http://localhost:5000/check_username?username=${value}`
     );
     const data = await res.json();
     setError(
@@ -50,7 +49,7 @@ const RegisterForm = () => {
       return;
     }
 
-    const res = await fetch(`${API_BASE}/check_email?email=${value}`);
+    const res = await fetch(`http://localhost:5000/check_email?email=${value}`);
     const data = await res.json();
     setError(data.exists ? "Email already exists. Please use another." : "");
   };
@@ -160,7 +159,7 @@ const RegisterForm = () => {
     let success = false;
 
     try {
-      const response = await fetch(`${API_BASE}/register`, {
+      const response = await fetch("http://localhost:5000/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

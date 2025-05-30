@@ -16,7 +16,6 @@ import "../styles/FriendRequestPopUp.css";
 import "../styles/FriendList.css";
 import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
-import { API_BASE } from '../utils/api';
 
 const MainChatPage = ({
   currentUserId,
@@ -51,7 +50,7 @@ const MainChatPage = ({
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (params.get("subscribed") === "1" && currentUserId) {
-      fetch(`${API_BASE}/user/${currentUserId}/is_premium`, {
+      fetch(`http://localhost:5000/user/${currentUserId}/is_premium`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_premium: 1 }),
@@ -67,7 +66,7 @@ const MainChatPage = ({
 
   const socketRef = useRef(null);
   useEffect(() => {
-    socketRef.current = io("${API_BASE}");
+    socketRef.current = io("http://localhost:5000");
     return () => {
       socketRef.current.disconnect();
     };
@@ -114,7 +113,7 @@ const MainChatPage = ({
   }, [selectedChatId]);
 
   const loadChatList = () => {
-    fetch(`${API_BASE}/chats/${currentUserId}`)
+    fetch(`http://localhost:5000/chats/${currentUserId}`)
       .then((res) => res.json())
       .then((data) => setChatList(data))
       .catch((err) => console.error("Failed to fetch chats", err))
@@ -123,7 +122,7 @@ const MainChatPage = ({
   const loadMessages = () => {
     if (selectedChatId) {
       setLoadingMessages(true);
-      fetch(`${API_BASE}/chatMessages/${selectedChatId}`)
+      fetch(`http://localhost:5000/chatMessages/${selectedChatId}`)
         .then((res) => res.json())
         .then((data) => setMessages(Array.isArray(data) ? data : [data]))
         .catch((err) => console.error("Failed to fetch messages", err))

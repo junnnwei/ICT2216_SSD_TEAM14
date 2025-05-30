@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import FriendProfilePopup from "./FriendProfilePopup"; // For friend profile popup
 import AttachPhotoPopup from "./AttachPhotoPopup";
 import axios from "axios";
-import { API_BASE } from '../utils/api';
 
 const ChatBox = ({
   currentUserId,
@@ -53,7 +52,7 @@ const ChatBox = ({
     };
 
     try {
-      await fetch(`${API_BASE}/sendMessage`, {
+      await fetch("http://localhost:5000/sendMessage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

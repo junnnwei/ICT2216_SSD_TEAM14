@@ -11,12 +11,11 @@ const { Server } = require("socket.io");
 const app = express();
 const server = http.createServer(app);
 const PORT = 5000;
-const FRONTEND_BASE_URL = process.env.FRONTEND_ORIGIN || "http://localhost:3000";
 
 /* WebSocket IO */
 const io = new Server(server, {
   // Defined to strictly frontend port for security
-  cors: { origin: `${FRONTEND_BASE_URL}` },
+  cors: { origin: "http://localhost:3000" },
   methods: ["GET", "POST"]
 });
 
@@ -53,7 +52,7 @@ const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 
 /* No errors above, log that server is currently running */
 server.listen(5000, () => {
-  console.log(`Server running on port 5000`);
+  console.log("Server running on http://localhost:5000");
 });
 
 
@@ -546,8 +545,8 @@ app.post("/create-checkout-session", async (req, res) => {
         },
       ],
       mode: "payment", // Use 'payment' for one-time, 'subscription' for recurring
-      success_url: `${FRONTEND_BASE_URL}/chat?subscribed=1`,
-      cancel_url: `${FRONTEND_BASE_URL}/cancel`,
+      success_url: "http://localhost:3000/chat?subscribed=1",
+      cancel_url: "http://localhost:3000/cancel",
       metadata: { userId: userId },
     });
     res.json({ url: session.url });

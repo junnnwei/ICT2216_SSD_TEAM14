@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { API_BASE } from "../utils/api";
 
 // popup for friend requests
 const FriendRequestPopUp = ({ currentUserId, onClose }) => {
@@ -11,7 +10,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
       setLoading(true);
       try {
         const res = await fetch(
-          `${API_BASE}/friend_requests/${currentUserId}`
+          `http://localhost:5000/friend_requests/${currentUserId}`
         );
         const data = await res.json();
         setFriendRequests(data);
@@ -34,7 +33,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
           ? [currentUserId, sender_id]
           : [sender_id, currentUserId];
 
-      await fetch(`${API_BASE}/acceptFriend`, {
+      await fetch("http://localhost:5000/acceptFriend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user1_id, user2_id }),
