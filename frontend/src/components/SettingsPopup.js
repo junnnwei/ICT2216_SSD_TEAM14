@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { API_BASE } from '../utils/api';
 
 const SettingsPopup = ({ onClose }) => {
   const [user, setUser] = useState(null);
@@ -19,7 +20,7 @@ const SettingsPopup = ({ onClose }) => {
   const fetchUser = async () => {
     const userId = localStorage.getItem("userId");
     if (userId) {
-      const res = await fetch(`http://localhost:5000/user/${userId}`);
+      const res = await fetch(`${API_BASE}/user/${userId}`);
       const data = await res.json();
       setUser(data);
     }
@@ -32,7 +33,7 @@ const SettingsPopup = ({ onClose }) => {
   // Buy Premium handler
   const handleBuyPremium = async () => {
     const userId = localStorage.getItem("userId");
-    const response = await fetch("http://localhost:5000/create-checkout-session", {
+    const response = await fetch(`${API_BASE}/create-checkout-session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId }),
@@ -49,7 +50,7 @@ const SettingsPopup = ({ onClose }) => {
   setOldPasswordError(""); // Clear previous error
   const userId = localStorage.getItem("userId");
   if (!value) return;
-  const response = await fetch("http://localhost:5000/user/check-password", {
+  const response = await fetch(`${API_BASE}/user/check-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -86,7 +87,7 @@ const SettingsPopup = ({ onClose }) => {
       return;
     }
     const userId = localStorage.getItem("userId");
-    const response = await fetch("http://localhost:5000/user/change-password", {
+    const response = await fetch(`${API_BASE}/user/change-password`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

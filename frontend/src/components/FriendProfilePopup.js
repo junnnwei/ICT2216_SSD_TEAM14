@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
+import { API_BASE } from '../utils/api';
 
 const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
     if (userId) {
-      fetch(`http://localhost:5000/user/${userId}`)
+      fetch(`${API_BASE}/user/${userId}`)
         .then((res) => res.json())
         .then((data) => setUser(data))
         .catch((err) => console.error("Failed to fetch user data", err));
@@ -51,7 +52,7 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
         <button
           onClick={async () => {
             try {
-              await fetch(`http://localhost:5000/user/${userId}/ban`, {
+              await fetch(`${API_BASE}/user/${userId}/ban`, {
                 method: "PUT",
               });
               alert("User has been banned.");
@@ -72,8 +73,8 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
             try {
               const endpoint =
                 user.is_banned === 1
-                  ? `http://localhost:5000/user/${userId}/unban`
-                  : `http://localhost:5000/user/${userId}/ban`;
+                  ? `${API_BASE}/user/${userId}/unban`
+                  : `${API_BASE}/user/${userId}/ban`;
               await fetch(endpoint, { method: "PUT" });
               alert(
                 user.is_banned === 1
@@ -81,7 +82,7 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
                   : "User has been banned."
               );
               // Refresh user data after ban/unban
-              const res = await fetch(`http://localhost:5000/user/${userId}`);
+              const res = await fetch(`${API_BASE}/user/${userId}`);
               const updatedUser = await res.json();
               setUser(updatedUser);
               onClose();

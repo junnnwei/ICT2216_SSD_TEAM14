@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { API_BASE } from '../utils/api';
 
 const AddFriend = ({ currentUserId, onClose }) => {
   const [query, setQuery] = useState("");
@@ -11,7 +12,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
 
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/users/search?q=${query}`);
+      const res = await fetch(`${API_BASE}/users/search?q=${query}`);
       const data = await res.json();
       // search results
       const filteredResults = data.filter((user) => user.id !== currentUserId);
@@ -27,7 +28,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
   const handleAddFriend = async (receiver_id) => {
     try {
       setLoading(true);
-      await fetch("http://localhost:5000/friend_requests", {
+      await fetch(`${API_BASE}/friend_requests`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -47,7 +48,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
   const handleCancelRequest = async (receiver_id) => {
     try {
       setLoading(true);
-      await fetch("http://localhost:5000/cancel_friend_request", {
+      await fetch(`${API_BASE}/cancel_friend_request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

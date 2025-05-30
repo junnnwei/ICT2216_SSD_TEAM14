@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "../styles/ProfilePopUp.css";
-
+import { API_BASE } from '../utils/api';
 
 const ProfilePopup = ({ onClose }) => {
   const [user, setUser] = useState(null);
@@ -10,7 +10,7 @@ const ProfilePopup = ({ onClose }) => {
   useEffect(() => {
     const userId = localStorage.getItem("userId");
     if(userId) {
-      fetch(`http://localhost:5000/user/${userId}`)
+      fetch(`${API_BASE}/user/${userId}`)
         .then((res) => res.json())
         .then ((data) => {
           setUser(data);
@@ -23,7 +23,7 @@ const ProfilePopup = ({ onClose }) => {
     const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!user) return;
-    const res = await fetch(`http://localhost:5000/user/${user.id}/display_name`, {
+    const res = await fetch(`${API_BASE}/user/${user.id}/display_name`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ display_name: displayName }),

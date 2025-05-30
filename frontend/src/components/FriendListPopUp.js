@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { API_BASE } from '../utils/api';
 
 // popup for friend list
 const FriendListPopUp = ({ currentUserId, onClose }) => {
@@ -10,7 +11,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
       setLoading(true);
       try {
         const res = await fetch(
-          `http://localhost:5000/friends/${currentUserId}`
+          `${API_BASE}/friends/${currentUserId}`
         );
         const data = await res.json();
         setFriends(data);
@@ -31,7 +32,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
         ? [currentUserId, friendId]
         : [friendId, currentUserId];
 
-    await fetch("http://localhost:5000/chat/create", {
+    await fetch(`${API_BASE}/chat/create`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ user1_id, user2_id }),

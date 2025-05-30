@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Login.css";
+import { API_BASE } from '../utils/api';
 
 const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
   const [username, setUsername] = React.useState("");
@@ -28,7 +29,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
     setSubmitted(true);
 
     try {
-      const response = await fetch("http://localhost:5000/login", {
+      const response = await fetch(`${API_BASE}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
