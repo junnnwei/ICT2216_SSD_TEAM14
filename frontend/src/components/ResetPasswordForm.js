@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE } from "../utils/api";
 import "../styles/ResetPasswordPage.css";
 
 const ChangePassword = () => {
@@ -21,9 +22,9 @@ const ChangePassword = () => {
       return;
     }
 
-    const userId = localStorage.getItem("userId");
+    // const userId = localStorage.getItem("userId");
 
-    const res = await fetch("http://localhost:5000/resetpassword", {
+    const res = await fetch(`${API_BASE}/resetpassword`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId, newPassword, confirmPassword }),
