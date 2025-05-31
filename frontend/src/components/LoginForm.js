@@ -91,6 +91,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
             id="username"
             value={username}
             onChange={handleUserName}
+            placeholder="Enter your username"
             required
           />
         </div>
@@ -101,6 +102,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
             id="password"
             value={password}
             onChange={handlePassword}
+            placeholder="Enter your password"
             required
           />
         </div>
