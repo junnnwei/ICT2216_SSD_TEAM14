@@ -190,6 +190,23 @@ app.post("/login", (req, res) => {
   });
 });
 
+// Forgot password functions -----------------------------------------------------------------------------------------
+app.post("/forgotpassword", (req, res) => {
+  const { email } = req.body;
+
+  // Check if email exists in the database
+  const query = "SELECT * FROM user WHERE email = ?";
+  db.query(query, [email], (err, results) => {
+    if (err) return res.status(500).json({ message: "Server error" });
+    
+    if (results.length === 0) {
+      return res.status(404).json({ message: "Email not found" });
+    }
+
+    res.json({ message: "If the email exists in our system, we will send you a reset link." });
+  });
+});
+
 // Register functions -----------------------------------------------------------------------------------------
 
 const user_role_id = 2;
