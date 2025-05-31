@@ -25,7 +25,7 @@ const ForgotPasswordForm = () => {
     setSubmitted(false);
 
     try {
-      const response = await fetch(`{API_BASE}/forgotpassword`, {
+      const response = await fetch(`${API_BASE}/forgotpassword`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
