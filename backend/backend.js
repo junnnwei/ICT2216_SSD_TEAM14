@@ -7,11 +7,12 @@ const cors = require("cors");
 const fs = require("fs");
 const { Server } = require("socket.io");
 
-/* Initialize App */ 
+/* Initialize App */
 const app = express();
 const server = http.createServer(app);
 const PORT = 5000;
-const FRONTEND_BASE_URL = process.env.FRONTEND_ORIGIN || "http://localhost:3000";
+const FRONTEND_BASE_URL =
+  process.env.FRONTEND_ORIGIN || "http://localhost:3000";
 
 /* WebSocket IO */
 const io = new Server(server, {
@@ -48,7 +49,6 @@ const stripe = Stripe(
   "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
 ); // Replace with your real secret key
 
-
 // Profile Picture Component: read dir file
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 
@@ -56,7 +56,6 @@ const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 server.listen(5000, () => {
   console.log(`Server running on port 5000`);
 });
-
 
 // WebSocket Portion
 io.on("connection", (socket) => {
@@ -169,7 +168,7 @@ app.post("/login", (req, res) => {
   const query = "SELECT * FROM user WHERE username = ?";
   db.query(query, [username], (err, results) => {
     if (err) return res.status(500).json({ message: "Server error" });
-    
+
     // Error messages
     if (results.length === 0) {
       return res.status(404).json({ message: "User not found" });
@@ -181,11 +180,11 @@ app.post("/login", (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
+    // Banned user check
     if (user.is_banned) {
       return res.status(403).json({ message: "This account has been banned." });
     }
 
-    // Success
     res.json(user);
   });
 });
@@ -193,17 +192,57 @@ app.post("/login", (req, res) => {
 // Forgot password functions -----------------------------------------------------------------------------------------
 app.post("/forgotpassword", (req, res) => {
   const { email } = req.body;
+  if (!email) return res.status(400).json({ message: "Missing email." });
 
-  // Check if email exists in the database
-  const query = "SELECT * FROM user WHERE email = ?";
+  // Email format validation
+  const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+  if (!emailRegex.test(email)) {
+    return res
+      .status(400)
+      .json({ message: "Email must be 7digits@sit.singaporetech.edu.sg" });
+  }
+
+  const query = "SELECT id FROM user WHERE email = ?";
   db.query(query, [email], (err, results) => {
-    if (err) return res.status(500).json({ message: "Server error" });
-    
-    if (results.length === 0) {
-      return res.status(404).json({ message: "Email not found" });
-    }
+    if (err) return res.status(500).json({ message: "Server error." });
+    if (results.length === 0)
+      return res.status(404).json({ message: "Email not found." });
 
-    res.json({ message: "If the email exists in our system, we will send you a reset link." });
+    const userId = results[0].id;
+
+    res.json({
+      userId,
+      message:
+        "If the email exists in our system, please check your email to reset the password.",
+    });
+  });
+});
+
+// Reset password functions -----------------------------------------------------------------------------------------
+app.post("/resetpassword", (req, res) => {
+  const { userId, newPassword, confirmPassword } = req.body;
+
+  // Validation checks
+  if (!userId || !newPassword || !confirmPassword) {
+    return res.status(400).json({ message: "Missing fields." });
+  }
+  if (newPassword !== confirmPassword) {
+    return res.status(400).json({ message: "Passwords do not match." });
+  }
+  const ComplexPasswordRegex =
+    /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
+  if (!ComplexPasswordRegex.test(newPassword)) {
+    return res.status(400).json({ message: "Password not strong enough." });
+  }
+
+  // Update password
+  const query = "UPDATE user SET password = ? WHERE id = ?";
+  db.query(query, [newPassword, userId], (err, result) => {
+    if (err) return res.status(500).json({ message: "Server error." });
+    if (result.affectedRows === 0)
+      return res.status(404).json({ message: "User not found." });
+
+    res.json({ message: "Password successfully updated." });
   });
 });
 

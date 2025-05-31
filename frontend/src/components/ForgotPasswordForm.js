@@ -15,67 +15,62 @@ const ForgotPasswordForm = () => {
     setEmail(value);
     setError("");
     setSubmitted(false);
-    
   };
-  
-  
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
     setSubmitted(false);
-    const trimmedEmail = email.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  
-    if (!trimmedEmail) {
-      setError("Email is required");
-      return;
-    }
-  
-    if (!emailRegex.test(trimmedEmail)) {
-      setError("Invalid email format");
-      return;
-    }
-  
+
     try {
       const response = await fetch("http://localhost:5000/forgotpassword", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmedEmail }),
+        body: JSON.stringify({ email }),
       });
-  
-      // You might want to check the response status here as well
-      setSubmitted(true);
+
+      const data = await response.json();
+      if (response.ok) {
+        localStorage.setItem("userId", data.userId);
+
+        setSubmitted(true);
+        setTimeout(() => {
+          navigate("/resetpassword");
+        }, 2500); // Timeout to redirect to reset password page
+      } else {
+        setError(data.message || "Email verification failed.");
+      }
     } catch (err) {
-      console.error("Error:", err.message);
-      setError("An error occurred. Please try again later.");
+      setError("An error occurred. Please try again.");
     }
   };
 
   return (
     <div className="reset-form">
-    <h1>Forgot Password</h1>
-    <div className="messages">
-      {error && <p className="error">{error}</p>}
-      {submitted && (
-        <p className="success">
-          If the email exists in our system, we will send you a reset link.
-        </p>
-      )}
-    </div>
-    <form onSubmit={handleSubmit}>
-      <label className="input">Enter your email</label>
-      <input
-        type="email"
-        value={email}
-        onChange={handleEmail}
-        placeholder="e.g. 1234567@sit.singaporetech.edu.sg"
-      />
-      <div className="subButton">
-        <button type="submit">Submit</button>
+      <h1>Forgot Password</h1>
+      <div className="messages">
+        {error && <p className="error">{error}</p>}
+        {submitted && (
+          <p className="success">
+            If the email exists in our system, we will send you a reset link.
+          </p>
+        )}
       </div>
-      <p className="haveAccount">
-        Return <a href="/login">Login</a>
-      </p>
-    </form>
+      <form onSubmit={handleSubmit}>
+        <label className="input">Enter your email</label>
+        <input
+          type="email"
+          value={email}
+          onChange={handleEmail}
+          placeholder="e.g. 1234567@sit.singaporetech.edu.sg"
+        />
+        <div className="subButton">
+          <button type="submit">Submit</button>
+        </div>
+        <p className="haveAccount">
+          Return to <a href="/login">Login</a>
+        </p>
+      </form>
     </div>
   );
 };

@@ -5,6 +5,7 @@ import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
 import TestPage from "./pages/TestPage";
 import LoginPage from "./pages/LoginPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 import {
@@ -29,7 +30,6 @@ function App() {
     return localStorage.getItem("isAdmin") === "true";
   });
 
-
   useEffect(() => {
     localStorage.setItem("userId", userId);
   }, [userId]);
@@ -41,7 +41,6 @@ function App() {
   useEffect(() => {
     localStorage.setItem("isAdmin", userIsAdmin);
   }, [userIsAdmin]);
-
 
   const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
     if (userId === 0) {
@@ -74,14 +73,11 @@ function App() {
             />
           }
         />
-         <Route
-          path="/forgotpassword"
-          element={
-            <ForgotPasswordPage/>
-          }
-        />
+
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
+        <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
+        <Route path="/resetpassword" element={<ResetPasswordPage />} />
 
         <Route element={<ProtectedRoute userId={userId} />}>
           <Route
