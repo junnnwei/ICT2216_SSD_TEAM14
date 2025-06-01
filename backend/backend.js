@@ -191,31 +191,44 @@ app.post("/login", (req, res) => {
 
 // Forgot password functions -----------------------------------------------------------------------------------------
 app.post("/forgotpassword", (req, res) => {
+
   const { email } = req.body;
   if (!email) return res.status(400).json({ message: "Missing email." });
 
   // Email format validation
-  const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
-  if (!emailRegex.test(email)) {
+  const domainRegex = /@sit\.singaporetech\.edu\.sg$/;
+  if (!domainRegex.test(email)) {
+      console.log("Invalid domain format:", email);
+
     return res
       .status(400)
-      .json({ message: "Email must be 7digits@sit.singaporetech.edu.sg" });
+      .json({ message: "Please enter a SIT email address." });
   }
 
   const query = "SELECT id FROM user WHERE email = ?";
   db.query(query, [email], (err, results) => {
     if (err) return res.status(500).json({ message: "Server error." });
-    if (results.length === 0)
-      return res.status(404).json({ message: "Email not found." });
+   
 
-    const userId = results[0].id;
-
-    res.json({
+     if (results.length > 0) {
+      const userId = results[0].id;
+      console.log(`Email found in DB, sending reset email...: ${email} (User ID: ${userId})`);
+      // Here you could trigger sending the reset email or generating a token...
+   
+       res.json({
       userId,
       message:
         "If the email exists in our system, please check your email to reset the password.",
     });
-  });
+   
+    } else {
+      console.log(`Email not found in DB: ${email}`);
+    res.json({
+      message:
+        "If the email exists in our system, please check your email to reset the password.",
+    });
+  }
+});
 });
 
 // Reset password functions -----------------------------------------------------------------------------------------
@@ -252,6 +265,7 @@ const user_role_id = 2;
 
 // Register user
 app.post("/register", (req, res) => {
+
   const { username, display_name, email, password, dob, gender } = req.body;
 
   // Required fields

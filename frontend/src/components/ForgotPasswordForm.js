@@ -32,18 +32,27 @@ const ForgotPasswordForm = () => {
       });
 
       const data = await response.json();
-      if (response.ok) {
-        localStorage.setItem("userId", data.userId);
 
-        setSubmitted(true);
-        setTimeout(() => {
-          navigate("/resetpassword");
-        }, 2500); // Timeout to redirect to reset password page
-      } else {
-        setError(data.message || "Email verification failed.");
-      }
+      // Debugging (temp): Log raw response to console
+    console.log("Forgot password response:", data);
+    
+      if (!response.ok) {
+      // If response status is not OK (e.g., 400 or 500)
+      setError(data.message || "Something went wrong.");
+      setSubmitted(false);
+    } else {
+      // Success response (status 200)
+      setSubmitted(true);
+      setError("");
+    }
+      //resetpassword page will be redirected from users email
+        // setTimeout(() => {
+        //   navigate("/resetpassword");
+        // }, 2500); // Timeout to redirect to reset password page
+
     } catch (err) {
-      setError("An error occurred. Please try again.");
+       console.error("Network or server error:", err); // For debugging
+       setSubmitted(true); 
     }
   };
 
