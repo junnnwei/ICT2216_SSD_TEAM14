@@ -8,15 +8,17 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import AddFriend from "../components/AddFriendPopUp";
 import FriendRequestPopUp from "../components/FriendRequestPopUp";
 import FriendList from "../components/FriendListPopUp";
+import AdminControlPopUp from "../components/AdminPopUp";
 import "../styles/MainChatPage.css";
 import "../styles/SettingsPopUp.css";
 import "../styles/ProfilePopUp.css";
 import "../styles/AddFriend.css";
 import "../styles/FriendRequestPopUp.css";
 import "../styles/FriendList.css";
+import "../styles/AdminControl.css";
 import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
-import { API_BASE, WS_BASE } from '../utils/api';
+import { API_BASE, WS_BASE } from "../utils/api";
 
 const MainChatPage = ({
   currentUserId,
@@ -40,6 +42,7 @@ const MainChatPage = ({
   const [showFriendRequest, setShowFriendRequest] = useState(false);
   const [showFriendList, setShowFriendList] = useState(false);
   const [showSideNavBar, setShowSideNavBar] = useState(false);
+  const [showAdminControls, setShowAdminControls] = useState(false);
 
   // Track current user's data
   // const [currentUserId, setCurrentUserId] = useState(userId);
@@ -67,7 +70,7 @@ const MainChatPage = ({
 
   const socketRef = useRef(null);
   useEffect(() => {
-    socketRef.current = io(WS_BASE, {transports: ["websocket"],});
+    socketRef.current = io(WS_BASE, { transports: ["websocket"] });
     return () => {
       socketRef.current.disconnect();
     };
@@ -151,6 +154,7 @@ const MainChatPage = ({
     setShowFriendRequest(false);
     setShowFriendList(false);
     setShowSideNavBar(false);
+    setShowAdminControls(false);
   };
 
   const isPopupActive =
@@ -159,7 +163,8 @@ const MainChatPage = ({
     showAddFriend ||
     showFriendRequest ||
     showFriendList ||
-    showSideNavBar;
+    showSideNavBar ||
+    showAdminControls;
 
   if (loadingChats) {
     return <LoadingSpinner />;
@@ -260,6 +265,14 @@ const MainChatPage = ({
             >
               🧑‍🤝‍🧑 Friend List
             </button>
+            <button
+              onClick={() => {
+                setShowAdminControls(true);
+                setShowSideNavBar(false);
+              }}
+            >
+              ✍️ Admin Controls
+            </button>
           </div>
         )}
         <ChatList
@@ -290,7 +303,6 @@ const MainChatPage = ({
           />
         )}
       </div>
-
       {showSettings && (
         <SettingsPopup
           userIsAdmin={userIsAdmin}
@@ -311,7 +323,6 @@ const MainChatPage = ({
           onClose={() => setShowAddFriend(false)}
         />
       )}
-
       {showFriendRequest && (
         <FriendRequestPopUp
           userIsAdmin={userIsAdmin}
@@ -320,10 +331,10 @@ const MainChatPage = ({
         />
       )}
 
-      {showFriendList && (
-        <FriendList
+      {showAdminControls && (
+        <AdminControlPopUp
           currentUserId={currentUserId}
-          onClose={() => setShowFriendList(false)}
+          onClose={() => setShowAdminControls(false)}
         />
       )}
     </div>
