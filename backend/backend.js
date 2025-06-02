@@ -6,6 +6,9 @@ const mysql = require("mysql2");
 const cors = require("cors");
 const fs = require("fs");
 const { Server } = require("socket.io");
+const nodemailer = require('nodemailer');
+const jwt = require('jsonwebtoken');
+
 
 /* Initialize App */
 const app = express();
@@ -72,6 +75,16 @@ io.on("connection", (socket) => {
   socket.on("disconnect", () => {
     console.log("User disconnected:", socket.id);
   });
+});
+
+//mail server
+const transporter = nodemailer.createTransport({
+  host: process.env.MAILTRAP_HOST,
+  port: parseInt(process.env.MAILTRAP_PORT), // convert string to number
+  auth: {
+    user: process.env.MAILTRAP_USER,
+    pass: process.env.MAILTRAP_PASS
+  }
 });
 
 app.get("/", (req, res) => {
@@ -209,18 +222,35 @@ app.post("/forgotpassword", (req, res) => {
   db.query(query, [email], (err, results) => {
     if (err) return res.status(500).json({ message: "Server error." });
    
-
      if (results.length > 0) {
       const userId = results[0].id;
-      console.log(`Email found in DB, sending reset email...: ${email} (User ID: ${userId})`);
-      // Here you could trigger sending the reset email or generating a token...
-   
+      console.log(`Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})`);
+      
+      const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '35s' });
+      const resetLink = `http://localhost:3000/resetpassword?token=${resetToken}`;
+
+    const mailOptions = {
+  from: '"SIT&Chat Support" <no-reply@sitandchat.com>',
+  to: email,
+  subject: "Password Reset Request",
+  html: `<p>We received a request to reset your password.</p>
+  <p>Use the link <a href="${resetLink}">here</a> to reset your password.</p>
+  <p>If you did not request to reset your password, please ignore this email. </p>`
+};
+
+transporter.sendMail(mailOptions, (error, info) => {
+  if (error) {
+    console.error("Error sending email:", error);
+    return res.status(500).json({ message: "Failed to send reset email." });
+  }
+  console.log("Reset email sent successfully:", info.response);
+
        res.json({
       userId,
       message:
         "If the email exists in our system, please check your email to reset the password.",
     });
-   
+       });
     } else {
       console.log(`Email not found in DB: ${email}`);
     res.json({
@@ -231,17 +261,59 @@ app.post("/forgotpassword", (req, res) => {
 });
 });
 
+// // Reset password functions -----------------------------------------------------------------------------------------
+// app.post("/resetpassword", (req, res) => {
+//   const { userId, newPassword, confirmPassword } = req.body;
+
+//   // Validation checks
+//   if (!userId || !newPassword || !confirmPassword) {
+//     return res.status(400).json({ message: "Missing fields." });
+//   }
+//   if (newPassword !== confirmPassword) {
+//     return res.status(400).json({ message: "Passwords do not match." });
+//   }
+//   const ComplexPasswordRegex =
+//     /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
+//   if (!ComplexPasswordRegex.test(newPassword)) {
+//     return res.status(400).json({ message: "Password not strong enough." });
+//   }
+
+//   // Update password
+//   const query = "UPDATE user SET password = ? WHERE id = ?";
+//   db.query(query, [newPassword, userId], (err, result) => {
+//     if (err) return res.status(500).json({ message: "Server error." });
+//     if (result.affectedRows === 0)
+//       return res.status(404).json({ message: "User not found." });
+
+//     res.json({ message: "Password successfully updated." });
+//   });
+// });
+
 // Reset password functions -----------------------------------------------------------------------------------------
 app.post("/resetpassword", (req, res) => {
-  const { userId, newPassword, confirmPassword } = req.body;
+  const { token, newPassword, confirmPassword } = req.body;
 
   // Validation checks
-  if (!userId || !newPassword || !confirmPassword) {
+  if (!token || !newPassword || !confirmPassword) {
     return res.status(400).json({ message: "Missing fields." });
   }
   if (newPassword !== confirmPassword) {
     return res.status(400).json({ message: "Passwords do not match." });
   }
+
+  // Verify the token
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    if (err.name === "TokenExpiredError") {
+      return res.status(401).json({ message: "Reset link has expired." });
+    }
+    return res.status(401).json({ message: "Invalid or tampered token!" });
+  }
+
+  const userId = decoded.userId;
+
   const ComplexPasswordRegex =
     /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
   if (!ComplexPasswordRegex.test(newPassword)) {
@@ -259,6 +331,25 @@ app.post("/resetpassword", (req, res) => {
   });
 });
 
+
+// Token verifications ----------------------------------------------------------------------------------------
+app.get("/verifytoken", (req, res) => {
+  const token = req.query.token;
+
+  if (!token) {
+    return res.status(400).json({ valid: false, message: "Missing token." });
+  }
+
+  try {
+    jwt.verify(token, process.env.JWT_SECRET);
+    res.json({ valid: true });
+  } catch (err) {
+    if (err.name === "TokenExpiredError") {
+      return res.status(401).json({ valid: false, message: "Token expired." });
+    }
+    res.status(401).json({ valid: false, message: "Invalid token." });
+  }
+});
 // Register functions -----------------------------------------------------------------------------------------
 
 const user_role_id = 2;

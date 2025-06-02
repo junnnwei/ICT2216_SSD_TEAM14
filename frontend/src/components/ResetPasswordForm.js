@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import "../styles/ResetPasswordPage.css";
 
@@ -8,9 +8,36 @@ const ChangePassword = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+    const [searchParams] = useSearchParams();
+
   const navigate = useNavigate();
 
-  const userId = localStorage.getItem("userId");
+  const token = searchParams.get("token");
+
+  //verify token once page has been loaded
+  useEffect(() => {
+    if (!token) {
+      navigate("/forgotpassword");
+      return;
+    }
+
+    const verifyToken = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/verifytoken?token=${token}`);
+        const data = await res.json();
+        
+        if (!res.ok || !data.valid) {
+          alert(data.message || "Reset link expired or invalid.");
+          navigate("/forgotpassword");
+        }
+      } catch (err) {
+        alert("Error verifying reset link.");
+        navigate("/forgotpassword");
+      }
+    };
+
+    verifyToken();
+  }, [token, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,19 +50,22 @@ const ChangePassword = () => {
     }
 
     // const userId = localStorage.getItem("userId");
-
+try{
     const res = await fetch(`${API_BASE}/resetpassword`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, newPassword, confirmPassword }),
+      body: JSON.stringify({ token, newPassword, confirmPassword }),
     });
 
     const data = await res.json();
     if (!res.ok) {
       setError(data.message || "Error.");
     } else {
-      setMessage("Password updated. Redirecting to login...");
+      setMessage("Password has been updated. Redirecting to login page...");
       setTimeout(() => navigate("/login"), 2000);
+    }
+    } catch (err) {
+      setError("Something went wrong.");
     }
   };
 
