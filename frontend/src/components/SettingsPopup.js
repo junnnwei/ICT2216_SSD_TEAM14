@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { API_BASE } from '../utils/api';
 
-const SettingsPopup = ({ onClose }) => {
+const SettingsPopup = ({ onClose, userIsAdmin }) => {
   const [user, setUser] = useState(null);
   const [oldPasswordError, setOldPasswordError] = useState("");
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -16,6 +16,11 @@ const SettingsPopup = ({ onClose }) => {
   const [successMessage, setSuccessMessage] = useState("");
   
 
+    // Admin panel state
+    const [showAdminPanel, setShowAdminPanel] = useState(false);
+    const [allUsers, setAllUsers] = useState([]);
+    const [loadingUsers, setLoadingUsers] = useState(false);
+
   // Fetch user info
   const fetchUser = async () => {
     const userId = localStorage.getItem("userId");
@@ -29,6 +34,31 @@ const SettingsPopup = ({ onClose }) => {
   useEffect(() => {
     fetchUser();
   }, []);
+
+  //Fetch all users for admin
+  const fetchAllUsers = async () => {
+    setLoadingUsers(true);
+    try {
+      const res = await fetch("http://localhost:5000/users");
+      const data = await res.json();
+      setAllUsers(data);
+    } catch (err) {
+      setAllUsers([]);
+    }
+    setLoadingUsers(false);
+  };
+
+  const handleDeleteUser = async (userId) => {
+  if (!window.confirm("Are you sure you want to delete this user?")) return;
+  try {
+    await fetch(`http://localhost:5000/user/${userId}`, {
+      method: "DELETE",
+    });
+    fetchAllUsers(); // Refresh the list after deletion
+  } catch (err) {
+    alert("Failed to delete user.");
+  }
+};
 
   // Buy Premium handler
   const handleBuyPremium = async () => {
@@ -113,6 +143,48 @@ const SettingsPopup = ({ onClose }) => {
       }
     };
 
+    if (showAdminPanel) {
+  return (
+    <div className="settings-popup">
+      <h3>Admin Control Panel</h3>
+      <button
+        className="settings-popup-admin-back-btn"
+        onClick={() => setShowAdminPanel(false)}
+      >
+        Back to Settings
+      </button>
+      {loadingUsers ? (
+        <p>Loading users...</p>
+      ) : (
+        <div className="settings-popup-users-list">
+          {allUsers.length === 0 ? (
+            <p>No users found.</p>
+          ) : (
+            <ul style={{ listStyle: "none", padding: 0 }}>
+              {allUsers.map((u) => (
+                <li
+                  key={u.user_id}
+                  className="settings-popup-user-item"
+                >
+                  <div>
+                    <strong>{u.username}</strong>
+                    <strong> ({u.email}) </strong>
+                  </div>
+                  <button
+                    className="settings-popup-delete-btn"
+                    onClick={() => handleDeleteUser(u.user_id)}
+                  >
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
     return (
     <div className="settings-popup">
       <h3>Settings</h3>
@@ -193,6 +265,18 @@ const SettingsPopup = ({ onClose }) => {
       ) : (
         <button onClick={handleBuyPremium}>Buy Premium</button>
         
+      )}
+
+      {userIsAdmin && (
+        <button
+          className="settings-popup-admin-btn"
+          onClick={() => {
+            setShowAdminPanel(true);
+            fetchAllUsers();
+          }}
+        >
+          Admin Control
+        </button>
       )}
 
       {successMessage && (
