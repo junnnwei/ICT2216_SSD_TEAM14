@@ -226,16 +226,17 @@ app.post("/forgotpassword", (req, res) => {
       const userId = results[0].id;
       console.log(`Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})`);
       
-      const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '35s' });
+      const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '60s' });
       const resetLink = `http://localhost:3000/resetpassword?token=${resetToken}`;
 
     const mailOptions = {
   from: '"SIT&Chat Support" <no-reply@sitandchat.com>',
   to: email,
   subject: "Password Reset Request",
-  html: `<p>We received a request to reset your password.</p>
-  <p>Use the link <a href="${resetLink}">here</a> to reset your password.</p>
-  <p>If you did not request to reset your password, please ignore this email. </p>`
+  html: `<p>We received a request to reset your password for your account.</p>
+  <p>Click the link <a href="${resetLink}">here</a> to reset your password.</p>
+  <p>The link will expiry in 60 seconds. </p>
+  <p>If you did not make the request, you can safely ignore this email. </p>`
 };
 
 transporter.sendMail(mailOptions, (error, info) => {
@@ -260,34 +261,6 @@ transporter.sendMail(mailOptions, (error, info) => {
   }
 });
 });
-
-// // Reset password functions -----------------------------------------------------------------------------------------
-// app.post("/resetpassword", (req, res) => {
-//   const { userId, newPassword, confirmPassword } = req.body;
-
-//   // Validation checks
-//   if (!userId || !newPassword || !confirmPassword) {
-//     return res.status(400).json({ message: "Missing fields." });
-//   }
-//   if (newPassword !== confirmPassword) {
-//     return res.status(400).json({ message: "Passwords do not match." });
-//   }
-//   const ComplexPasswordRegex =
-//     /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
-//   if (!ComplexPasswordRegex.test(newPassword)) {
-//     return res.status(400).json({ message: "Password not strong enough." });
-//   }
-
-//   // Update password
-//   const query = "UPDATE user SET password = ? WHERE id = ?";
-//   db.query(query, [newPassword, userId], (err, result) => {
-//     if (err) return res.status(500).json({ message: "Server error." });
-//     if (result.affectedRows === 0)
-//       return res.status(404).json({ message: "User not found." });
-
-//     res.json({ message: "Password successfully updated." });
-//   });
-// });
 
 // Reset password functions -----------------------------------------------------------------------------------------
 app.post("/resetpassword", (req, res) => {
