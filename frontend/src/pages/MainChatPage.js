@@ -293,6 +293,7 @@ const MainChatPage = ({
 
       {showSettings && (
         <SettingsPopup
+          userIsAdmin={userIsAdmin}
           userId={currentUserId}
           onClose={() => setShowSettings(false)}
         />
