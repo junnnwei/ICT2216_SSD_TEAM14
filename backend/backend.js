@@ -6,9 +6,8 @@ const mysql = require("mysql2");
 const cors = require("cors");
 const fs = require("fs");
 const { Server } = require("socket.io");
-const nodemailer = require('nodemailer');
-const jwt = require('jsonwebtoken');
-
+const nodemailer = require("nodemailer");
+const jwt = require("jsonwebtoken");
 
 /* Initialize App */
 const app = express();
@@ -84,8 +83,8 @@ const transporter = nodemailer.createTransport({
   secure: true, // Connection is encrypted immediately
   auth: {
     user: process.env.MAILTRAP_USER,
-    pass: process.env.MAILTRAP_PASS
-  }
+    pass: process.env.MAILTRAP_PASS,
+  },
 });
 
 app.get("/", (req, res) => {
@@ -177,15 +176,15 @@ app.post("/chat/create", (req, res) => {
 
 // To login
 app.post("/login", (req, res) => {
-  const { username, password } = req.body;
+  const { email, password } = req.body;
 
-  const query = "SELECT * FROM user WHERE username = ?";
-  db.query(query, [username], (err, results) => {
+  const query = "SELECT * FROM user WHERE email = ?";
+  db.query(query, [email], (err, results) => {
     if (err) return res.status(500).json({ message: "Server error" });
 
     // Error messages
     if (results.length === 0) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(404).json({ message: "Email not found" });
     }
 
     const user = results[0];
@@ -205,14 +204,13 @@ app.post("/login", (req, res) => {
 
 // Forgot password functions -----------------------------------------------------------------------------------------
 app.post("/forgotpassword", (req, res) => {
-
   const { email } = req.body;
   if (!email) return res.status(400).json({ message: "Missing email." });
 
   // Email format validation
   const domainRegex = /@sit\.singaporetech\.edu\.sg$/;
   if (!domainRegex.test(email)) {
-      console.log("Invalid domain format:", email);
+    console.log("Invalid domain format:", email);
 
     return res
       .status(400)
@@ -222,45 +220,51 @@ app.post("/forgotpassword", (req, res) => {
   const query = "SELECT id FROM user WHERE email = ?";
   db.query(query, [email], (err, results) => {
     if (err) return res.status(500).json({ message: "Server error." });
-   
-     if (results.length > 0) {
+
+    if (results.length > 0) {
       const userId = results[0].id;
-      console.log(`Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})`);
-      
-      const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '5m' });
+      console.log(
+        `Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})`
+      );
+
+      const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, {
+        expiresIn: "5m",
+      });
       const resetLink = `${FRONTEND_BASE_URL}/resetpassword?token=${resetToken}`;
 
-    const mailOptions = {
-  from: '"SIT&Chat Support" <no-reply@sitandchat.com>',
-  to: email,
-  subject: "Password Reset Request",
-  html: `<p>We received a request to reset your password for your account.</p>
+      const mailOptions = {
+        from: '"SIT&Chat Support" <no-reply@sitandchat.com>',
+        to: email,
+        subject: "Password Reset Request",
+        html: `<p>We received a request to reset your password for your account.</p>
   <p>Click the link <a href="${resetLink}">here</a> to reset your password.</p>
   <p>The link will expiry in 5 minutes. </p>
-  <p>If you did not make the request, you can safely ignore this email. </p>`
-};
+  <p>If you did not make the request, you can safely ignore this email. </p>`,
+      };
 
-transporter.sendMail(mailOptions, (error, info) => {
-  if (error) {
-    console.error("Error sending email:", error);
-    return res.status(500).json({ message: "Failed to send reset email." });
-  }
-  console.log("Reset email sent successfully:", info.response);
+      transporter.sendMail(mailOptions, (error, info) => {
+        if (error) {
+          console.error("Error sending email:", error);
+          return res
+            .status(500)
+            .json({ message: "Failed to send reset email." });
+        }
+        console.log("Reset email sent successfully:", info.response);
 
-       res.json({
-      userId,
-      message:
-        "If the email exists in our system, please check your email to reset the password.",
-    });
-       });
+        res.json({
+          userId,
+          message:
+            "If the email exists in our system, please check your email to reset the password.",
+        });
+      });
     } else {
       console.log(`Email not found in DB: ${email}`);
-    res.json({
-      message:
-        "If the email exists in our system, please check your email to reset the password.",
-    });
-  }
-});
+      res.json({
+        message:
+          "If the email exists in our system, please check your email to reset the password.",
+      });
+    }
+  });
 });
 
 // Reset password functions -----------------------------------------------------------------------------------------
@@ -305,7 +309,6 @@ app.post("/resetpassword", (req, res) => {
   });
 });
 
-
 // Token verifications ----------------------------------------------------------------------------------------
 app.get("/verifytoken", (req, res) => {
   const token = req.query.token;
@@ -330,7 +333,6 @@ const user_role_id = 2;
 
 // Register user
 app.post("/register", (req, res) => {
-
   const { username, display_name, email, password, dob, gender } = req.body;
 
   // Required fields
@@ -732,22 +734,34 @@ app.delete("/user/:id", (req, res) => {
     if (err) return res.status(500).send({ success: false, error: err });
 
     // 2. Delete from friend table (both columns)
-    db.query("DELETE FROM friend WHERE user1_id = ? OR user2_id = ?", [id, id], (err) => {
-      if (err) return res.status(500).send({ success: false, error: err });
-
-      // 3. Delete from friend_request table (both columns)
-      db.query("DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?", [id, id], (err) => {
+    db.query(
+      "DELETE FROM friend WHERE user1_id = ? OR user2_id = ?",
+      [id, id],
+      (err) => {
         if (err) return res.status(500).send({ success: false, error: err });
 
-        // 4. Now delete the user
-        db.query("DELETE FROM user WHERE id = ?", [id], (err, result) => {
-          if (err) return res.status(500).send({ success: false, error: err });
-          if (result.affectedRows === 0) {
-            return res.status(404).send({ success: false, error: "User not found" });
+        // 3. Delete from friend_request table (both columns)
+        db.query(
+          "DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?",
+          [id, id],
+          (err) => {
+            if (err)
+              return res.status(500).send({ success: false, error: err });
+
+            // 4. Now delete the user
+            db.query("DELETE FROM user WHERE id = ?", [id], (err, result) => {
+              if (err)
+                return res.status(500).send({ success: false, error: err });
+              if (result.affectedRows === 0) {
+                return res
+                  .status(404)
+                  .send({ success: false, error: "User not found" });
+              }
+              res.send({ success: true });
+            });
           }
-          res.send({ success: true });
-        });
-      });
-    });
+        );
+      }
+    );
   });
 });

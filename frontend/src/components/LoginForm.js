@@ -4,16 +4,16 @@ import "../styles/Login.css";
 import { API_BASE } from '../utils/api';
 
 const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
-  const [username, setUsername] = React.useState("");
+  const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState("");
 
   const navigate = useNavigate();
 
-  //username
-  const handleUserName = (e) => {
-    setUsername(e.target.value);
+  // email
+  const handleEmail = (e) => {
+    setEmail(e.target.value);
     setSubmitted(false);
   };
 
@@ -33,7 +33,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: username.trim(),
+          email: email.trim(),
           password: password.trim(),
         }),
       });
@@ -85,13 +85,13 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       <h2>Login</h2>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label htmlFor="username">Username:</label>
+          <label htmlFor="email">Email:</label>
           <input
-            type="text"
-            id="username"
-            value={username}
-            onChange={handleUserName}
-            placeholder="Enter your username"
+            type="email"
+            id="email"
+            value={email}
+            onChange={handleEmail}
+            placeholder="Enter your email"
             required
           />
         </div>
