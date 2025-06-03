@@ -33,9 +33,6 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
             <strong>Username:</strong> {user.username}
           </p>
           <p>
-            <strong>Email:</strong> {user.email}
-          </p>
-          <p>
             <strong>Date of Birth:</strong>{" "}
             {user.dob ? user.dob.slice(0, 10) : ""}
           </p>
