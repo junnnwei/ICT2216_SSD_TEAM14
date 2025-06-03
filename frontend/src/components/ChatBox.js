@@ -78,7 +78,7 @@ const ChatBox = ({
               className="chat-header"
               onClick={() => setPopupUserId(selectedChatUserId)}
             >
-              {selectedChatName}
+              {selectedChatName} 👤
             </h2>
             <div className="messages">
               {messages.map((msg) => (
