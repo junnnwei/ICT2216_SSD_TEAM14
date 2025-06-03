@@ -721,3 +721,32 @@ app.get("/user/:id/ban-status", (req, res) => {
     res.json({ is_banned: results[0].is_banned });
   });
 });
+
+// Delete user and associated data
+app.delete("/user/:id", (req, res) => {
+  const { id } = req.params;
+
+  // 1. Delete from message table
+  db.query("DELETE FROM message WHERE sender_id = ?", [id], (err) => {
+    if (err) return res.status(500).send({ success: false, error: err });
+
+    // 2. Delete from friend table (both columns)
+    db.query("DELETE FROM friend WHERE user1_id = ? OR user2_id = ?", [id, id], (err) => {
+      if (err) return res.status(500).send({ success: false, error: err });
+
+      // 3. Delete from friend_request table (both columns)
+      db.query("DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?", [id, id], (err) => {
+        if (err) return res.status(500).send({ success: false, error: err });
+
+        // 4. Now delete the user
+        db.query("DELETE FROM user WHERE id = ?", [id], (err, result) => {
+          if (err) return res.status(500).send({ success: false, error: err });
+          if (result.affectedRows === 0) {
+            return res.status(404).send({ success: false, error: "User not found" });
+          }
+          res.send({ success: true });
+        });
+      });
+    });
+  });
+});
