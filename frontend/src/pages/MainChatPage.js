@@ -35,7 +35,7 @@ const MainChatPage = ({
   const [selectedChatUserId, setSelectedChatUserId] = useState(null);
 
   // Manage popups
-  const [showSettings, setShowSettings] = useState(false);
+  // const [showSettings, setShowSettings] = useState(false); 
   const [showProfile, setShowProfile] = useState(false);
   const [showAttachPhoto, setShowAttachPhoto] = useState(false);
   const [showAddFriend, setShowAddFriend] = useState(false);
@@ -43,6 +43,7 @@ const MainChatPage = ({
   const [showFriendList, setShowFriendList] = useState(false);
   const [showSideNavBar, setShowSideNavBar] = useState(false);
   const [showAdminControls, setShowAdminControls] = useState(false);
+  
 
   // Track current user's data
   // const [currentUserId, setCurrentUserId] = useState(userId);
@@ -58,7 +59,8 @@ const MainChatPage = ({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_premium: 1 }),
-      });
+      })
+      .then(() => setUserIsPremium(true));
     }
   }, [location.search, currentUserId]);
 
@@ -148,7 +150,7 @@ const MainChatPage = ({
   }, [selectedChatId]);
 
   const closePopups = () => {
-    setShowSettings(false);
+    //setShowSettings(false);
     setShowProfile(false);
     setShowAddFriend(false);
     setShowFriendRequest(false);
@@ -158,7 +160,7 @@ const MainChatPage = ({
   };
 
   const isPopupActive =
-    showSettings ||
+    //showSettings ||
     showProfile ||
     showAddFriend ||
     showFriendRequest ||
@@ -225,14 +227,9 @@ const MainChatPage = ({
               margin: "16px 0",
             }}
           >
-            <button
-              onClick={() => {
-                setShowSettings(true);
-                setShowSideNavBar(false);
-              }}
-            >
-              ⚙️ Settings
-            </button>
+           <div style={{ fontWeight: "bold", fontSize: "1.1em", margin: "8px 0 4px 0", textAlign: "center" }}>
+            Settings
+          </div>
             <button
               onClick={() => {
                 setShowProfile(true);
@@ -274,7 +271,40 @@ const MainChatPage = ({
             >
               ✍️ Admin Controls
             </button>
+            
             )}
+    {userIsPremium ? (
+      <div
+        style={{
+          background: "gold",
+          fontWeight: "bold",
+          padding: "10px 0",
+          textAlign: "center",
+          marginTop: "8px"
+        }}
+  >
+    Premium User
+  </div>
+  ) : (
+    <button
+      onClick={async () => {
+        const userId = localStorage.getItem("userId");
+        const response = await fetch(`${API_BASE}/create-checkout-session`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId }),
+        });
+        const data = await response.json();
+        if (data.url) {
+          window.location.href = data.url;
+        } else {
+          alert("Error: Could not get Stripe URL.");
+        }
+      }}
+    >
+      ➕ Buy Premium
+    </button>
+  )}
           </div>
         )}
         <ChatList
@@ -283,6 +313,7 @@ const MainChatPage = ({
           onSelect={handleSelectChat}
         />
       </div>
+      
       <div className="chat-window">
         {loadingMessages ? (
           <LoadingSpinner />
@@ -305,13 +336,7 @@ const MainChatPage = ({
           />
         )}
       </div>
-      {showSettings && (
-        <SettingsPopup
-          userIsAdmin={userIsAdmin}
-          userId={currentUserId}
-          onClose={() => setShowSettings(false)}
-        />
-      )}
+      
       {showProfile && (
         <ProfilePopup
           userIsAdmin={userIsAdmin}
