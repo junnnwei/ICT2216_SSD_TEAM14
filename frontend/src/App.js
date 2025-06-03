@@ -87,7 +87,7 @@ function App() {
                 currentUserId={userId}
                 setCurrentUserId={setUserId}
                 userIsPremium={userIsPremium}
-                setUserPremium={setUserIsPremium}
+                setUserIsPremium={setUserIsPremium}
                 userIsAdmin={userIsAdmin}
                 setUserIsAdmin={setUserIsAdmin}
               />
