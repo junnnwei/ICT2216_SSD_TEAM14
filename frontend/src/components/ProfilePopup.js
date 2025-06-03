@@ -7,6 +7,16 @@ const ProfilePopup = ({ onClose }) => {
   const [editMode, setEditMode] = useState(false);
   const [displayName, setDisplayName] = useState("");
 
+// Change Password states
+const [showChangePassword, setShowChangePassword] = useState(false);
+const [oldPassword, setOldPassword] = useState("");
+const [newPassword, setNewPassword] = useState("");
+const [confirmPassword, setConfirmPassword] = useState("");
+const [passwordError, setPasswordError] = useState("");
+const [confirmPasswordError, setConfirmPasswordError] = useState("");
+const [oldPasswordError, setOldPasswordError] = useState("");
+const [successMessage, setSuccessMessage] = useState("");
+
   useEffect(() => {
     const userId = localStorage.getItem("userId");
     if(userId) {
@@ -37,6 +47,74 @@ const ProfilePopup = ({ onClose }) => {
     }
   };
 
+    // Change Password handlers
+  const checkOldPassword = async (value) => {
+    setOldPasswordError(""); // Clear previous error
+    const userId = localStorage.getItem("userId");
+    if (!value) return;
+    const response = await fetch(`${API_BASE}/user/check-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId,
+        oldPassword: value
+      }),
+    });
+
+    const data = await response.json();
+    if (data.success) {
+      setOldPasswordError("Old password match");
+    } else if (data.message && data.message.toLowerCase().includes("old password")) {
+      setOldPasswordError("Old password does not match");
+    }
+  };
+
+  const checkConfirmPassword = (value) => {
+    setConfirmPassword(value);
+    if (newPassword && value !== newPassword) {
+      setConfirmPasswordError("Passwords do not match");
+    } else if (value) {
+      setConfirmPasswordError("Passwords match");
+    } else {
+      setConfirmPasswordError("");
+    }
+  };
+
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordError("");
+    setOldPasswordError("");
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New password and confirm password do not match.");
+      return;
+    }
+    const userId = localStorage.getItem("userId");
+    const response = await fetch(`${API_BASE}/user/change-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId,
+        oldPassword,
+        newPassword,
+      }),
+    });
+    const data = await response.json();
+    if (data.success) {
+      setSuccessMessage("Password changed successfully!");
+      setShowChangePassword(false);
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } else {
+      if (data.message && data.message.toLowerCase().includes("old password")) {
+        setOldPasswordError(data.message);
+      } else {
+        setPasswordError(data.message || "Failed to change password.");
+      }
+    }
+  };
+
   return (
     <div className="profile-popup">
       <h3>Profile</h3>
@@ -56,6 +134,68 @@ const ProfilePopup = ({ onClose }) => {
                   <button type="submit">Save</button>
                   <button type="button" onClick={() => setEditMode(false)}>Cancel</button>
     </div>
+          </form>
+                  ) : showChangePassword ? (
+          <form onSubmit={handleChangePassword}>
+            <label>
+              Old Password:
+              <input
+                type="password"
+                value={oldPassword}
+                onChange={e => setOldPassword(e.target.value)}
+                onBlur={e => checkOldPassword(e.target.value)}
+                required
+              />
+            </label>
+            {oldPasswordError && (
+              <div
+                style={{
+                  color: oldPasswordError === "Old password match" ? "green" : "red",
+                  fontSize: "0.9em"
+                }}
+              >
+                {oldPasswordError}
+              </div>
+            )}
+            <br />
+            <label>
+              New Password:
+              <input
+                type="password"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+                onFocus={() => checkOldPassword(oldPassword)}
+                required
+              />
+            </label>
+            <br />
+            <label>
+              Confirm New Password:
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={e => checkConfirmPassword(e.target.value)}
+                required
+              />
+              {confirmPasswordError && (
+                <div
+                  style={{
+                    color: confirmPasswordError === "Passwords match" ? "green" : "red",
+                    fontSize: "0.9em"
+                  }}
+                >
+                  {confirmPasswordError}
+                </div>
+              )}
+            </label>
+            <br />
+            {passwordError && <p style={{ color: "red" }}>{passwordError}</p>}
+            <div className="profile-btn-row">
+              <button type="submit">Change Password</button>
+              <button type="button" onClick={() => setShowChangePassword(false)}>
+                Cancel
+              </button>
+            </div>
           </form>
       ):(
         <div>
@@ -78,10 +218,27 @@ const ProfilePopup = ({ onClose }) => {
           <p><strong>Gender:</strong> {user.gender}</p>
           <p><strong>Created At:</strong> {user.created_at ? user.created_at.split('T')[0] : ''}</p>
            
+              {successMessage && (
+              <div className="success-message">
+                {successMessage}
+              </div>
+            )}
            
            <div className="profile-btn-row">
               <button onClick={() => setEditMode(true)}>
                 Edit Profile
+              </button>
+              <button onClick={() => {
+                setShowChangePassword(true);
+                setSuccessMessage("");
+                setOldPassword("");
+                setNewPassword("");
+                setConfirmPassword("");
+                setOldPasswordError("");
+                setPasswordError("");
+                setConfirmPasswordError("");
+              }}>
+                Change Password
               </button>
               <button onClick={onClose}>
                 Close
