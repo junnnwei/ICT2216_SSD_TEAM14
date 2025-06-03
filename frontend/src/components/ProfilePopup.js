@@ -17,6 +17,23 @@ const [confirmPasswordError, setConfirmPasswordError] = useState("");
 const [oldPasswordError, setOldPasswordError] = useState("");
 const [successMessage, setSuccessMessage] = useState("");
 
+const pwRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
+
+function getNewPasswordError(newPassword, oldPassword) {
+  if (newPassword === oldPassword) {
+    return "New password cannot be the same as old password.";
+  }
+  if (!pwRegex.test(newPassword)) {
+    return (
+      <>
+        Password must be at least 8 characters.<br />
+        It must include upper, lower, number, and special character.
+      </>
+    );
+  }
+  return "";
+}
+
   useEffect(() => {
     const userId = localStorage.getItem("userId");
     if(userId) {
@@ -80,15 +97,37 @@ const [successMessage, setSuccessMessage] = useState("");
     }
   };
 
+const handleNewPasswordBlur = (e) => {
+  const value = e.target.value;
+  setPasswordError(getNewPasswordError(value, oldPassword));
+};
 
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    setPasswordError("");
-    setOldPasswordError("");
-    if (newPassword !== confirmPassword) {
-      setPasswordError("New password and confirm password do not match.");
-      return;
-    }
+  const handleNewPassword = (e) => {
+  const value = e.target.value;
+  setNewPassword(value);
+
+  // Also check confirm password if already entered
+  if (confirmPassword && value !== confirmPassword) {
+    setConfirmPasswordError("Passwords do not match");
+  } else if (confirmPassword) {
+    setConfirmPasswordError("Passwords match");
+  }
+};
+
+const handleChangePassword = async (e) => {
+  e.preventDefault();
+  setPasswordError("");
+  setOldPasswordError("");
+  const error = getNewPasswordError(newPassword, oldPassword);
+  if (error) {
+    setPasswordError(error);
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    setPasswordError("New password and confirm password do not match.");
+    return;
+  }
+
     const userId = localStorage.getItem("userId");
     const response = await fetch(`${API_BASE}/user/change-password`, {
       method: "POST",
@@ -163,33 +202,39 @@ const [successMessage, setSuccessMessage] = useState("");
               <input
                 type="password"
                 value={newPassword}
-                onChange={e => setNewPassword(e.target.value)}
+                onChange={handleNewPassword}
+                onBlur={handleNewPasswordBlur}
                 onFocus={() => checkOldPassword(oldPassword)}
                 required
-              />
-            </label>
-            <br />
-            <label>
-              Confirm New Password:
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={e => checkConfirmPassword(e.target.value)}
-                required
-              />
-              {confirmPasswordError && (
-                <div
-                  style={{
-                    color: confirmPasswordError === "Passwords match" ? "green" : "red",
-                    fontSize: "0.9em"
-                  }}
-                >
-                  {confirmPasswordError}
+                />
+                <div style={{ minHeight: "32px", fontSize: "0.9em" }}>
+                  {passwordError && (
+                    <span style={{ color: "red" }}>
+                      {passwordError}
+                    </span>
+                  )}
                 </div>
-              )}
             </label>
             <br />
-            {passwordError && <p style={{ color: "red" }}>{passwordError}</p>}
+              <label>
+                Confirm New Password:
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={e => checkConfirmPassword(e.target.value)}
+                  required
+                />
+                <div style={{ minHeight: "18px", fontSize: "0.9em" }}>
+                  {confirmPassword && (
+                    <span style={{
+                      color: confirmPasswordError === "Passwords match" ? "green" : "red"
+                    }}>
+                      {confirmPasswordError}
+                    </span>
+                  )}
+                </div>
+              </label>
+            <br />
             <div className="profile-btn-row">
               <button type="submit">Change Password</button>
               <button type="button" onClick={() => setShowChangePassword(false)}>
