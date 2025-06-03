@@ -227,7 +227,7 @@ app.post("/forgotpassword", (req, res) => {
       console.log(`Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})`);
       
       const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '60s' });
-      const resetLink = `http://localhost:3000/resetpassword?token=${resetToken}`;
+      const resetLink = `${FRONTEND_BASE_URL}/resetpassword?token=${resetToken}`;
 
     const mailOptions = {
   from: '"SIT&Chat Support" <no-reply@sitandchat.com>',
