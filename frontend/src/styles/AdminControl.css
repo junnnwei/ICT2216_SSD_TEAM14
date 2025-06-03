@@ -93,3 +93,15 @@
 .admin-popup .close-btn:hover {
   background-color: #0056b3;
 }
+
+.admin-popup .button-group {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 5px;
+}
+.admin-popup .button-group button {
+  width: auto;
+  flex: 1 1 0;
+  margin-top: 0;
+}
