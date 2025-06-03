@@ -265,6 +265,7 @@ const MainChatPage = ({
             >
               🧑‍🤝‍🧑 Friend List
             </button>
+            {userIsAdmin && (
             <button
               onClick={() => {
                 setShowAdminControls(true);
@@ -273,6 +274,7 @@ const MainChatPage = ({
             >
               ✍️ Admin Controls
             </button>
+            )}
           </div>
         )}
         <ChatList
@@ -331,7 +333,7 @@ const MainChatPage = ({
         />
       )}
 
-      {showAdminControls && (
+      {showAdminControls &&  (
         <AdminControlPopUp
           currentUserId={currentUserId}
           onClose={() => setShowAdminControls(false)}
