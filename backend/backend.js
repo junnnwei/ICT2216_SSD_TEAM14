@@ -227,7 +227,7 @@ app.post("/forgotpassword", (req, res) => {
       const userId = results[0].id;
       console.log(`Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})`);
       
-      const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '60s' });
+      const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '5m' });
       const resetLink = `${FRONTEND_BASE_URL}/resetpassword?token=${resetToken}`;
 
     const mailOptions = {
@@ -236,7 +236,7 @@ app.post("/forgotpassword", (req, res) => {
   subject: "Password Reset Request",
   html: `<p>We received a request to reset your password for your account.</p>
   <p>Click the link <a href="${resetLink}">here</a> to reset your password.</p>
-  <p>The link will expiry in 60 seconds. </p>
+  <p>The link will expiry in 5 minutes. </p>
   <p>If you did not make the request, you can safely ignore this email. </p>`
 };
 
