@@ -67,35 +67,5 @@
   text-align: center;
 }
 
-.settings-popup-admin-back-btn {
-  margin-bottom: 10px;
-}
 
-.settings-popup-users-list {
-  max-height: 300px;
-  overflow-y: auto;
-}
 
-.settings-popup-user-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid #eee;
-  padding: 8px 0;
-}
-
-.settings-popup-delete-btn {
-  color: white;
-  background: red;
-  border: none;
-  padding: 4px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-left: 10px;
-}
-
-.settings-popup-admin-btn {
-  margin-top: 15px;
-  background: #333;
-  color: #fff;
-}
