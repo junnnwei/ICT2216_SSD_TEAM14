@@ -81,6 +81,7 @@ io.on("connection", (socket) => {
 const transporter = nodemailer.createTransport({
   host: process.env.MAILTRAP_HOST,
   port: parseInt(process.env.MAILTRAP_PORT), // convert string to number
+  secure: true, // Connection is encrypted immediately
   auth: {
     user: process.env.MAILTRAP_USER,
     pass: process.env.MAILTRAP_PASS

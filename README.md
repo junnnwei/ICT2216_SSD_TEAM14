@@ -56,6 +56,11 @@ DB_HOST=127.0.0.1
 DB_PASSWORD=<db-password>
 DB_NAME=<db-name>
 DB_PORT=<db-port>
+MAILTRAP_HOST=smtp.gmail.com
+MAILTRAP_PORT=465
+MAILTRAP_USER=<email>
+MAILTRAP_PASS=<password>
+JWT_SECRET=<jwt-secret>
 
 ## For Development
 # FRONTEND_ORIGIN=http://localhost:3000 (uncomment this if development)
