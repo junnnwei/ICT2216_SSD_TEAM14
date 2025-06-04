@@ -257,7 +257,6 @@ const handleChangePassword = async (e) => {
 
 
           <p><strong>Username:</strong> {user.username}</p>
-          <p><strong>Email:</strong> {user.email}</p>
           <p><strong>Date of Birth:</strong> {user.dob ? user.dob.slice(0, 10) : ""}</p>
           <p><strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}</p>
           <p><strong>Gender:</strong> {user.gender}</p>
