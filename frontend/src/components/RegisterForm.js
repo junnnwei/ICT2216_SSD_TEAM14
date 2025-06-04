@@ -40,13 +40,13 @@ const RegisterForm = () => {
 
   // Email
   const handleEmail = async (e) => {
-    const value = e.target.value;
+    const value = e.target.value.trim();
     setEmail(value);
     setSubmitted(false);
 
     const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
     if (!emailRegex.test(value)) {
-      setError("Email must be in the format 7digits@sit.singaporetech.edu.sg");
+      setError("Email must be in the format 7digits@sit.singaporetech.edu.sg.");
       return;
     }
 
@@ -61,11 +61,11 @@ const RegisterForm = () => {
     setPassword(value);
     setSubmitted(false);
 
-    const pwRegex =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
+    // Edit: Compliance with NIST SP 800-63B guidelines for password complexity
+    const pwRegex = /^.{8,64}$/;
     setError(
       !pwRegex.test(value)
-        ? "Password must be at least 8 characters, including upper, lower, number, and special char."
+        ? "Password must be at least 8 characters (up to 64 allowed)."
         : ""
     );
   };
@@ -76,7 +76,7 @@ const RegisterForm = () => {
     setConfirmPassword(value);
     setSubmitted(false);
 
-    setError(value !== password ? "Passwords do not match" : "");
+    setError(value !== password ? "Passwords do not match." : "");
   };
 
   // Date of Birth
@@ -94,9 +94,9 @@ const RegisterForm = () => {
     );
 
     if (dob > today) {
-      setError("Date of birth cannot be in the future");
+      setError("Date of birth cannot be in the future.");
     } else if (dob > minAgeDate) {
-      setError("You must be at least 18 years old to register");
+      setError("You must be at least 18 years old to register.");
     } else {
       setError("");
     }
@@ -127,8 +127,7 @@ const RegisterForm = () => {
 
     // Validataion
     const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
-    const pwRegex =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
+    const pwRegex = /^.{8,64}$/;
     const dob = new Date(dateOfBirth);
     const today = new Date();
     const minAgeDate = new Date(
@@ -143,7 +142,7 @@ const RegisterForm = () => {
     }
 
     if (!pwRegex.test(password)) {
-      setError("Password is too weak.");
+      setError("Password must be at least 8 characters (up to 64 allowed).");
       return;
     }
 
