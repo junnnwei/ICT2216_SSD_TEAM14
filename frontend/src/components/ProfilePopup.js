@@ -17,7 +17,7 @@ const [confirmPasswordError, setConfirmPasswordError] = useState("");
 const [oldPasswordError, setOldPasswordError] = useState("");
 const [successMessage, setSuccessMessage] = useState("");
 
-const pwRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
+const pwRegex = /^.{8,64}$/;
 
 function getNewPasswordError(newPassword, oldPassword) {
   if (newPassword === oldPassword) {
@@ -26,8 +26,7 @@ function getNewPasswordError(newPassword, oldPassword) {
   if (!pwRegex.test(newPassword)) {
     return (
       <>
-        Password must be at least 8 characters.<br />
-        It must include upper, lower, number, and special character.
+        Password must be at least 8 characters (max 64).
       </>
     );
   }
@@ -64,7 +63,7 @@ function getNewPasswordError(newPassword, oldPassword) {
     }
   };
 
-    // Change Password handlers
+  // Change Password handlers
   const checkOldPassword = async (value) => {
     setOldPasswordError(""); // Clear previous error
     const userId = localStorage.getItem("userId");

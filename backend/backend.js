@@ -10,6 +10,10 @@ const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
 const { pwnedPassword } = require('hibp');
 
+// Bcrypt Dependency + Configuration
+const bcrypt = require('bcrypt');
+const saltRounds = 10;
+
 /* Initialize App */
 const app = express();
 const server = http.createServer(app);
@@ -181,25 +185,33 @@ app.post("/login", (req, res) => {
 
   const query = "SELECT * FROM user WHERE email = ?";
   db.query(query, [email], (err, results) => {
-    if (err) return res.status(500).json({ message: "Server error" });
+    if (err) return res.status(500).json({ message: "Server error." });
 
     // Error messages
     if (results.length === 0) {
-      return res.status(404).json({ message: "Email not found" });
+      return res.status(404).json({ message: "Invalid credentials." });
     }
 
     const user = results[0];
 
-    if (user.password !== password) {
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
+    // Password checking against salted Bcrypt hash value
+    // if (user.password !== password) {
+    //   return res.status(401).json({ message: "Invalid credentials." });
+    // }
 
-    // Banned user check
-    if (user.is_banned) {
-      return res.status(403).json({ message: "This account has been banned." });
-    }
+    bcrypt.compare(password, user.password, (err, result) => {
+      if (err || !result) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
 
-    res.json(user);
+      // Banned user check
+      if (user.is_banned) {
+        return res.status(403).json({ message: "This account has been banned." });
+      }
+
+      // WuHao: JWT Token here post-authentication
+      res.json(user); // JW Comment 4/6/25 1750 hrs: this is technically insecure, pick what you want to use as attributes within JWT token instead of all fields
+    });
   });
 });
 
@@ -253,7 +265,7 @@ app.post("/forgotpassword", (req, res) => {
         console.log("Reset email sent successfully:", info.response);
 
         res.json({
-          userId,
+          // userId,
           message:
             "If the email exists in our system, please check your email to reset the password.",
         });
@@ -293,20 +305,25 @@ app.post("/resetpassword", (req, res) => {
 
   const userId = decoded.userId;
 
-  const ComplexPasswordRegex =
-    /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
+  // Alignment with NIST Guidelines
+  const ComplexPasswordRegex = /^.{8,64}$/;
   if (!ComplexPasswordRegex.test(newPassword)) {
-    return res.status(400).json({ message: "Password not strong enough." });
+    return res.status(400).json({ message: "Password must be at least 8 characters (max 64)." });
   }
+
+  // Performing salting + hashing
+  bcrypt.hash(newPassword, saltRounds, (err, hashedPassword) => {
+  if (err) return res.status(500).json({ message: "Error hashing password" });
 
   // Update password
   const query = "UPDATE user SET password = ? WHERE id = ?";
-  db.query(query, [newPassword, userId], (err, result) => {
+  db.query(query, [hashedPassword, userId], (err, result) => {
     if (err) return res.status(500).json({ message: "Server error." });
-    if (result.affectedRows === 0)
-      return res.status(404).json({ message: "User not found." });
+      if (result.affectedRows === 0)
+        return res.status(500).json({ message: "Failed to update password." });
 
-    res.json({ message: "Password successfully updated." });
+      res.json({ message: "Password successfully updated." });
+    });
   });
 });
 
@@ -434,24 +451,29 @@ app.post("/register", async (req, res) => {
       const insertQuery = `
       INSERT INTO user (username, display_name, email, password, dob, gender, profile_image, user_role_id)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-      db.query(
-        insertQuery,
-        [
-          username,
-          display_name,
-          email,
-          password,
-          dob,
-          gender,
-          defaultProfilePic,
-          user_role_id,
-        ],
-        (err3) => {
-          if (err3) return res.status(500).send("Registration failed.");
-          res.send({ message: "User registered successfully" });
-        }
-      );
+      `;
+
+      bcrypt.hash(password, saltRounds, (err, hashedPassword) => {
+        if (err) return res.status(500).send("Failed to hash password.");
+
+        db.query(
+          insertQuery,
+          [
+            username,
+            display_name,
+            email,
+            hashedPassword,
+            dob,
+            gender,
+            defaultProfilePic,
+            user_role_id,
+          ],
+          (err3) => {
+            if (err3) return res.status(500).send("Registration failed.");
+            res.send({ message: "User registered successfully" });
+          }
+        );
+      });
     });
   });
 });
@@ -525,31 +547,50 @@ app.post("/purchaseFeature", (req, res) => {
   });
 });
 
+const ComplexPasswordRegex = /^.{8,64}$/
 app.post("/user/change-password", (req, res) => {
   const { userId, oldPassword, newPassword } = req.body;
   if (!userId || !oldPassword || !newPassword) {
     return res.status(400).json({ success: false, message: "Missing fields." });
   }
 
-  // First, check if the old password matches
-  const checkQuery = "SELECT * FROM user WHERE id = ? AND password = ?";
-  db.query(checkQuery, [userId, oldPassword], (err, results) => {
+  // Bcrypt Update: Check whether user ID exists first
+  const checkQuery = "SELECT * FROM user WHERE id = ?";
+  db.query(checkQuery, [userId], (err, results) => {
     if (err)
       return res.status(500).json({ success: false, message: "Server error." });
+
     if (results.length === 0) {
       return res
-        .status(400)
-        .json({ success: false, message: "Old password does not match" });
+        .status(404)
+        .json({ success: false, message: "User not found." });
     }
 
-    // If old password matches, update to new password
-    const updateQuery = "UPDATE user SET password = ? WHERE id = ?";
-    db.query(updateQuery, [newPassword, userId], (err2) => {
-      if (err2)
-        return res
-          .status(500)
-          .json({ success: false, message: "Failed to update password." });
-      res.json({ success: true });
+    const user = results[0];
+
+    // Bcrypt Update: Next, compare Bcrypt hash values to check whether it matches
+    bcrypt.compare(oldPassword, user.password, (err, isMatch) => {
+      if (err || !isMatch) {
+        return res.status(400).json({ success: false, message: "Old password does not match." });
+      }
+
+      // Optional: Validate new password strength
+      if (!ComplexPasswordRegex.test(newPassword)) {
+        return res.status(400).json({ success: false, message: "New password must be 8-64 characters." });
+      }
+
+      // Hash new password
+      bcrypt.hash(newPassword, saltRounds, (err, hashedPassword) => {
+        if (err) return res.status(500).json({ success: false, message: "Server error." });
+
+        // Update password
+        const updateQuery = "UPDATE user SET password = ? WHERE id = ?";
+        db.query(updateQuery, [hashedPassword, userId], (err2) => {
+          if (err2)
+            return res.status(500).json({ success: false, message: "Failed to update password." });
+          res.json({ success: true });
+        });
+      });
     });
   });
 });
@@ -559,16 +600,30 @@ app.post("/user/check-password", (req, res) => {
   if (!userId || !oldPassword) {
     return res.status(400).json({ success: false, message: "Missing fields." });
   }
-  const checkQuery = "SELECT * FROM user WHERE id = ? AND password = ?";
-  db.query(checkQuery, [userId, oldPassword], (err, results) => {
+
+  // Bcrypt Update: 4/6/25
+  const checkQuery = "SELECT password FROM user WHERE id = ?";
+  db.query(checkQuery, [userId], (err, results) => {
     if (err)
       return res.status(500).json({ success: false, message: "Server error." });
+
     if (results.length === 0) {
       return res
-        .status(400)
-        .json({ success: false, message: "Old password does not match" });
+        .status(404)
+        .json({ success: false, message: "User not found." });
     }
-    res.json({ success: true });
+
+    const hashedPassword = results[0].password;
+
+    bcrypt.compare(oldPassword, hashedPassword, (err, match) => {
+      if (err || !match) {
+        return res
+        .status(400)
+          .json({ success: false, message: "Old password does not match." });
+      }
+
+      res.json({ success: true });
+    });
   });
 });
 

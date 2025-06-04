@@ -49,10 +49,8 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       if (!response.ok) {
         if (data?.message === "This account has been banned.") {
           setError("This account is banned. Please contact support.");
-        } else if (data?.message === "Invalid credentials") {
-          setError("Wrong password. Please try again.");
-        } else if (data?.message === "User not found") {
-          setError("Username does not exist.");
+        } else if (data?.message === "Invalid credentials.") {
+          setError("Wrong username or password. Please try again.");
         } else {
           setError("Login failed. Please try again.");
         }

@@ -32,9 +32,6 @@ const ForgotPasswordForm = () => {
       });
 
       const data = await response.json();
-
-      // Debugging (temp): Log raw response to console
-    console.log("Forgot password response:", data);
     
       if (!response.ok) {
       // If response status is not OK (e.g., 400 or 500)
