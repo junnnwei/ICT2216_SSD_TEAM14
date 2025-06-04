@@ -8,6 +8,7 @@ const fs = require("fs");
 const { Server } = require("socket.io");
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
+const { pwnedPassword } = require('hibp');
 
 /* Initialize App */
 const app = express();
@@ -331,8 +332,44 @@ app.get("/verifytoken", (req, res) => {
 
 const user_role_id = 2;
 
-// Register user
-app.post("/register", (req, res) => {
+/* Registration Form Functions */
+
+// UX Endpoint: Check Username
+app.get("/check_username", (req, res) => {
+  const { username } = req.query;
+
+  if (!username) {
+    return res.status(400).json({ error: "Missing username parameter." });
+  }
+
+  const query = "SELECT id FROM user WHERE username = ?";
+  db.query(query, [username], (err, results) => {
+    if (err) {
+      return res.status(500).json({ error: "Database error." });
+    }
+    res.json({ exists: results.length > 0 });
+  });
+});
+
+// UX Endpoint: Check Email
+app.get("/check_email", (req, res) => {
+  const { email } = req.query;
+
+  if (!email) {
+    return res.status(400).json({ error: "Missing email parameter." });
+  }
+
+  const query = "SELECT id FROM user WHERE email = ?";
+  db.query(query, [email], (err, results) => {
+    if (err) {
+      return res.status(500).json({ error: "Database error." });
+    }
+    res.json({ exists: results.length > 0 });
+  });
+});
+
+// Form Submission - Server Sided Check
+app.post("/register", async (req, res) => {
   const { username, display_name, email, password, dob, gender } = req.body;
 
   // Required fields
@@ -345,18 +382,24 @@ app.post("/register", (req, res) => {
   if (!emailRegex.test(email)) {
     return res
       .status(400)
-      .send("Email must be 7digits@sit.singaporetech.edu.sg");
+      .send("Email must be 7digits@sit.singaporetech.edu.sg.");
   }
 
-  // Complex password validation
-  const pwRegex =
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?#&])[A-Za-z\d@$!%*?#&]{8,}$/;
+  // Password Validation Regex + Breach Detection using HaveIBeenPwned Library
+  // Password Regex
+  const pwRegex = /^.{8,64}$/;
   if (!pwRegex.test(password)) {
     return res
       .status(400)
-      .send(
-        "Password must be at least 8 characters, including upper, lower, number, and special character."
-      );
+      .send("Password must be at least 8 characters (max 64).");
+  }
+
+  // Breach Detection: HIBP
+  const breachCount = await pwnedPassword(password);
+  if (breachCount > 0) {
+    return res
+      .status(400)
+      .send("This password has appeared in a data breach. Please choose a different one.");
   }
 
   // Age validation
@@ -404,9 +447,9 @@ app.post("/register", (req, res) => {
           defaultProfilePic,
           user_role_id,
         ],
-        (err3, result3) => {
+        (err3) => {
           if (err3) return res.status(500).send("Registration failed.");
-          res.send({ id: result3.insertId });
+          res.send({ message: "User registered successfully" });
         }
       );
     });
