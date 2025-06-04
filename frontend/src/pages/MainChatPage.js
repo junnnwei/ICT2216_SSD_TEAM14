@@ -13,7 +13,6 @@ import "../styles/ProfilePopUp.css";
 import "../styles/AddFriend.css";
 import "../styles/FriendRequestPopUp.css";
 import "../styles/FriendList.css";
-import "../styles/AdminControl.css";
 import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
 import { API_BASE, WS_BASE } from "../utils/api";

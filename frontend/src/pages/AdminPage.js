@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE } from "../utils/api";
+import logoutIcon from "../assets/log-out.svg";
+import "../styles/AdminPage.css";
 
 const AdminPage = () => {
   const [users, setUsers] = useState([]);
@@ -44,7 +46,9 @@ const AdminPage = () => {
   };
 
   const handleDeleteUser = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this user?");
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this user?"
+    );
     if (!confirmDelete) return;
 
     try {
@@ -72,6 +76,7 @@ const AdminPage = () => {
               <th>Name</th>
               <th>Email</th>
               <th>Date Of Birth</th>
+              <th>Role</th>
               <th>Premium</th>
               <th>Banned</th>
               <th>Actions</th>
@@ -118,6 +123,23 @@ const AdminPage = () => {
           </tbody>
         </table>
       )}
+
+      <button
+        onClick={() => {
+          localStorage.clear();
+          navigate("/login");
+        }}
+        style={{
+          padding: "2px 5px",
+          marginTop: "20px",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          border: "none",
+        }}
+      >
+        <img src={logoutIcon} alt="Logout" style={{ width: 22, height: 22 }} />
+      </button>
     </div>
   );
 };

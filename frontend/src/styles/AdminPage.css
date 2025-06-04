@@ -1,0 +1,113 @@
+.admin-page {
+  padding: 20px 40px;
+  font-family: Arial, sans-serif;
+  position: relative;
+  background-color: #f9f9f9;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.logout-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  align-items: right;
+}
+
+.logout-button img {
+  width: 24px;
+  height: 24px;
+  align-items: right;
+}
+
+.logout-button:hover {
+  opacity: 0.7;
+}
+
+.admin-page h1 {
+  margin-bottom: 5px;
+  font-size: 28px;
+  color: #333;
+}
+
+.admin-page h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 20px;
+  color: #666;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 12px 15px;
+  text-align: center;
+  border-bottom: 1px solid #eee;
+}
+
+.admin-table th {
+  background-color: #007bff;
+  font-weight: 600;
+  color: white;
+}
+
+.admin-table tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-profile-pic {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid #ccc;
+}
+
+.admin-actions button {
+  padding: 6px 10px;
+  margin: 2px;
+  border: none;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.ban-button {
+  background-color: red;
+}
+
+.unban-button {
+  background-color: green;
+}
+
+.delete-button {
+  background-color: darkred;
+}
+
+.ban-button:hover,
+.unban-button:hover,
+.delete-button:hover {
+  filter: brightness(90%);
+}
+
+.error-message {
+  color: red;
+  font-weight: bold;
+  margin-top: 20px;
+}
