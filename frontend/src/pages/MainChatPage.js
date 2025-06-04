@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import ChatList from "../components/ChatList";
 import ChatBox from "../components/ChatBox";
-import SettingsPopup from "../components/SettingsPopup";
 import ProfilePopup from "../components/ProfilePopup";
 import LoadingSpinner from "../components/LoadingSpinner";
 import AddFriend from "../components/AddFriendPopUp";
