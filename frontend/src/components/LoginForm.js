@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Login.css";
-import { API_BASE } from '../utils/api';
+import { API_BASE } from "../utils/api";
 
 const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
   const [email, setEmail] = React.useState("");
@@ -71,7 +71,12 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       setUserIsPremium(isPremium);
 
       setError("");
-      navigate("/chat");
+
+      if (isAdmin) {
+        navigate("/admin");
+      } else {
+        navigate("/chat");
+      }
     } catch (err) {
       console.error("Login error:", err.message);
       setError("Something went wrong. Please try again later.");
@@ -110,7 +115,8 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       <p>
         Don't have an account? <a href="/register">Register here</a>
       </p>
-        <p>Forgotten your password? <a href="/forgotpassword">Reset password</a>
+      <p>
+        Forgotten your password? <a href="/forgotpassword">Reset password</a>
       </p>
     </div>
   );

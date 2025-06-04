@@ -7,6 +7,7 @@ import TestPage from "./pages/TestPage";
 import LoginPage from "./pages/LoginPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import AdminPage from "./pages/AdminPage";  
 
 import {
   BrowserRouter as Router,
@@ -74,6 +75,16 @@ function App() {
           }
         />
 
+        <Route
+          path="/admin"
+          element={
+            <AdminPage
+              setUserId={setUserId}
+              // setUserIsPremium={setUserIsPremium}
+              // setUserIsAdmin={setUserIsAdmin}
+            />
+          }
+        />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
