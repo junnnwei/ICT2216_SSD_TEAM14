@@ -314,9 +314,7 @@ app.post("/resetpassword", async (req, res) => {
   // Breach Detection: HIBP
   const breachCount = await pwnedPassword(newPassword);
   if (breachCount > 0) {
-    return res
-      .status(400)
-      .send("This password has appeared in a data breach. Please choose a different one.");
+    return res.status(400).json({ message: "This password has appeared in a data breach. Please choose a different one."});
   }
 
   // Performing salting + hashing
@@ -590,9 +588,7 @@ app.post("/user/change-password", (req, res) => {
       // Breach Detection: HIBP
       const breachCount = await pwnedPassword(newPassword);
       if (breachCount > 0) {
-        return res
-          .status(400)
-          .send("This password has appeared in a data breach. Please choose a different one.");
+        return res.status(400).json({ message: "This password has appeared in a data breach. Please choose a different one."});
       }
 
       // Hash new password
