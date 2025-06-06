@@ -8,13 +8,7 @@ const fs = require("fs");
 const { Server } = require("socket.io");
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
-
-// HIBP is ESM-only (not compatible with current EC2 Node version)
-let pwnedPassword;
-(async () => {
-  const hibp = await import('hibp');
-  pwnedPassword = hibp.pwnedPassword;
-})();
+const { pwnedPassword } = require('hibp');
 
 // Bcrypt Dependency + Configuration
 const bcrypt = require('bcrypt');
@@ -287,7 +281,7 @@ app.post("/forgotpassword", (req, res) => {
 });
 
 // Reset password functions -----------------------------------------------------------------------------------------
-app.post("/resetpassword", async (req, res) => {
+app.post("/resetpassword", (req, res) => {
   const { token, newPassword, confirmPassword } = req.body;
 
   // Validation checks
@@ -315,15 +309,6 @@ app.post("/resetpassword", async (req, res) => {
   const ComplexPasswordRegex = /^.{8,64}$/;
   if (!ComplexPasswordRegex.test(newPassword)) {
     return res.status(400).json({ message: "Password must be at least 8 characters (max 64)." });
-  }
-
-    while (typeof pwnedPassword !== 'function') {
-    await new Promise(resolve => setTimeout(resolve, 5));
-  }
-
-  const breachCount = await pwnedPassword(newPassword);
-  if (breachCount > 0) {
-    return res.status(400).json({ message: "This password has appeared in a data breach. Please choose a different one." });
   }
 
   // Performing salting + hashing
@@ -427,12 +412,6 @@ app.post("/register", async (req, res) => {
   }
 
   // Breach Detection: HIBP
-
-  // Wait until pwnedPassword is loaded before using it
-  while (typeof pwnedPassword !== 'function') {
-    await new Promise(resolve => setTimeout(resolve, 5));
-  }
-
   const breachCount = await pwnedPassword(password);
   if (breachCount > 0) {
     return res
@@ -569,7 +548,7 @@ app.post("/purchaseFeature", (req, res) => {
 });
 
 const ComplexPasswordRegex = /^.{8,64}$/
-app.post("/user/change-password", async (req, res) => {
+app.post("/user/change-password", (req, res) => {
   const { userId, oldPassword, newPassword } = req.body;
   if (!userId || !oldPassword || !newPassword) {
     return res.status(400).json({ success: false, message: "Missing fields." });
@@ -590,7 +569,7 @@ app.post("/user/change-password", async (req, res) => {
     const user = results[0];
 
     // Bcrypt Update: Next, compare Bcrypt hash values to check whether it matches
-    bcrypt.compare(oldPassword, user.password, async (err, isMatch) => {
+    bcrypt.compare(oldPassword, user.password, (err, isMatch) => {
       if (err || !isMatch) {
         return res.status(400).json({ success: false, message: "Old password does not match." });
       }
@@ -598,15 +577,6 @@ app.post("/user/change-password", async (req, res) => {
       // Optional: Validate new password strength
       if (!ComplexPasswordRegex.test(newPassword)) {
         return res.status(400).json({ success: false, message: "New password must be 8-64 characters." });
-      }
-
-      while (typeof pwnedPassword !== 'function') {
-        await new Promise(resolve => setTimeout(resolve, 5));
-      }
-
-      const breachCount = await pwnedPassword(newPassword);
-      if (breachCount > 0) {
-        return res.status(400).json({ success: false, message: "This password has appeared in a data breach. Please choose a different one." });
       }
 
       // Hash new password
