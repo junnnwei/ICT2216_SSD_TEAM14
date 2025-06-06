@@ -281,7 +281,7 @@ app.post("/forgotpassword", (req, res) => {
 });
 
 // Reset password functions -----------------------------------------------------------------------------------------
-app.post("/resetpassword", (req, res) => {
+app.post("/resetpassword", async (req, res) => {
   const { token, newPassword, confirmPassword } = req.body;
 
   // Validation checks
@@ -309,6 +309,14 @@ app.post("/resetpassword", (req, res) => {
   const ComplexPasswordRegex = /^.{8,64}$/;
   if (!ComplexPasswordRegex.test(newPassword)) {
     return res.status(400).json({ message: "Password must be at least 8 characters (max 64)." });
+  }
+
+  // Breach Detection: HIBP
+  const breachCount = await pwnedPassword(newPassword);
+  if (breachCount > 0) {
+    return res
+      .status(400)
+      .send("This password has appeared in a data breach. Please choose a different one.");
   }
 
   // Performing salting + hashing
@@ -569,7 +577,7 @@ app.post("/user/change-password", (req, res) => {
     const user = results[0];
 
     // Bcrypt Update: Next, compare Bcrypt hash values to check whether it matches
-    bcrypt.compare(oldPassword, user.password, (err, isMatch) => {
+    bcrypt.compare(oldPassword, user.password, async (err, isMatch) => {
       if (err || !isMatch) {
         return res.status(400).json({ success: false, message: "Old password does not match." });
       }
@@ -577,6 +585,14 @@ app.post("/user/change-password", (req, res) => {
       // Optional: Validate new password strength
       if (!ComplexPasswordRegex.test(newPassword)) {
         return res.status(400).json({ success: false, message: "New password must be 8-64 characters." });
+      }
+
+      // Breach Detection: HIBP
+      const breachCount = await pwnedPassword(newPassword);
+      if (breachCount > 0) {
+        return res
+          .status(400)
+          .send("This password has appeared in a data breach. Please choose a different one.");
       }
 
       // Hash new password
