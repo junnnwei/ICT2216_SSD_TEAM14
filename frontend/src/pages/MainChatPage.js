@@ -347,6 +347,13 @@ const MainChatPage = ({
           onClose={() => setShowFriendRequest(false)}
         />
       )}
+
+      {showFriendList && (
+        <FriendList
+          currentUserId={currentUserId}
+          onClose={() => setShowFriendList(false)}
+        />
+      )}
     </div>
   );
 };

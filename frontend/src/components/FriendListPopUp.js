@@ -50,7 +50,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
         : [friendId, currentUserId];
 
     try {
-      await fetch("http://localhost:5000/removeFriend", {
+      await fetch(`${API_BASE}/removeFriend`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user1_id, user2_id }),
