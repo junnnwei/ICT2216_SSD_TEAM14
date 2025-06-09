@@ -89,6 +89,7 @@ html, body {
   flex-direction: column;
   gap: 8px;
   padding-right: 8px;
+  padding-top: 12px;
 }
 
 .messages::-webkit-scrollbar {
@@ -160,6 +161,11 @@ html, body {
   color: #ffffff;
   font-size: 14px;
   resize: none;
+  overflow-y: auto;
+  line-height: 1.4;
+  max-height: 160px;
+  min-height: 38px;
+  box-sizing: border-box;
 }
 
 .message-input::placeholder {
