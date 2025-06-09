@@ -14,6 +14,9 @@ const { pwnedPassword } = require('hibp');
 const bcrypt = require('bcrypt');
 const saltRounds = 10;
 
+// Cloudflare Turnstile
+const axios = require("axios");
+
 /* Initialize App */
 const app = express();
 const server = http.createServer(app);
@@ -180,9 +183,33 @@ app.post("/chat/create", (req, res) => {
 // Login functions -----------------------------------------------------------------------------------------
 
 // To login
-app.post("/login", (req, res) => {
-  const { email, password } = req.body;
+app.post("/login", async (req, res) => {
+  const { email, password, turnstileToken } = req.body;
 
+  // Cloudflare Turnstile Check
+  if (!turnstileToken) {
+    return res.status(400).json({ message: "Missing CAPTCHA token." });
+  }
+  
+  try {
+    const captchaResponse = await axios.post(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      new URLSearchParams({
+        secret: process.env.TURNSTILE_SECRET_KEY,
+        response: turnstileToken,
+        remoteip: req.ip,
+      })
+    );
+
+    if (!captchaResponse.data.success) {
+      return res.status(403).json({ message: "CAPTCHA verification failed." });
+    }
+  } catch (err) {
+    console.error("CAPTCHA verification error:", err.message);
+    return res.status(500).json({ message: "Internal error during CAPTCHA verification." });
+  }
+
+  // After CAPTCHA Verification
   const query = "SELECT * FROM user WHERE email = ?";
   db.query(query, [email], (err, results) => {
     if (err) return res.status(500).json({ message: "Server error." });
@@ -195,10 +222,6 @@ app.post("/login", (req, res) => {
     const user = results[0];
 
     // Password checking against salted Bcrypt hash value
-    // if (user.password !== password) {
-    //   return res.status(401).json({ message: "Invalid credentials." });
-    // }
-
     bcrypt.compare(password, user.password, (err, result) => {
       if (err || !result) {
         return res.status(401).json({ message: "Invalid credentials" });
@@ -393,7 +416,30 @@ app.get("/check_email", (req, res) => {
 
 // Form Submission - Server Sided Check
 app.post("/register", async (req, res) => {
-  const { username, display_name, email, password, dob, gender } = req.body;
+  const { username, display_name, email, password, dob, gender, turnstileToken } = req.body;
+
+  // Cloudflare Turnstile Check
+   if (!turnstileToken) {
+    return res.status(400).send("Missing CAPTCHA token.");
+  }
+
+  try {
+    const captchaRes = await axios.post(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      new URLSearchParams({
+        secret: process.env.TURNSTILE_SECRET_KEY,
+        response: turnstileToken,
+        remoteip: req.ip,
+      })
+    );
+
+    if (!captchaRes.data.success) {
+      return res.status(403).send("CAPTCHA verification failed.");
+    }
+  } catch (err) {
+    console.error("Turnstile verification error:", err.message); // edit (jun) 9/6/25 6:23pm: replace with logging in the future
+    return res.status(500).send("Internal CAPTCHA verification error.");
+  }
 
   // Required fields
   if (!username || !display_name || !email || !password || !dob || !gender) {

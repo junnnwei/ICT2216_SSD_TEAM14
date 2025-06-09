@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/RegisterPage.css";
 import { API_BASE } from '../utils/api';
+import Turnstile from "react-turnstile";
 
 const RegisterForm = () => {
   const [username, setUsername] = React.useState("");
@@ -11,6 +12,7 @@ const RegisterForm = () => {
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [dateOfBirth, setDateOfBirth] = React.useState("");
   const [gender, setGender] = React.useState("");
+  const [turnstileToken, setTurnstileToken] = React.useState("");
 
   const navigate = useNavigate();
 
@@ -125,6 +127,11 @@ const RegisterForm = () => {
       return;
     }
 
+    if (!turnstileToken) {
+      setError("Please complete the CAPTCHA.");
+      return;
+    }
+
     // Validataion
     const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
     const pwRegex = /^.{8,64}$/;
@@ -169,6 +176,7 @@ const RegisterForm = () => {
           password,
           dob: dateOfBirth,
           gender,
+          turnstileToken
         }),
       });
 
@@ -263,6 +271,9 @@ const RegisterForm = () => {
           />{" "}
           Other
         </div>
+
+        <Turnstile sitekey="0x4AAAAAABggEHopXzOti5eu" onVerify={setTurnstileToken} />
+
         <div className="subButton">
           <button type="submit" onClick={handleSubmit}>
             Register

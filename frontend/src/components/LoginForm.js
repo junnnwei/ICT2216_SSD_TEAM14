@@ -1,11 +1,13 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Login.css";
 import { API_BASE } from "../utils/api";
+import Turnstile from "react-turnstile";
 
 const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState("");
 
@@ -35,6 +37,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
         body: JSON.stringify({
           email: email.trim(),
           password: password.trim(),
+          turnstileToken,
         }),
       });
 
@@ -109,6 +112,11 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
             required
           />
         </div>
+
+        <div className="form-group">
+          <Turnstile sitekey="0x4AAAAAABggEHopXzOti5eu" onVerify={setTurnstileToken} />
+        </div>
+
         {submitted && error && <p className="error">{error}</p>}
         <button type="submit">Login</button>
       </form>
