@@ -88,7 +88,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
 
   return (
     <div className="login-form">
-      <h2>Login</h2>
+      <h2>Welcome Back</h2>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <label htmlFor="email">Email:</label>
@@ -108,12 +108,12 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
             id="password"
             value={password}
             onChange={handlePassword}
-            placeholder="Enter your password"
+            placeholder="••••••••"
             required
           />
         </div>
 
-        <div className="form-group">
+        <div className="captcha-wrapper">
           <Turnstile sitekey="0x4AAAAAABggEHopXzOti5eu" onVerify={setTurnstileToken} />
         </div>
 
