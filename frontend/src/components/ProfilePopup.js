@@ -186,13 +186,10 @@ const handleChangePassword = async (e) => {
               />
             </label>
             {oldPasswordError && (
-              <div
-                style={{
-                  color: oldPasswordError === "Old password match" ? "green" : "red",
-                  fontSize: "0.9em"
-                }}
-              >
-                {oldPasswordError}
+              <div style={{ minHeight: "32px", fontSize: "0.9em" }}>
+                <span style={{ color: oldPasswordError === "Old password match" ? "green" : "red" }}>
+                  {oldPasswordError}
+                </span>
               </div>
             )}
             <br />
@@ -268,10 +265,10 @@ const handleChangePassword = async (e) => {
             )}
            
            <div className="profile-btn-row">
-              <button onClick={() => setEditMode(true)}>
+              <button className="firstPopUpButton" onClick={() => setEditMode(true)}>
                 Edit Profile
               </button>
-              <button onClick={() => {
+              <button className="firstPopUpButton" onClick={() => {
                 setShowChangePassword(true);
                 setSuccessMessage("");
                 setOldPassword("");
@@ -283,7 +280,7 @@ const handleChangePassword = async (e) => {
               }}>
                 Change Password
               </button>
-              <button onClick={onClose}>
+              <button className="firstPopUpButton" onClick={onClose}>
                 Close
               </button>
             </div>

@@ -93,6 +93,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
             </div>
             {pendingRequests.includes(user.id) ? (
               <button
+                className="cancel-btn"
                 onClick={() => handleCancelRequest(user.id)}
                 disabled={loading}
               >
@@ -100,6 +101,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
               </button>
             ) : (
               <button
+                className="add-btn"
                 onClick={() => handleAddFriend(user.id)}
                 disabled={loading}
               >

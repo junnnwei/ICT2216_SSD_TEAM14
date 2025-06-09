@@ -253,22 +253,22 @@ const RegisterForm = () => {
         <div className="gender">
           <input
             type="radio"
-            value="male"
-            checked={gender === "male"}
+            value="Male"
+            checked={gender === "Male"}
             onChange={handleGender}
           />{" "}
           Male
           <input
             type="radio"
-            value="female"
-            checked={gender === "female"}
+            value="Female"
+            checked={gender === "Female"}
             onChange={handleGender}
           />{" "}
           Female
           <input
             type="radio"
             value="other"
-            checked={gender === "other"}
+            checked={gender === "Other"}
             onChange={handleGender}
           />{" "}
           Other
