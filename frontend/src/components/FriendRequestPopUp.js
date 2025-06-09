@@ -10,9 +10,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
     const fetchFriendRequests = async () => {
       setLoading(true);
       try {
-        const res = await fetch(
-          `${API_BASE}/friend_requests/${currentUserId}`
-        );
+        const res = await fetch(`${API_BASE}/friend_requests/${currentUserId}`);
         const data = await res.json();
         setFriendRequests(data);
       } catch (error) {
@@ -39,7 +37,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user1_id, user2_id }),
       });
-
+      
       // Remove accepted request from UI
       setFriendRequests((prev) =>
         prev.filter((request) => request.sender_id !== sender_id)
@@ -56,7 +54,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
   const handleRejectRequest = async (sender_id) => {
     try {
       setLoading(true);
-      await fetch("http://localhost:5000/cancelFriendRequest", {
+      await fetch(`${API_BASE}/cancelFriendRequest`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sender_id, receiver_id: currentUserId }),
@@ -78,30 +76,37 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
       <h3>Friend Requests</h3>
       {loading ? (
         <p>Loading...</p>
+      ) : friendRequests.length === 0 ? (
+        <p style={{ textAlign: "center", color: "#888" }}>No pending requests.</p>
       ) : (
         <ul>
           {friendRequests.map((request) => (
             <li key={request.sender_id}>
-              <p>{request.sender_name}</p>
-              <button
-                className="btn-green"
-                onClick={() => handleAcceptRequest(request.sender_id)}
-              >
-                Accept
-              </button>
-              <button
-                className="btn-red"
-                onClick={() => handleRejectRequest(request.sender_id)}
-              >
-                Reject
-              </button>
+              <div className="requester-info">
+                <span>{request.sender_name}</span>
+                <span>@{request.sender_username}</span>
+              </div>
+              <div className="request-actions">
+                <button
+                  className="btn-green"
+                  onClick={() => handleAcceptRequest(request.sender_id)}
+                  disabled={loading}
+                >
+                  Accept
+                </button>
+                <button
+                  className="btn-red"
+                  onClick={() => handleRejectRequest(request.sender_id)}
+                  disabled={loading}
+                >
+                  Reject
+                </button>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <button className="btn-blue" onClick={onClose}>
-        Close
-      </button>
+      <button className="close-btn" onClick={onClose}>Close</button>
     </div>
   );
 };

@@ -73,16 +73,14 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
         <ul>
           {friends.map((friend) => (
             <li key={friend.friend_id}>
-              <img
-                src={`data:image/jpeg;base64,${friend.profile_image}`}
-                alt="Profile"
-              />
-              <span>
-                {friend.display_name} (@{friend.username})
-              </span>
-              <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
+              <img src={`data:image/jpeg;base64,${friend.profile_image}`} alt="Profile" />
+              <div className="friend-info">
+                <div className="friend-name">{friend.display_name}</div>
+                <div className="friend-username">@{friend.username}</div>
+              </div>
+              <div className="friend-buttons">
                 <button
-                  className="btn-blue"
+                  className="btn-chat"
                   onClick={() => handleSelectChat(friend.friend_id)}
                 >
                   Chat
@@ -98,7 +96,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
           ))}
         </ul>
       )}
-      <button className="btn-blue close-btn" onClick={onClose}>
+      <button className="close-btn" onClick={onClose}>
         Close
       </button>
     </div>

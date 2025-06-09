@@ -704,7 +704,7 @@ app.post("/friend_requests", (req, res) => {
 app.get("/friend_requests/:userId", (req, res) => {
   const { userId } = req.params;
   const query = `
-    SELECT fr.sender_id, u.display_name AS sender_name
+    SELECT fr.sender_id, u.display_name AS sender_name, u.username AS sender_username
     FROM friend_request fr
     JOIN user u ON fr.sender_id = u.id
     WHERE fr.receiver_id = ?
