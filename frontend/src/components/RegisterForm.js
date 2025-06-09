@@ -201,14 +201,16 @@ const RegisterForm = () => {
   };
 
   return (
-    <div className="form">
+    <div className="register-form">
       <div>
         <h1>Registration</h1>
       </div>
-      <div className="messages">
+      {(error || submitted) && (
+      <div className="message-overlay">
         {error && <p className="error">{error}</p>}
         {submitted && <p className="success">Registration successful!</p>}
       </div>
+      )}
       <form>
         <label className="input">Username</label>
         <input
