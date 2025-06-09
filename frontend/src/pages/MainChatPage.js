@@ -148,7 +148,7 @@ const MainChatPage = ({
     setShowAddFriend(false);
     setShowFriendRequest(false);
     setShowFriendList(false);
-    setShowSideNavBar(false);
+    // setShowSideNavBar(false);
   };
 
   const isPopupActive =
@@ -156,8 +156,8 @@ const MainChatPage = ({
     showProfile ||
     showAddFriend ||
     showFriendRequest ||
-    showFriendList ||
-    showSideNavBar;
+    showFriendList;
+    // showSideNavBar;
   if (loadingChats) {
     return <LoadingSpinner />;
   }
@@ -173,7 +173,7 @@ const MainChatPage = ({
   return (
     <div className="main-container">
       {isPopupActive && <div className="overlay" onClick={closePopups}></div>}
-      <div className="sidebar">
+      <div className={`sidebar ${isPopupActive ? "sidebar-dimmed" : ""}`}>
         <div className="top-bar" style={{ justifyContent: "space-between" }}>
           <button
             onClick={() => setShowSideNavBar((open) => !open)}

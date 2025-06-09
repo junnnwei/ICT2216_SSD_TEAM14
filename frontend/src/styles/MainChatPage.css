@@ -26,6 +26,10 @@ html, body {
   z-index: 30;
 }
 
+.sidebar-dimmed {
+  z-index: 5; /* Lower than overlay */
+}
+
 .sidebar,
 .side-nav-menu {
   box-sizing: border-box;
