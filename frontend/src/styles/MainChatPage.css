@@ -23,6 +23,12 @@ html, body {
   padding: 20px 16px;
   display: flex;
   flex-direction: column;
+  z-index: 30;
+}
+
+.sidebar,
+.side-nav-menu {
+  box-sizing: border-box;
 }
 
 .top-bar {

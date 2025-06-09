@@ -8,7 +8,6 @@ import AddFriend from "../components/AddFriendPopUp";
 import FriendRequestPopUp from "../components/FriendRequestPopUp";
 import FriendList from "../components/FriendListPopUp";
 import "../styles/MainChatPage.css";
-import "../styles/SettingsPopUp.css";
 import "../styles/ProfilePopUp.css";
 import "../styles/AddFriend.css";
 import "../styles/FriendRequestPopUp.css";
