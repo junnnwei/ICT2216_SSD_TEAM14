@@ -28,7 +28,7 @@ const ChangePassword = () => {
         
         if (!res.ok || !data.valid) {
           alert(data.message || "Reset link expired or invalid.");
-          navigate("/forgotpassword");
+          setTimeout(() => navigate("/forgotpassword"), 3000);
         }
       } catch (err) {
         alert("Error verifying reset link.");

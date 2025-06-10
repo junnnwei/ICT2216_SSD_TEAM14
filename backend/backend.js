@@ -93,6 +93,9 @@ const transporter = nodemailer.createTransport({
     user: process.env.MAILTRAP_USER,
     pass: process.env.MAILTRAP_PASS,
   },
+  //tls: {
+    //rejectUnauthorized: false, // TEMPORARY fix for self-signed cert error
+  //},
 });
 
 app.get("/", (req, res) => {
@@ -264,8 +267,20 @@ app.post("/forgotpassword", (req, res) => {
       );
 
       const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, {
-        expiresIn: "5m",
+        expiresIn: "15m",
       });
+       const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+
+    // Insert token into reset_tokens table
+      const insertTokenQuery = `
+      INSERT INTO reset_tokens (user_id, token, used, expires_at)
+      VALUES (?, ?, 0, ?)`;
+      db.query(insertTokenQuery, [userId, resetToken, expiresAt], (err) => {
+      if (err) {
+        console.error("Failed to save reset token:", err);
+        return res.status(500).json({ message: "Server received error." });
+      }
+
       const resetLink = `${FRONTEND_BASE_URL}/resetpassword?token=${resetToken}`;
 
       const mailOptions = {
@@ -273,9 +288,9 @@ app.post("/forgotpassword", (req, res) => {
         to: email,
         subject: "Password Reset Request",
         html: `<p>We received a request to reset your password for your account.</p>
-  <p>Click the link <a href="${resetLink}">here</a> to reset your password.</p>
-  <p>The link will expiry in 5 minutes. </p>
-  <p>If you did not make the request, you can safely ignore this email. </p>`,
+               <p>Click the link <a href="${resetLink}">here</a> to reset your password.</p>
+               <p>The link will expiry in 15 minutes. </p>
+               <p>If you did not make the request, you can safely ignore this email. </p>`,
       };
 
       transporter.sendMail(mailOptions, (error, info) => {
@@ -292,6 +307,7 @@ app.post("/forgotpassword", (req, res) => {
           message:
             "If the email exists in our system, please check your email to reset the password.",
         });
+      });
       });
     } else {
       console.log(`Email not found in DB: ${email}`);
@@ -323,10 +339,28 @@ app.post("/resetpassword", async (req, res) => {
     if (err.name === "TokenExpiredError") {
       return res.status(401).json({ message: "Reset link has expired." });
     }
-    return res.status(401).json({ message: "Invalid or tampered token!" });
+      return res.status(401).json({ message: "Invalid or tampered token!" });
   }
+   // Check the token in DB
+    const selectTokenQuery = `
+      SELECT * FROM reset_tokens
+      WHERE token = ? AND used = 0 AND expires_at > NOW()`;
+    db.query(selectTokenQuery, [token], async (err, results) => {
+      if (err) return res.status(500).json({ message: "Server received error." });
+      if (results.length === 0) {
+        return res.status(400).json({ message: "Invalid or expired token." });
+      }
 
-  const userId = decoded.userId;
+      // verify JWT if token is still valid in DB
+      try {
+        decoded = jwt.verify(token, process.env.JWT_SECRET);
+      } catch (err) {
+        if (err.name === "TokenExpiredError") {
+          return res.status(401).json({ message: "Reset link has expired." });
+        }
+          return res.status(401).json({ message: "Invalid or tampered token!" });
+      }
+      const userId = decoded.userId;
 
   // Alignment with NIST Guidelines
   const ComplexPasswordRegex = /^.{8,64}$/;
@@ -347,15 +381,20 @@ app.post("/resetpassword", async (req, res) => {
   // Update password
   const query = "UPDATE user SET password = ? WHERE id = ?";
   db.query(query, [hashedPassword, userId], (err, result) => {
-    if (err) return res.status(500).json({ message: "Server error." });
-      if (result.affectedRows === 0)
+    if (err) return res.status(500).json({ message: "Server received error." });
+      if (result.affectedRows === 0){
         return res.status(500).json({ message: "Failed to update password." });
-
+         }
+      // Mark token as used
+      const updateToken = "UPDATE reset_tokens SET used = 1 WHERE token = ?";
+      db.query(updateToken, [token], (err) => {
+        if (err) console.error("Unable to mark token as used:", err);
+      });
       res.json({ message: "Password successfully updated." });
     });
   });
 });
-
+});
 // Token verifications ----------------------------------------------------------------------------------------
 app.get("/verifytoken", (req, res) => {
   const token = req.query.token;
@@ -366,13 +405,30 @@ app.get("/verifytoken", (req, res) => {
 
   try {
     jwt.verify(token, process.env.JWT_SECRET);
-    res.json({ valid: true });
   } catch (err) {
     if (err.name === "TokenExpiredError") {
-      return res.status(401).json({ valid: false, message: "Token expired." });
+      return res.status(401).json({ valid: false, message: "Token had expired." });
     }
-    res.status(401).json({ valid: false, message: "Invalid token." });
+      return res.status(401).json({ valid: false, message: "Invalid token." });
   }
+  // check token validity in the DB
+  const query = `
+    SELECT * FROM reset_tokens 
+    WHERE token = ? AND used = 0 AND expires_at > NOW()`;
+  db.query(query, [token], (err, results) => {
+    if (err) {
+      console.error("Error checking token in DB:", err);
+      return res.status(500).json({ valid: false, message: "Server received an error." });
+    }
+
+    if (results.length === 0) {
+      return res
+        .status(400)
+        .json({ valid: false, message: "Token had already been used or expired." });
+    }
+
+    return res.json({ valid: true });
+  });
 });
 // Register functions -----------------------------------------------------------------------------------------
 
