@@ -22,6 +22,18 @@ const RegisterForm = () => {
   // Username
   const handleUserName = async (e) => {
     const value = e.target.value;
+
+    // Enforce max length
+    if (value.length > 50) {
+      setError("Username must be 50 characters or fewer.");
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_]*$/.test(value)) {
+      setError("Username can only contain letters, numbers, and underscores.");
+      return;
+    }
+
     setUsername(value);
     setSubmitted(false);
 
@@ -36,13 +48,28 @@ const RegisterForm = () => {
 
   // Display Name
   const handleDisplayName = (e) => {
-    setDisplayName(e.target.value);
+    const value = e.target.value;
+
+    // Enforce max length
+    if (value.length > 50) {
+      setError("Display name must be 50 characters or fewer.");
+      return;
+    }
+
+    setDisplayName(value);
     setSubmitted(false);
   };
 
   // Email
   const handleEmail = async (e) => {
     const value = e.target.value.trim();
+
+    // Enforce max length
+    if (value.length > 32) {
+      setError("Email must be 32 characters or fewer.");
+      return;
+    }
+
     setEmail(value);
     setSubmitted(false);
 
@@ -60,6 +87,13 @@ const RegisterForm = () => {
   // Password
   const handlePassword = (e) => {
     const value = e.target.value;
+
+    // Enforce max length
+    if (value.length > 64) {
+      setError("Password must be 64 characters or fewer.");
+      return;
+    }
+
     setPassword(value);
     setSubmitted(false);
 
@@ -75,6 +109,13 @@ const RegisterForm = () => {
   // Confirm Password
   const handleConfirmPassword = (e) => {
     const value = e.target.value;
+
+    // Enforce max length
+    if (value.length > 64) {
+      setError("Password must be 64 characters or fewer.");
+      return;
+    }
+
     setConfirmPassword(value);
     setSubmitted(false);
 
@@ -216,6 +257,7 @@ const RegisterForm = () => {
         <input
           type="text"
           value={username}
+          maxLength={50}
           onChange={handleUserName}
           placeholder="Enter your username"
         />
@@ -223,6 +265,7 @@ const RegisterForm = () => {
         <input
           type="text"
           value={displayName}
+          maxLength={50}
           onChange={handleDisplayName}
           placeholder="Enter your display name"
         />
@@ -230,6 +273,7 @@ const RegisterForm = () => {
         <input
           type="email"
           value={email}
+          maxLength={32}
           onChange={handleEmail}
           placeholder="Enter your email"
         />
@@ -237,6 +281,7 @@ const RegisterForm = () => {
         <input
           type="password"
           value={password}
+          maxLength={64}
           onChange={handlePassword}
           placeholder="Enter your password"
         />
@@ -244,11 +289,12 @@ const RegisterForm = () => {
         <input
           type="password"
           value={confirmPassword}
+          maxLength={64}
           onChange={handleConfirmPassword}
           placeholder="Confirm your password"
         />
         <label className="label">Date of Birth</label>
-        <input type="date" value={dateOfBirth} onChange={handleDateOfBirth} />
+        <input type="date" value={dateOfBirth} onChange={handleDateOfBirth} max={new Date().toISOString().split("T")[0]} />
         <label className="label">Gender</label>
         <div className="gender">
           <input

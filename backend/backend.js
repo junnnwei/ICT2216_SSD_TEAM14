@@ -523,6 +523,29 @@ app.post("/register", async (req, res) => {
     return res.status(400).send("Please fill in all required fields.");
   }
 
+  // First Layer: Check MAX Length
+  if (username.length > 50) {
+    return res.status(400).send("Username must be 50 characters or fewer.");
+  }
+
+  if (display_name.length > 50) {
+    return res.status(400).send("Display name must be 50 characters or fewer.");
+  }
+
+  if (email.length > 32) {
+    return res.status(400).send("Email must be 32 characters or fewer.");
+  }
+
+  if (password.length > 64) {
+    return res.status(400).send("Password must be 64 characters or fewer.");
+  }
+
+  // Limit username & display name characters
+  const allowedUsername = /^[a-zA-Z0-9_]{1,50}$/;
+  if (!allowedUsername.test(username)) {
+    return res.status(400).send("Username can only contain letters, numbers, and underscores.");
+  }
+
   // Email format validation
   const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
   if (!emailRegex.test(email)) {
