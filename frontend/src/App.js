@@ -22,7 +22,11 @@ import LoadingSpinner from "./components/LoadingSpinner";
 
 
 
+
+
 function App() {
+  const isPublicRoute = (path) =>
+  ["/login", "/register", "/forgotpassword", "/resetpassword"].includes(path);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   useEffect(() => {
     const fetchUser = async () => {
@@ -42,8 +46,8 @@ function App() {
       } catch (err) {
         console.error("Failed to fetch user:", err);
         setUserId(null);
-        if (window.location.pathname !== "/login") {
-              window.location.href = "/login";
+        if (!isPublicRoute(window.location.pathname)) {
+          window.location.href = "/login";
         }
         // Redirect to login if not authenticated
       } finally {

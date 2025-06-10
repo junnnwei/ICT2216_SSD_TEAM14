@@ -1,4 +1,6 @@
 const API_BASE = process.env.REACT_APP_API_BASE || ""; // or use from env vars
+const isPublicRoute = (path) =>
+  ["/login", "/register", "/forgotpassword", "/resetpassword"].includes(path);
 
 export const fetchWithAuth = async (url, options = {}) => {
   let response = await fetch(url, {
@@ -26,8 +28,8 @@ export const fetchWithAuth = async (url, options = {}) => {
           method: "POST",
           credentials: "include",
         });
-        if (window.location.pathname !== "/login") {
-            window.location.href = "/login";
+        if (!isPublicRoute(window.location.pathname)) {
+          window.location.href = "/login";
         }
       } catch (logoutError) {
         console.warn("⚠️ Failed to call /logout:", logoutError);
