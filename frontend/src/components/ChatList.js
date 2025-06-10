@@ -1,5 +1,5 @@
 import React from "react";
-
+import he from "he";
 
 const ChatList = ({ selectedChatId, chatList, onSelect }) => {
   return (
@@ -16,9 +16,10 @@ const ChatList = ({ selectedChatId, chatList, onSelect }) => {
           <div className="chat-last-message">
             {chat.last_message_type === 2
               ? "<image>"
-              : chat.last_message && chat.last_message.length > 25
-              ? chat.last_message.slice(0, 25) + "..."
-              : chat.last_message}  
+              : chat.last_message
+              ? he.decode(chat.last_message.length > 25 ? chat.last_message.slice(0, 25) + "..."
+              : chat.last_message)
+              : ""}  
           </div>
         </div>
       ))}

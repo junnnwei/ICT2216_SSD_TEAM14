@@ -67,6 +67,16 @@ server.listen(5000, () => {
   console.log(`Server running on port 5000`);
 });
 
+// String Sanitization (Guard against XSS)
+function sanitizeText(input) {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // WebSocket Portion
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
@@ -105,7 +115,18 @@ app.get("/", (req, res) => {
 // Chat functions -----------------------------------------------------------------------------------------
 // To send message regardless of content type
 app.post("/sendMessage", (req, res) => {
-  const { chat_id, sender_id, content, content_type_id } = req.body;
+  let { chat_id, sender_id, content, content_type_id } = req.body;
+
+  // Validate required fields
+  if (!chat_id || !sender_id || !content || !content_type_id) {
+    return res.status(400).send({ error: "Missing fields." });
+  }
+
+  // Sanitize text content if it's a text message (type 1)
+  if (parseInt(content_type_id) === 1) {
+    content = sanitizeText(content.trim());
+  }
+
   const query =
     "INSERT INTO message (chat_id, sender_id, content, content_type_id, sent_at) VALUES (?, ?, ?, ?, NOW())";
   db.query(
@@ -615,17 +636,6 @@ app.put("/user/:id/is_premium", (req, res) => {
   const { is_premium } = req.body;
   const query = "UPDATE user SET is_premium = ? WHERE id = ?";
   db.query(query, [is_premium, id], (err, result) => {
-    if (err) return res.status(500).send(err);
-    res.send({ success: true });
-  });
-});
-
-// Update profile image
-app.put("/user/:id/profile_image", (req, res) => {
-  const { id } = req.params;
-  const { profile_image } = req.body;
-  const query = "UPDATE user SET profile_image = ? WHERE id = ?";
-  db.query(query, [profile_image, id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
   });

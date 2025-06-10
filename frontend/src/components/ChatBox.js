@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import FriendProfilePopup from "./FriendProfilePopup"; // For friend profile popup
 import AttachPhotoPopup from "./AttachPhotoPopup";
 import { API_BASE } from '../utils/api';
+import he from "he";
 
 const ChatBox = ({
   currentUserId,
@@ -92,7 +93,7 @@ const ChatBox = ({
                 >
                   {msg.content_type_id === 1 ? (
                     <p className="chat-message-text">
-                      {msg.content.split("\n").map((line, index) => (
+                      {he.decode(msg.content).split("\n").map((line, index) => (
                         <React.Fragment key={index}>
                           {line}
                           <br />
