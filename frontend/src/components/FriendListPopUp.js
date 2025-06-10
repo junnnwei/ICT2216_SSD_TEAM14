@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { API_BASE } from '../utils/api';
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 // popup for friend list
 const FriendListPopUp = ({ currentUserId, onClose }) => {
@@ -10,7 +11,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
     const fetchFriends = async () => {
       setLoading(true);
       try {
-        const res = await fetch(
+        const res = await fetchWithAuth(
           `${API_BASE}/friends/${currentUserId}`
         );
         const data = await res.json();
@@ -32,7 +33,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
         ? [currentUserId, friendId]
         : [friendId, currentUserId];
 
-    await fetch(`${API_BASE}/chat/create`, {
+    await fetchWithAuth(`${API_BASE}/chat/create`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ user1_id, user2_id }),
@@ -50,7 +51,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
         : [friendId, currentUserId];
 
     try {
-      await fetch(`${API_BASE}/removeFriend`, {
+      await fetchWithAuth(`${API_BASE}/removeFriend`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user1_id, user2_id }),

@@ -17,8 +17,43 @@ import {
   Outlet,
 } from "react-router-dom";
 import axios from "axios";
+import { fetchWithAuth } from "./utils/fetchWithAuth";
+import LoadingSpinner from "./components/LoadingSpinner";
+
+
 
 function App() {
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await fetchWithAuth("http://localhost:5000/me", {
+          credentials: "include",
+        });
+
+        if (res.ok) {
+          const user = await res.json();
+          setUserId(user.id);
+          setUserIsPremium(user.isPremium);
+          setUserIsAdmin(user.role === 1);
+        } else {
+          setUserId(null);
+        }
+      } catch (err) {
+        console.error("Failed to fetch user:", err);
+        setUserId(null);
+        if (window.location.pathname !== "/login") {
+              window.location.href = "/login";
+        }
+        // Redirect to login if not authenticated
+      } finally {
+        setIsAuthLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, []);
+  /* 
   const [userId, setUserId] = useState(() => {
     return Number(localStorage.getItem("userId")) || 0;
   });
@@ -30,7 +65,12 @@ function App() {
   const [userIsAdmin, setUserIsAdmin] = useState(() => {
     return localStorage.getItem("isAdmin") === "true";
   });
+  */
 
+  const [userId, setUserId] = useState(null);
+  const [userIsPremium, setUserIsPremium] = useState(false);
+  const [userIsAdmin, setUserIsAdmin] = useState(false);
+  /*
   useEffect(() => {
     localStorage.setItem("userId", userId);
   }, [userId]);
@@ -42,16 +82,34 @@ function App() {
   useEffect(() => {
     localStorage.setItem("isAdmin", userIsAdmin);
   }, [userIsAdmin]);
-
+  */
   const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
-    if (userId === 0) {
+    if (isAuthLoading) return <div>Loading session...</div>;
+    if (!userId) {
       return <Navigate to={redirectPath} replace />;
     }
     return <Outlet />;
   };
 
+
+  const ProtectedAdminRoute = ({ userId, userIsAdmin, isAuthLoading, redirectPath = "/" }) => {
+    console.log("🛡️ Admin route check:", { isAuthLoading, userId, userIsAdmin });
+
+    if (isAuthLoading) return <div>Loading...</div>;
+
+    if (!userId || !userIsAdmin) {
+      console.warn("❌ Access denied to /admin. Redirecting...");
+      return <Navigate to={redirectPath} replace />;
+    }
+
+    return <Outlet />;
+  };
+
   return (
     <Router>
+        {isAuthLoading ? (
+          <LoadingSpinner />
+        ) : (
       <Routes>
         <Route
           path="/"
@@ -75,16 +133,18 @@ function App() {
           }
         />
 
+       <Route element={<ProtectedAdminRoute userId={userId} userIsAdmin={userIsAdmin} isAuthLoading={isAuthLoading}/>}>
         <Route
           path="/admin"
           element={
             <AdminPage
               setUserId={setUserId}
-              // setUserIsPremium={setUserIsPremium}
-              // setUserIsAdmin={setUserIsAdmin}
+              userId={userId}
+              userIsAdmin={userIsAdmin}
             />
           }
         />
+      </Route>
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
@@ -105,7 +165,9 @@ function App() {
             }
           />
         </Route>
+        
       </Routes>
+      )}
     </Router>
   );
 }

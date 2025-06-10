@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "../styles/ProfilePopUp.css";
 import { API_BASE } from '../utils/api';
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 const ProfilePopup = ({ onClose }) => {
   const [user, setUser] = useState(null);
@@ -34,6 +35,7 @@ function getNewPasswordError(newPassword, oldPassword) {
 }
 
   useEffect(() => {
+    /*
     const userId = localStorage.getItem("userId");
     if(userId) {
       fetch(`${API_BASE}/user/${userId}`)
@@ -44,6 +46,35 @@ function getNewPasswordError(newPassword, oldPassword) {
         })
         .catch((err) => console.error("Failed to fetch user data", err));
     }
+    */
+    const fetchUser = async () => {
+      try {
+        const res = await fetchWithAuth(`${API_BASE}/me`, {
+          credentials: "include",
+        });
+
+        if (!res.ok) {
+          console.warn("User not authenticated or session expired.");
+          return;
+        }
+
+        const data = await res.json();
+
+        const userRes = await fetchWithAuth(`${API_BASE}/user/${data.id}`, {
+          credentials: "include",
+        });
+
+        if (!userRes.ok) throw new Error("User fetch failed");
+
+        const user = await userRes.json();
+        setUser(user);
+        setDisplayName(user.display_name || "");
+
+      } catch (error) {
+        console.error("Failed to fetch user data:", error);
+      }
+    };
+    fetchUser();
   }, []);
 
     const handleEditSubmit = async (e) => {
@@ -66,13 +97,14 @@ function getNewPasswordError(newPassword, oldPassword) {
   // Change Password handlers
   const checkOldPassword = async (value) => {
     setOldPasswordError(""); // Clear previous error
-    const userId = localStorage.getItem("userId");
+    //const userId = localStorage.getItem("userId");
     if (!value) return;
-    const response = await fetch(`${API_BASE}/user/check-password`, {
+    const response = await fetchWithAuth(`${API_BASE}/user/check-password`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        userId,
+        //userId,
         oldPassword: value
       }),
     });

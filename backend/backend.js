@@ -9,6 +9,7 @@ const { Server } = require("socket.io");
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
 const { pwnedPassword } = require('hibp');
+const cookieParser = require("cookie-parser");
 
 // Bcrypt Dependency + Configuration
 const bcrypt = require('bcrypt');
@@ -32,8 +33,13 @@ const io = new Server(server, {
   credentials: true,
 });
 
-app.use(cors());
+app.use(cors({
+  origin: "http://localhost:3000",
+  credentials: true
+}));
+
 app.use(express.json({ limit: "10mb" }));
+app.use(cookieParser());
 
 /* Initialize Database Parameters */
 const db = mysql.createConnection({
@@ -55,6 +61,7 @@ db.connect((err) => {
 
 // Stripe Component: need to install stripe package (npm install stripe)
 const Stripe = require("stripe");
+const { Console } = require("console");
 const stripe = Stripe(
   "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
 ); // Replace with your real secret key
@@ -257,10 +264,98 @@ app.post("/login", async (req, res) => {
       }
 
       // WuHao: JWT Token here post-authentication
-      res.json(user); // JW Comment 4/6/25 1750 hrs: this is technically insecure, pick what you want to use as attributes within JWT token instead of all fields
+      const accessToken = jwt.sign(
+        {
+          id: user.id,
+          email: user.email,
+          role: user.user_role_id,
+          isPremium: user.is_premium,
+          isBanned: user.is_banned,
+
+        },
+        process.env.JWT_ACCESSE_SECRET,
+        { expiresIn: "1m" }
+      );
+
+      const refreshToken = jwt.sign(
+        {
+          id: user.id,
+          email: user.email,
+          role: user.user_role_id,
+          isPremium: user.is_premium,
+          isBanned: user.is_banned,
+        },
+        process.env.JWT_REFRESH_SECRET,
+        { expiresIn: "7d" }
+      );
+
+      res.cookie("access_token", accessToken, {
+        httpOnly: true,
+        secure: false, // Set to true in production
+        sameSite: "Strict",
+        maxAge: 60 * 1000, // 30 seconds
+      });
+
+      res.cookie("refresh_token", refreshToken, {
+        httpOnly: true,
+        secure: false, // Set to true in production
+        sameSite: "Strict",
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days for now
+        //maxAge: 60 * 1000, // 1 minute for testing
+      });
+
+
+      res.json({ "message": "Login successful" });
     });
   });
 });
+
+// refresh JWT toekn once it expires
+app.post("/refresh-token", (req, res) => {
+  const refreshToken = req.cookies.refresh_token;
+  if (!refreshToken) return res.sendStatus(401);
+
+  jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET, (err, user) => {
+    if (err) return res.sendStatus(403); // Invalid refresh token
+
+    const newAccessToken = jwt.sign(
+      {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        isPremium: user.isPremium,
+      },
+      process.env.JWT_ACCESSE_SECRET,
+      { expiresIn: "1m" }
+    );
+
+    res.cookie("access_token", newAccessToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "Strict",
+      maxAge: 60 * 1000,
+    });
+
+    res.json({ message: "Access token refreshed" });
+  });
+});
+
+//helper for cookie info
+app.get("/me", authenticateToken, (req, res) => {
+  res.json(req.user); // or enrich with DB data if needed
+});
+
+// more helper for cookie
+function authenticateToken(req, res, next) {
+  const token = req.cookies.access_token;
+  if (!token) return res.sendStatus(401); // Unauthorized
+
+  jwt.verify(token, process.env.JWT_ACCESSE_SECRET, (err, user) => {
+    if (err) return res.sendStatus(403); // Invalid/expired token
+    req.user = user; // Add the decoded payload to req.user
+    next();
+  });
+}
 
 // Forgot password functions -----------------------------------------------------------------------------------------
 app.post("/forgotpassword", (req, res) => {
@@ -689,8 +784,9 @@ app.post("/purchaseFeature", (req, res) => {
 });
 
 const ComplexPasswordRegex = /^.{8,64}$/
-app.post("/user/change-password", (req, res) => {
-  const { userId, oldPassword, newPassword } = req.body;
+app.post("/user/change-password", authenticateToken, (req, res) => {
+  const userId = req.user.id;
+  const { oldPassword, newPassword } = req.body;
   if (!userId || !oldPassword || !newPassword) {
     return res.status(400).json({ success: false, message: "Missing fields." });
   }
@@ -917,9 +1013,32 @@ app.get("/users/search", (req, res) => {
 });
 
 // Stripe payment route
+/*
 app.post("/create-checkout-session", async (req, res) => {
   try {
     const { userId } = req.body;
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price: "price_1RRbth4KHyKmLPwyBzHcC1Vd", // Replace with your actual Stripe Price ID
+          quantity: 1,
+        },
+      ],
+      mode: "payment", // Use 'payment' for one-time, 'subscription' for recurring
+      success_url: `${FRONTEND_BASE_URL}/chat?subscribed=1`,
+      cancel_url: `${FRONTEND_BASE_URL}/cancel`,
+      metadata: { userId: userId },
+    });
+    res.json({ url: session.url });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+*/
+app.post("/create-checkout-session", authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -1009,4 +1128,19 @@ app.delete("/user/:id", (req, res) => {
       }
     );
   });
+});
+
+// logout function to clear cookies
+app.post("/logout", (req, res) => {
+  res.clearCookie("access_token", {
+    httpOnly: true,
+    secure: false, // Set to true in production
+    sameSite: "Strict",
+  });
+  res.clearCookie("refresh_token", {
+    httpOnly: true,
+    secure: false, // Set to true in production
+    sameSite: "Strict",
+  });
+  res.json({ message: "Logged out successfully" });
 });

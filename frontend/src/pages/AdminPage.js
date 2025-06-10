@@ -3,19 +3,28 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import logoutIcon from "../assets/log-out.svg";
 import "../styles/AdminPage.css";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
-const AdminPage = () => {
+const AdminPage = ({ userId, userIsAdmin }) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
-
+ 
+  /*
   useEffect(() => {
     const isAdmin = localStorage.getItem("isAdmin") === "true";
     if (!isAdmin) {
       navigate("/chat");
     }
   }, [navigate]);
+  */
+  useEffect(() => {
+    if (!userId || !userIsAdmin) {
+      navigate("/chat");
+    }
+    console.log("AdminPage mounted with userId:", userId, "isAdmin:", userIsAdmin);
+  }, [userId, userIsAdmin, navigate]);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -38,7 +47,7 @@ const AdminPage = () => {
   const handleBanToggle = async (id, isBanned) => {
     const endpoint = isBanned ? "unban" : "ban";
     try {
-      await fetch(`${API_BASE}/user/${id}/${endpoint}`, { method: "PUT" });
+      await fetchWithAuth(`${API_BASE}/user/${id}/${endpoint}`, { method: "PUT" });
       fetchUsers();
     } catch {
       alert("Failed to update ban status.");
@@ -52,7 +61,7 @@ const AdminPage = () => {
     if (!confirmDelete) return;
 
     try {
-      await fetch(`${API_BASE}/user/${id}`, { method: "DELETE" });
+      await fetchWithAuth(`${API_BASE}/user/${id}`, { method: "DELETE" });
       fetchUsers();
     } catch {
       alert("Failed to delete user.");

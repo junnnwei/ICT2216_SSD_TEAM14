@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import FriendProfilePopup from "./FriendProfilePopup"; // For friend profile popup
 import AttachPhotoPopup from "./AttachPhotoPopup";
 import { API_BASE } from '../utils/api';
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 import he from "he";
 
 const ChatBox = ({
@@ -54,7 +55,7 @@ const ChatBox = ({
     };
 
     try {
-      await fetch(`${API_BASE}/sendMessage`, {
+      await fetchWithAuth(`${API_BASE}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -117,7 +118,7 @@ const ChatBox = ({
               <div ref={messagesEndRef} />
             </div>
             <div className="message-input-container">
-              {userIsPremium && (
+              {userIsPremium === true && (
                 <button
                   className="attach-button"
                   style={{ marginRight: "8px" }}
