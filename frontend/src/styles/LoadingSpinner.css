@@ -1,26 +1,29 @@
 .spinner-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(255, 255, 255, 0.7);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(15, 15, 15, 0.85); /* matches #0f0f0f with slight opacity */
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
 }
 
 .spinner {
-    border: 8px solid #f3f3f3;
-    border-top: 8px solid #007bff;
-    border-radius: 50%;
-    width: 60px;
-    height: 60px;
-    animation: spin 1s linear infinite;
+  border: 6px solid rgba(255, 0, 80, 0.1); /* faint outer ring */
+  border-top: 6px solid rgba(255, 0, 80, 0.8); /* vivid pink accent */
+  border-radius: 50%;
+  width: 60px;
+  height: 60px;
+  animation: spin 1s linear infinite;
+  box-shadow: 0 0 12px rgba(255, 0, 80, 0.4); /* neon glow */
 }
 
 @keyframes spin {
-    to {
-        transform: rotate(360deg);
-    } }
+  to {
+    transform: rotate(360deg);
+  }
+}

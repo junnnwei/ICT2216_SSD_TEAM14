@@ -118,7 +118,7 @@ const ChatBox = ({
               <div ref={messagesEndRef} />
             </div>
             <div className="message-input-container">
-              {userIsPremium === true && (
+              {userIsPremium && (
                 <button
                   className="attach-button"
                   style={{ marginRight: "8px" }}

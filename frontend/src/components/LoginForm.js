@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Login.css";
 import { API_BASE } from "../utils/api";
-import { jwtDecode } from "jwt-decode";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import Turnstile from "react-turnstile";
 

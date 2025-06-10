@@ -381,3 +381,27 @@ html, body {
 .premium-badge {
   animation: glowPulse 2.5s ease-in-out infinite;
 }
+
+.attach-button {
+  background-color: rgba(255, 0, 80, 0.15); /* subtle pink/red tint */
+  border: 1px solid rgba(255, 0, 80, 0.3);
+  color: #ffffff;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(255, 0, 80, 0.3); /* always glowing */
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.attach-button:hover {
+  background-color: rgba(255, 0, 80, 0.25); /* brighter on hover */
+  box-shadow: 0 0 12px rgba(255, 0, 80, 0.5); /* stronger glow */
+  transform: scale(1.03);
+}
+
+.attach-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 0, 80, 0.4);
+}
