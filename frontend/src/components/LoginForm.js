@@ -6,6 +6,7 @@ import { fetchWithAuth } from "../utils/fetchWithAuth";
 import Turnstile from "react-turnstile";
 
 const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
+  const [captchaKey, setCaptchaKey] = useState(0);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -59,9 +60,14 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
           setError("This account is banned. Please contact support.");
         } else if (data?.message === "Invalid credentials.") {
           setError("Wrong username or password. Please try again.");
+        } else if (data.message === "CAPTCHA verification failed.") {
+          setError("CAPTCHA Failed. Please try again.");
         } else {
           setError("Login failed. Please try again.");
         }
+
+        setCaptchaKey(k => k + 1);
+        setTurnstileToken("");      // clear your token state
         return;
       }
       // Check if token is present in response
@@ -138,7 +144,11 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
         </div>
 
         <div className="captcha-wrapper">
-          <Turnstile sitekey="0x4AAAAAABggEHopXzOti5eu" onVerify={setTurnstileToken} />
+          <Turnstile
+            key={captchaKey}
+            sitekey="0x4AAAAAABggEHopXzOti5eu"
+            onVerify={setTurnstileToken}
+          />
         </div>
 
         {submitted && error && <p className="error">{error}</p>}
