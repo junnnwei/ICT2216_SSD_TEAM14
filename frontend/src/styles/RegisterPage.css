@@ -197,3 +197,37 @@ button[type="submit"]:hover {
   right: 30px;
   z-index: 5;
 }
+
+/* === PDPA Checkbox (Inline Layout) === */
+.pdpa {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 0.92rem;
+  color: #ccc;
+}
+
+.pdpa input[type="checkbox"] {
+  margin-top: 4px;
+  accent-color: #ff416c;
+  transform: scale(1.2);
+  cursor: pointer;
+}
+
+.pdpa-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.pdpa-text label {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pdpa-desc {
+  font-size: 0.85rem;
+  color: #aaa;
+  margin-top: 4px;
+  line-height: 1.4;
+}

@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/RegisterPage.css";
-import { API_BASE } from '../utils/api';
+import { API_BASE } from "../utils/api";
 import Turnstile from "react-turnstile";
 
 const RegisterForm = () => {
@@ -13,7 +13,7 @@ const RegisterForm = () => {
   const [dateOfBirth, setDateOfBirth] = React.useState("");
   const [gender, setGender] = React.useState("");
   const [turnstileToken, setTurnstileToken] = React.useState("");
-
+  const [PDPA, setPDPA] = React.useState(false);
   const navigate = useNavigate();
 
   const [submitted, setSubmitted] = React.useState(false);
@@ -37,9 +37,7 @@ const RegisterForm = () => {
     setUsername(value);
     setSubmitted(false);
 
-    const res = await fetch(
-      `${API_BASE}/check_username?username=${value}`
-    );
+    const res = await fetch(`${API_BASE}/check_username?username=${value}`);
     const data = await res.json();
     setError(
       data.exists ? "Username already exists. Please choose another." : ""
@@ -173,6 +171,11 @@ const RegisterForm = () => {
       return;
     }
 
+    if (!PDPA) {
+      setError("You must agree to the PDPA policy to register.");
+      return;
+    }
+
     // Validataion
     const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
     const pwRegex = /^.{8,64}$/;
@@ -217,7 +220,7 @@ const RegisterForm = () => {
           password,
           dob: dateOfBirth,
           gender,
-          turnstileToken
+          turnstileToken,
         }),
       });
 
@@ -247,10 +250,10 @@ const RegisterForm = () => {
         <h1>Registration</h1>
       </div>
       {(error || submitted) && (
-      <div className="message-overlay">
-        {error && <p className="error">{error}</p>}
-        {submitted && <p className="success">Registration successful!</p>}
-      </div>
+        <div className="message-overlay">
+          {error && <p className="error">{error}</p>}
+          {submitted && <p className="success">Registration successful!</p>}
+        </div>
       )}
       <form>
         <label className="input">Username</label>
@@ -294,7 +297,28 @@ const RegisterForm = () => {
           placeholder="Confirm your password"
         />
         <label className="label">Date of Birth</label>
-        <input type="date" value={dateOfBirth} onChange={handleDateOfBirth} max={new Date().toISOString().split("T")[0]} />
+        <input
+          type="date"
+          value={dateOfBirth}
+          onChange={handleDateOfBirth}
+          max={new Date().toISOString().split("T")[0]}
+        />
+        <div className="pdpa">
+          <input
+            type="checkbox"
+            id="pdpa"
+            checked={PDPA}
+            onChange={(e) => setPDPA(e.target.checked)}
+          />
+          <div className="pdpa-text">
+            <label htmlFor="pdpa">I agree to the PDPA policy.</label>
+            <p className="pdpa-desc">
+              Your data will be used strictly for registration, communication,
+              and platform operations in accordance with privacy laws.
+            </p>
+          </div>
+        </div>
+
         <label className="label">Gender</label>
         <div className="gender">
           <input
@@ -320,7 +344,10 @@ const RegisterForm = () => {
           Other
         </div>
 
-        <Turnstile sitekey="0x4AAAAAABggEHopXzOti5eu" onVerify={setTurnstileToken} />
+        <Turnstile
+          sitekey="0x4AAAAAABggEHopXzOti5eu"
+          onVerify={setTurnstileToken}
+        />
 
         <div className="subButton">
           <button type="submit" onClick={handleSubmit}>
