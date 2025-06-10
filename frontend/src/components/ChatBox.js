@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import FriendProfilePopup from "./FriendProfilePopup"; // For friend profile popup
 import AttachPhotoPopup from "./AttachPhotoPopup";
-import axios from "axios";
 import { API_BASE } from '../utils/api';
 
 const ChatBox = ({
@@ -9,7 +8,7 @@ const ChatBox = ({
   selectedChatId,
   messages,
   selectedChatName,
-  loadMessages,
+  // loadMessages,
   setSelectedFile,
   selectedFile,
   setShowAttachPhoto,
@@ -44,11 +43,12 @@ const ChatBox = ({
   };
 
   const handleSendMessage = async (content, messageType) => {
-    // if (!newMessage.trim()) return;
+    if (!content.trim()) return; // do nothing if message is empty
+
     const payload = {
       chat_id: selectedChatId,
       sender_id: currentUserId,
-      content: content,
+      content: content.trim(),
       content_type_id: messageType,
     };
 
@@ -62,7 +62,7 @@ const ChatBox = ({
         socketRef.current.emit("send_message", payload);
       }
       setNewMessage("");
-      if (loadMessages) loadMessages();
+      // if (loadMessages) loadMessages();
       if (loadChatList) loadChatList();
     } catch (err) {
       console.error("Failed to send message", err);
