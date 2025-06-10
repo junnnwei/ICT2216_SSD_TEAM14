@@ -251,119 +251,124 @@ const RegisterForm = () => {
 
   return (
     <div className="register-form">
-      <div>
-        <h1>Registration</h1>
-      </div>
-      {(error || submitted) && (
-        <div className="message-overlay">
-          {error && <p className="error">{error}</p>}
-          {submitted && <p className="success">Registration successful!</p>}
+      <div className="register-scroll-area">
+        <div>
+          <h1>Registration</h1>
         </div>
-      )}
-      <form>
-        <label className="input">Username</label>
-        <input
-          type="text"
-          value={username}
-          maxLength={50}
-          onChange={handleUserName}
-          placeholder="Enter your username"
-        />
-        <label className="input">Display Name</label>
-        <input
-          type="text"
-          value={displayName}
-          maxLength={50}
-          onChange={handleDisplayName}
-          placeholder="Enter your display name"
-        />
-        <label className="input">Email</label>
-        <input
-          type="email"
-          value={email}
-          maxLength={32}
-          onChange={handleEmail}
-          placeholder="Enter your email"
-        />
-        <label className="label">Password</label>
-        <input
-          type="password"
-          value={password}
-          maxLength={64}
-          onChange={handlePassword}
-          placeholder="Enter your password"
-        />
-        <label className="label">Confirm Password</label>
-        <input
-          type="password"
-          value={confirmPassword}
-          maxLength={64}
-          onChange={handleConfirmPassword}
-          placeholder="Confirm your password"
-        />
-        <label className="label">Date of Birth</label>
-        <input
-          type="date"
-          value={dateOfBirth}
-          onChange={handleDateOfBirth}
-          max={new Date().toISOString().split("T")[0]}
-        />
-        <div className="pdpa">
-          <input
-            type="checkbox"
-            id="pdpa"
-            checked={PDPA}
-            onChange={(e) => setPDPA(e.target.checked)}
-          />
-          <div className="pdpa-text">
-            <label htmlFor="pdpa">I agree to the PDPA policy.</label>
-            <p className="pdpa-desc">
-              Your data will be used strictly for registration, communication,
-              and platform operations in accordance with privacy laws.
-            </p>
+        {(error || submitted) && (
+          <div className="message-overlay">
+            {error && <p className="error">{error}</p>}
+            {submitted && <p className="success">Registration successful!</p>}
           </div>
-        </div>
-
-        <label className="label">Gender</label>
-        <div className="gender">
+        )}
+        <form>
+          <label className="input">Username</label>
           <input
-            type="radio"
-            value="Male"
-            checked={gender === "Male"}
-            onChange={handleGender}
-          />{" "}
-          Male
+            type="text"
+            value={username}
+            maxLength={50}
+            onChange={handleUserName}
+            placeholder="Enter your username"
+          />
+          <label className="input">Display Name</label>
           <input
-            type="radio"
-            value="Female"
-            checked={gender === "Female"}
-            onChange={handleGender}
-          />{" "}
-          Female
+            type="text"
+            value={displayName}
+            maxLength={50}
+            onChange={handleDisplayName}
+            placeholder="Enter your display name"
+          />
+          <label className="input">Email</label>
           <input
-            type="radio"
-            value="Other"
-            checked={gender === "Other"}
-            onChange={handleGender}
-          />{" "}
-          Other
-        </div>
+            type="email"
+            value={email}
+            maxLength={32}
+            onChange={handleEmail}
+            placeholder="Enter your email"
+          />
+          <label className="label">Password</label>
+          <input
+            type="password"
+            value={password}
+            maxLength={64}
+            onChange={handlePassword}
+            placeholder="Enter your password"
+          />
+          <label className="label">Confirm Password</label>
+          <input
+            type="password"
+            value={confirmPassword}
+            maxLength={64}
+            onChange={handleConfirmPassword}
+            placeholder="Confirm your password"
+          />
+          <label className="label">Date of Birth</label>
+          <input
+            type="date"
+            value={dateOfBirth}
+            onChange={handleDateOfBirth}
+            max={new Date().toISOString().split("T")[0]}
+          />
 
-        <Turnstile
-          key={captchaKey}
-          sitekey="0x4AAAAAABggEHopXzOti5eu"
-          onVerify={setTurnstileToken}
-        />
+          <label className="label">Gender</label>
+          <div className="gender">
+            <input
+              type="radio"
+              value="Male"
+              checked={gender === "Male"}
+              onChange={handleGender}
+            />{" "}
+            Male
+            <input
+              type="radio"
+              value="Female"
+              checked={gender === "Female"}
+              onChange={handleGender}
+            />{" "}
+            Female
+            <input
+              type="radio"
+              value="Other"
+              checked={gender === "Other"}
+              onChange={handleGender}
+            />{" "}
+            Other
+          </div>
+          
+          <div className="pdpa">
+            <input
+              type="checkbox"
+              id="pdpa"
+              checked={PDPA}
+              onChange={(e) => setPDPA(e.target.checked)}
+            />
+            <div className="pdpa-text">
+              <label htmlFor="pdpa">I agree to the PDPA policy.</label>
+              <p className="pdpa-desc">
+                Your data will be used strictly for registration, communication,
+                and platform operations in accordance with privacy laws.
+              </p>
+            </div>
+          </div>
 
-        <div className="subButton">
-          <button type="submit" onClick={handleSubmit}>
-            Register
-          </button>
-        </div>
-        <p className="haveAccount">
-          Already have an account? <a href="/login">Login</a>
-        </p>
-      </form>
+          <div className="captcha-wrapper">
+            <Turnstile
+              key={captchaKey}
+              sitekey="0x4AAAAAABggEHopXzOti5eu"
+              onVerify={setTurnstileToken}
+            />
+          </div>
+
+          <div className="subButton">
+            <button type="submit" onClick={handleSubmit}>
+              Register
+            </button>
+          </div>
+          <p className="haveAccount">
+            Already have an account? <a href="/login">Login</a>
+          </p>
+        </form>
+      </div>
     </div>
   );
 };
