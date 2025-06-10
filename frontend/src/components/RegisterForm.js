@@ -5,6 +5,7 @@ import { API_BASE } from "../utils/api";
 import Turnstile from "react-turnstile";
 
 const RegisterForm = () => {
+  const [captchaKey, setCaptchaKey] = React.useState(0);
   const [username, setUsername] = React.useState("");
   const [displayName, setDisplayName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -236,6 +237,10 @@ const RegisterForm = () => {
     } catch (error) {
       console.error("Error:", error.message);
       setError("Registration failed. " + error.message);
+
+      // Bump captchaKey to remount widget on any error
+      setCaptchaKey((k) => k + 1);
+      setTurnstileToken("");
     }
 
     // Redict to Login page
@@ -337,7 +342,7 @@ const RegisterForm = () => {
           Female
           <input
             type="radio"
-            value="other"
+            value="Other"
             checked={gender === "Other"}
             onChange={handleGender}
           />{" "}
@@ -345,6 +350,7 @@ const RegisterForm = () => {
         </div>
 
         <Turnstile
+          key={captchaKey}
           sitekey="0x4AAAAAABggEHopXzOti5eu"
           onVerify={setTurnstileToken}
         />
