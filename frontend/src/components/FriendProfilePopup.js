@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { API_BASE } from '../utils/api';
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
     if (userId) {
-      fetch(`${API_BASE}/user/${userId}`)
+      fetchWithAuth(`${API_BASE}/user/${userId}`)
         .then((res) => res.json())
         .then((data) => setUser(data))
         .catch((err) => console.error("Failed to fetch user data", err));

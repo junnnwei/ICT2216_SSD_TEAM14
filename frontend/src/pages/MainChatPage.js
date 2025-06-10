@@ -15,6 +15,7 @@ import "../styles/FriendList.css";
 import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
 import { API_BASE, WS_BASE } from "../utils/api";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 const MainChatPage = ({
   currentUserId,
@@ -190,7 +191,19 @@ const MainChatPage = ({
           </button>
 
           <button
-            onClick={() => setCurrentUserId(0)}
+            onClick={async () => {
+              try {
+                await fetch(`${API_BASE}/logout`, {
+                  method: "POST",
+                  credentials: "include",
+                });
+              } catch (err) {
+                console.error("Logout failed:", err);
+              } finally {
+                setCurrentUserId(null);
+                window.location.href = "/login";
+              }
+            }}
             style={{
               padding: "2px 5px",
               margin: 0,
@@ -264,13 +277,13 @@ const MainChatPage = ({
             ) : (
               <button
                 onClick={async () => {
-                  const userId = localStorage.getItem("userId");
-                  const response = await fetch(
+                  //const userId = localStorage.getItem("userId");
+                  const response = await fetchWithAuth(
                     `${API_BASE}/create-checkout-session`,
                     {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ userId }),
+                      credentials: "include",
                     }
                   );
                   const data = await response.json();

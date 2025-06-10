@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Login.css";
 import { API_BASE } from "../utils/api";
+import { jwtDecode } from "jwt-decode";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 import Turnstile from "react-turnstile";
 
 const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
@@ -34,6 +36,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       const response = await fetch(`${API_BASE}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           email: email.trim(),
           password: password.trim(),
@@ -48,6 +51,9 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
         console.error("Failed to parse server response:", err);
       }
 
+      console.log("Response received:", response);
+      console.log("Parsed data:", data);
+
       // Error messages
       if (!response.ok) {
         if (data?.message === "This account has been banned.") {
@@ -59,16 +65,34 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
         }
         return;
       }
+      // Check if token is present in response
+      const cookieToken = await fetchWithAuth(`${API_BASE}/me`, {
+        method: "GET",
+        credentials: "include",
+      });
+      
+      if (!cookieToken.ok) {
+        console.error("Failed to fetch user data:", cookieToken.statusText);
+        setError("Failed to retrieve user data. Please try again.");
+        return;
+      }
+      const tokenData = await cookieToken.json();
+      const userId = tokenData.id;
+      const isPremium = tokenData.isPremium;
+      const isAdmin = tokenData.role === 1;
+      console.log("role ID:", isAdmin);
+      //localStorage.setItem("token", token);
+
 
       // Successful login
-      const userId = data.id;
-      const isPremium = data.is_premium === 1;
-      const isAdmin = data.user_role_id === 1;
+      //const userId = data.id;
+      //const isPremium = data.is_premium === 1;
+      //const isAdmin = data.user_role_id === 1;
 
-      localStorage.setItem("userId", userId);
-      localStorage.setItem("isPremium", isPremium);
-      localStorage.setItem("isAdmin", isAdmin);
-
+      //localStorage.setItem("userId", userId);
+      //localStorage.setItem("isPremium", isPremium);
+      //localStorage.setItem("isAdmin", isAdmin);
+      console.log("User ID:", userId);
       setUserId(userId);
       setUserIsAdmin(isAdmin);
       setUserIsPremium(isPremium);
@@ -78,6 +102,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       if (isAdmin) {
         navigate("/admin");
       } else {
+        console.log("Moving to /chat");
         navigate("/chat");
       }
     } catch (err) {

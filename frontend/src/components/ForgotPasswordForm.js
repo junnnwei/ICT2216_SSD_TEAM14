@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import "../styles/ForgotPasswordPage.css";
 import { API_BASE } from "../utils/api";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 
 const ForgotPasswordForm = () => {
@@ -25,7 +26,7 @@ const ForgotPasswordForm = () => {
     setSubmitted(false);
 
     try {
-      const response = await fetch(`${API_BASE}/forgotpassword`, {
+      const response = await fetchWithAuth(`${API_BASE}/forgotpassword`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),

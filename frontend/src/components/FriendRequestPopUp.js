@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { API_BASE } from "../utils/api";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 // popup for friend requests
 const FriendRequestPopUp = ({ currentUserId, onClose }) => {
@@ -10,7 +11,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
     const fetchFriendRequests = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`${API_BASE}/friend_requests/${currentUserId}`);
+        const res = await fetchWithAuth(`${API_BASE}/friend_requests/${currentUserId}`);
         const data = await res.json();
         setFriendRequests(data);
       } catch (error) {
@@ -32,7 +33,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
           ? [currentUserId, sender_id]
           : [sender_id, currentUserId];
 
-      await fetch(`${API_BASE}/acceptFriend`, {
+      await fetchWithAuth(`${API_BASE}/acceptFriend`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user1_id, user2_id }),
@@ -54,7 +55,7 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
   const handleRejectRequest = async (sender_id) => {
     try {
       setLoading(true);
-      await fetch(`${API_BASE}/cancelFriendRequest`, {
+      await fetchWithAuth(`${API_BASE}/cancelFriendRequest`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sender_id, receiver_id: currentUserId }),
