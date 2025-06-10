@@ -8,7 +8,7 @@ const AttachPhotoPopup = ({
 }) => {
   return (
     <div className="settings-popup">
-      <h3>Atach photo</h3>
+      <h3>Attach Photo</h3>
       <input type="file" accept="image/*" onChange={handleFileChange} />
       <button onClick={handleUpload} disabled={!selectedFile}>
         Upload

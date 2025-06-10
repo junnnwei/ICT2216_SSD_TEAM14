@@ -260,17 +260,7 @@ const MainChatPage = ({
               🧑‍🤝‍🧑 Friend List
             </button>
             {userIsPremium ? (
-              <div
-                style={{
-                  background: "gold",
-                  fontWeight: "bold",
-                  padding: "10px 0",
-                  textAlign: "center",
-                  marginTop: "8px",
-                }}
-              >
-                Premium User
-              </div>
+              <div className="premium-badge">🌟 Premium User</div>
             ) : (
               <button
                 onClick={async () => {
