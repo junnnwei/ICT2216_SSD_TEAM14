@@ -10,6 +10,7 @@ const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
 const { pwnedPassword } = require('hibp');
 const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
 
 // Bcrypt Dependency + Configuration
 const bcrypt = require('bcrypt');
@@ -24,6 +25,8 @@ const server = http.createServer(app);
 const PORT = 5000;
 const FRONTEND_BASE_URL =
   process.env.FRONTEND_ORIGIN || "http://localhost:3000";
+
+app.use(helmet());
 
 /* WebSocket IO */
 const io = new Server(server, {
