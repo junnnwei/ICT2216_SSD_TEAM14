@@ -19,7 +19,6 @@ const TOTPVerify = ({ totpToken, setTotpToken, setUserId, setUserIsAdmin, setUse
       });
 
       const data = res.data;
-      console.log("Rendering TOTPVerify with token:", totpToken);
 
       setTotpToken(null); // clear temp token
       setUserId(data.id);
