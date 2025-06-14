@@ -37,7 +37,7 @@ const io = new Server(server, {
 });
 
 app.use(cors({
-  origin: "http://localhost:3000",
+  origin: FRONTEND_BASE_URL,
   credentials: true
 }));
 
@@ -113,9 +113,6 @@ const transporter = nodemailer.createTransport({
     user: process.env.MAILTRAP_USER,
     pass: process.env.MAILTRAP_PASS,
   },
-  //tls: {
-    //rejectUnauthorized: false, // TEMPORARY fix for self-signed cert error
-  //},
 });
 
 app.get("/", (req, res) => {
@@ -264,6 +261,11 @@ app.post("/login", async (req, res) => {
       // Banned user check
       if (user.is_banned) {
         return res.status(403).json({ message: "This account has been banned." });
+      }
+
+      // Check email verification
+      if (!user.is_verified) {
+        return res.status(403).json({ message: "Please verify your email before logging in." });
       }
 
       // WuHao: JWT Token here post-authentication
@@ -435,6 +437,55 @@ app.post("/forgotpassword", (req, res) => {
           "If the email exists in our system, please check your email to reset the password.",
       });
     }
+  });
+});
+
+
+/* Email Verification: Validation Endpoint */
+app.get("/verifyemail", (req, res) => {
+  const { token } = req.query;
+
+  if (!token) {
+    return res.status(400).send("Missing verification token.");
+  }
+
+  const query = `
+    SELECT id, token_expiry FROM user
+    WHERE verification_token = ? AND is_verified = FALSE
+  `;
+
+  db.query(query, [token], (err, results) => {
+    if (err) {
+      console.error("DB error during email verification:", err);
+      return res.status(500).send("Internal server error.");
+    }
+
+    if (results.length === 0) {
+      return res.status(400).send("Invalid or already used token.");
+    }
+
+    const user = results[0];
+    const now = new Date();
+
+    if (new Date(user.token_expiry) < now) {
+      return res.status(400).send("Verification token has expired.");
+    }
+
+    const updateQuery = `
+      UPDATE user
+      SET is_verified = TRUE, verification_token = NULL, token_expiry = NULL
+      WHERE id = ?
+    `;
+    
+    db.query(updateQuery, [user.id], (err2) => {
+      if (err2) {
+        console.error("Failed to update user verification:", err2);
+        return res.status(500).send("Verification failed.");
+      }
+
+      // Redirect to frontend or display confirmation
+      return res.status(200).send("Email verified successfully.");
+    });
   });
 });
 
@@ -697,10 +748,15 @@ app.post("/register", async (req, res) => {
         return res.status(409).send("Email already exists.");
       }
 
+      // Email Verification Setup
+      const crypto = require("crypto");
+      const verificationToken = crypto.randomBytes(32).toString("hex");
+      const tokenExpiry = new Date(Date.now() + 30 * 60 * 1000); // 30 mins
+
       // All field filled up, insert into db
       const insertQuery = `
-      INSERT INTO user (username, display_name, email, password, dob, gender, profile_image, user_role_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO user (username, display_name, email, password, dob, gender, profile_image, user_role_id, verification_token, token_expiry)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       bcrypt.hash(password, saltRounds, (err, hashedPassword) => {
@@ -717,10 +773,36 @@ app.post("/register", async (req, res) => {
             gender,
             defaultProfilePic,
             user_role_id,
+            verificationToken,
+            tokenExpiry
           ],
           (err3) => {
             if (err3) return res.status(500).send("Registration failed.");
-            res.send({ message: "User registered successfully" });
+
+            // Email Verification
+            const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${verificationToken}`;
+            const mailOptions = {
+              from: '"SIT&Chat Verification" <no-reply@sitandchat.com>',
+              to: email,
+              subject: "Verify Your SIT&Chat Account",
+              html: `
+                <p>Welcome ${display_name},</p>
+                <p>Click the link below to verify your account: <a href="${verificationLink}">Verify Email</a></p>
+                <p>This link will expire in 30 minutes.</p><br>
+                <p>Best Regards,<br>SIT&Chat</p>
+              `,
+            };
+
+            transporter.sendMail(mailOptions, (error, info) => {
+              if (error) {
+                console.error("Failed to send verification email:", error);
+                return res
+                  .status(500)
+                  .send("Failed to send verification email.");
+              }
+              console.log("Verification email sent:", info.response);
+              res.send({ message: "User registered. Please check your email to verify your account." });
+            });
           }
         );
       });

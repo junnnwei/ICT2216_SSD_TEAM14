@@ -1,0 +1,164 @@
+.verify-email-page {
+  height: 100vh;
+  width: 100vw;
+  background: linear-gradient(145deg, #0f0f0f, #1a1a1a);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Inter', sans-serif;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.verify-email-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  box-shadow: 0 0 40px rgba(255, 0, 0, 0.2);
+  backdrop-filter: blur(20px);
+  padding: 40px 30px;
+  max-width: 500px;
+  width: 90%;
+  text-align: center;
+  animation: scaleIn 0.5s ease-out;
+  overflow: visible;
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.verified-message {
+  font-size: 1.8rem;
+  margin-top: 20px;
+  color: #00ffcc;
+  letter-spacing: 0.5px;
+}
+
+.error-message {
+  font-size: 1.6rem;
+  margin-top: 20px;
+  color: #ff4d4d;
+}
+
+.subtext {
+  font-size: 1rem;
+  margin-top: 10px;
+  color: #aaa;
+}
+
+/* Tick animation */
+.tick-animation {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 20px auto;
+  overflow: visible;
+}
+
+.tick-animation svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.tick-animation .circle {
+  stroke: #00ffcc;
+  stroke-width: 4;
+  stroke-dasharray: 157;
+  stroke-dashoffset: 157;
+  animation: drawCircle 0.5s ease forwards;
+}
+
+.tick-animation .check {
+  stroke: #00ffcc;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: drawCheck 0.4s ease 0.5s forwards;
+}
+
+@keyframes drawCircle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drawCheck {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Cross (X) animation */
+.cross-animation {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 20px auto;
+  filter: drop-shadow(0 0 8px #ff4d4d);
+  overflow: visible;
+}
+
+.cross-animation svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.cross-animation .circle {
+  stroke: rgba(255, 77, 77, 0.8); /* soft red glow */
+  stroke-width: 3;
+  stroke-dasharray: 157;
+  stroke-dashoffset: 157;
+  animation: drawCircleRed 0.5s ease forwards;
+  fill: none;
+}
+
+.cross-animation .cross1,
+.cross-animation .cross2 {
+  stroke: #ff4d4d;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  fill: none;
+  filter: drop-shadow(0 0 4px rgba(255, 77, 77, 0.8)); /* outer glow */
+}
+
+.cross-animation .cross1 {
+  animation: drawCross1 0.3s ease forwards;
+}
+
+.cross-animation .cross2 {
+  animation: drawCross2 0.3s ease forwards;
+  animation-delay: 0.3s;
+}
+
+@keyframes drawCircleRed {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drawCross1 {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drawCross2 {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

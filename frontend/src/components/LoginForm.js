@@ -60,8 +60,10 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
           setError("This account is banned. Please contact support.");
         } else if (data?.message === "Invalid credentials.") {
           setError("Wrong username or password. Please try again.");
-        } else if (data.message === "CAPTCHA verification failed.") {
+        } else if (data?.message === "CAPTCHA verification failed.") {
           setError("CAPTCHA Failed. Please try again.");
+        } else if (data?.message === "Please verify your email before logging in.") {
+          setError("Email pending verification. Please verify your email before logging in.")
         } else {
           setError("Login failed. Please try again.");
         }

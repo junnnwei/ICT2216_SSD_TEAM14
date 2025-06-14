@@ -7,7 +7,8 @@ import TestPage from "./pages/TestPage";
 import LoginPage from "./pages/LoginPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import AdminPage from "./pages/AdminPage";  
+import AdminPage from "./pages/AdminPage";
+import VerifyEmailPage from "./pages/VerifyEmailPage";  
 
 import {
   BrowserRouter as Router,
@@ -153,6 +154,7 @@ function App() {
         <Route path="/test" element={<TestPage />} />
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
         <Route path="/resetpassword" element={<ResetPasswordPage />} />
+        <Route path="/verifyemail" element={<VerifyEmailPage />} />
 
         <Route element={<ProtectedRoute userId={userId} />}>
           <Route
