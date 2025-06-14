@@ -9,6 +9,8 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import AdminPage from "./pages/AdminPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";  
+import TOTPSetup from "./pages/TOTPSetup";
+import TOTPVerify from "./pages/TOTPVerify";
 
 import {
   BrowserRouter as Router,
@@ -75,6 +77,9 @@ function App() {
   const [userId, setUserId] = useState(null);
   const [userIsPremium, setUserIsPremium] = useState(false);
   const [userIsAdmin, setUserIsAdmin] = useState(false);
+  const [setupToken, setSetupToken] = useState(null);
+  const [totpToken, setTotpToken] = useState(null);
+
   /*
   useEffect(() => {
     localStorage.setItem("userId", userId);
@@ -123,6 +128,8 @@ function App() {
               setUserId={setUserId}
               setUserIsPremium={setUserIsPremium}
               setUserIsAdmin={setUserIsAdmin}
+              setSetupToken={setSetupToken}
+              setTotpToken={setTotpToken}
             />
           }
         />
@@ -134,6 +141,8 @@ function App() {
               setUserId={setUserId}
               setUserIsPremium={setUserIsPremium}
               setUserIsAdmin={setUserIsAdmin}
+              setSetupToken={setSetupToken}
+              setTotpToken={setTotpToken}
             />
           }
         />
@@ -155,6 +164,19 @@ function App() {
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
         <Route path="/resetpassword" element={<ResetPasswordPage />} />
         <Route path="/verifyemail" element={<VerifyEmailPage />} />
+        {/* <Route path="/totp-setup" element={<TOTPSetup setupToken={setupToken} setSetupToken={setSetupToken}/>} /> */}
+        <Route path="/totp-setup" element={<TOTPSetup setupToken={setupToken}/>} />
+
+        <Route path="/totp-verify" element={
+          <TOTPVerify
+            totpToken={totpToken}
+            setTotpToken={setTotpToken}
+            setUserId={setUserId}
+            setUserIsAdmin={setUserIsAdmin}
+            setUserIsPremium={setUserIsPremium}
+          />
+        } />
+
 
         <Route element={<ProtectedRoute userId={userId} />}>
           <Route

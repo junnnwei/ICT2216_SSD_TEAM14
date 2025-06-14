@@ -11,6 +11,7 @@ const jwt = require("jsonwebtoken");
 const { pwnedPassword } = require('hibp');
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
+const speakeasy = require("speakeasy")
 
 // Bcrypt Dependency + Configuration
 const bcrypt = require('bcrypt');
@@ -104,7 +105,7 @@ io.on("connection", (socket) => {
   });
 });
 
-//mail server
+// Mail Server
 const transporter = nodemailer.createTransport({
   host: process.env.MAILTRAP_HOST,
   port: parseInt(process.env.MAILTRAP_PORT), // convert string to number
@@ -268,54 +269,49 @@ app.post("/login", async (req, res) => {
         return res.status(403).json({ message: "Please verify your email before logging in." });
       }
 
-      // WuHao: JWT Token here post-authentication
-      const accessToken = jwt.sign(
-        {
-          id: user.id,
-          email: user.email,
-          role: user.user_role_id,
-          isPremium: user.is_premium,
-          isBanned: user.is_banned,
+      // Only issue JWT if TOTP is enabled
+      if (!user.totp_enabled) {
 
-        },
-        process.env.JWT_ACCESSE_SECRET,
-        { expiresIn: "1m" }
-      );
+        const setupToken = jwt.sign(
+          {
+            id: user.id,
+            email: user.email,
+            purpose: "totp_setup",
+          },
+          process.env.JWT_SETUP_SECRET,
+          { expiresIn: "5m" }
+        );
 
-      const refreshToken = jwt.sign(
-        {
-          id: user.id,
-          email: user.email,
-          role: user.user_role_id,
-          isPremium: user.is_premium,
-          isBanned: user.is_banned,
-        },
-        process.env.JWT_REFRESH_SECRET,
-        { expiresIn: "7d" }
-      );
+        return res.status(200).json({
+          requireTotpSetup: true,
+          setupToken,
+          userId: user.id,
+        });
+      }
 
-      res.cookie("access_token", accessToken, {
-        httpOnly: true,
-        secure: false, // Set to true in production
-        sameSite: "Strict",
-        maxAge: 60 * 1000, // 30 seconds
-      });
+      // If TOTP is enabled, DO NOT issue final tokens yet
+      if (user.totp_enabled) {
+        const totpToken = jwt.sign(
+          {
+            id: user.id,
+            email: user.email,
+            purpose: "totp_login",
+          },
+          process.env.JWT_SETUP_SECRET,
+          { expiresIn: "5m" }
+        );
 
-      res.cookie("refresh_token", refreshToken, {
-        httpOnly: true,
-        secure: false, // Set to true in production
-        sameSite: "Strict",
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days for now
-        //maxAge: 60 * 1000, // 1 minute for testing
-      });
-
-
-      res.json({ "message": "Login successful" });
+        return res.status(200).json({
+          totpRequired: true,
+          totpToken,
+          userId: user.id
+        });
+      }
     });
   });
 });
 
-// refresh JWT toekn once it expires
+// refresh JWT token once it expires
 app.post("/refresh-token", (req, res) => {
   const refreshToken = req.cookies.refresh_token;
   if (!refreshToken) return res.sendStatus(401);
@@ -342,6 +338,174 @@ app.post("/refresh-token", (req, res) => {
     });
 
     res.json({ message: "Access token refreshed" });
+  });
+});
+
+/* TOTP Setup */
+// Middleware to validate temporary setup token (used during TOTP setup flow)
+function authenticateSetupToken(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) {
+    return res.status(401).json({ message: "Missing setup token." });
+  }
+
+  const token = authHeader.split(" ")[1]; // Expecting "Bearer <token>"
+
+  jwt.verify(token, process.env.JWT_SETUP_SECRET, (err, decoded) => {
+    if (err || decoded.purpose !== "totp_setup") {
+      return res.status(403).json({ message: "Invalid or expired setup token." });
+    }
+
+    req.user = decoded; // Attach decoded info to req for downstream access
+    next();
+  });
+}
+
+app.post("/totp/setup", authenticateSetupToken, (req, res) => {
+  const userId = req.user.id;
+
+  const secret = speakeasy.generateSecret({
+    length: 20,
+    name: `SIT&Chat (${req.user.email})`,
+    issuer: 'SIT&Chat',
+  });
+
+  db.query("UPDATE user SET totp_secret = ? WHERE id = ?", [secret.base32, userId], (err) => {
+    if (err) return res.status(500).json({ message: "Failed to save TOTP secret" });
+
+    res.json({ otpauth_url: secret.otpauth_url }); // Send to frontend for QR
+  });
+});
+
+/* Obtain TOTP Status */
+app.get("/totp/status", authenticateSetupToken, (req, res) => {
+  const userId = req.user?.id;
+  if (!userId) return res.status(401).json({ message: "Not authenticated" });
+
+  db.query("SELECT totp_enabled FROM user WHERE id = ?", [userId], (err, results) => {
+    if (err) return res.status(500).json({ message: "Database error" });
+    if (results.length === 0) return res.status(404).json({ message: "User not found" });
+    res.json({ totp_enabled: !!results[0].totp_enabled });
+  });
+});
+
+
+/* TOTP Verification - First Time Setup */
+app.post("/totp/verify", authenticateSetupToken, (req, res) => {
+  const { token } = req.body;
+  const userId = req.user.id;
+
+  db.query("SELECT totp_secret FROM user WHERE id = ?", [userId], (err, results) => {
+    if (err || results.length === 0) {
+      return res.status(500).json({ message: "Failed to retrieve TOTP secret" });
+    }
+
+    const secret = results[0].totp_secret;
+
+    const isValid = speakeasy.totp.verify({
+      secret,
+      encoding: "base32",
+      token,
+      window: 1, // allow slight time skew
+    });
+
+    if (!isValid) {
+      return res.status(401).json({ message: "Invalid TOTP token" });
+    }
+
+    db.query("UPDATE user SET totp_enabled = 1 WHERE id = ?", [userId], (err) => {
+      if (err) {
+        return res.status(500).json({ message: "Failed to enable TOTP" });
+      }
+      
+      return res.json({ message: "TOTP verified and enabled" });
+    });
+  });
+});
+
+/* 2FA Code Verification */
+app.post("/totp/verify-login", (req, res) => {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(" ")[1];
+  const userToken = req.body.token; // TOTP 6-digit code
+
+  if (!token || !userToken) {
+    return res.status(400).json({ message: "Missing TOTP token or code." });
+  }
+
+  jwt.verify(token, process.env.JWT_SETUP_SECRET, (err, decoded) => {
+    if (err || decoded.purpose !== "totp_login") {
+      return res.status(403).json({ message: "Invalid or expired TOTP login token." });
+    }
+
+    const userId = decoded.id;
+
+    // Fetch user's secret from DB
+    db.query("SELECT totp_secret, user_role_id, is_premium, is_banned FROM user WHERE id = ?", [userId], (err, results) => {
+      if (err || results.length === 0) {
+        return res.status(500).json({ message: "User lookup failed." });
+      }
+
+      const user = results[0];
+      const secret = user.totp_secret;
+
+      const isValid = speakeasy.totp.verify({
+        secret,
+        encoding: "base32",
+        token: userToken,
+        window: 1
+      });
+
+      if (!isValid) {
+        return res.status(401).json({ message: "Invalid TOTP code." });
+      }
+
+      // TOTP verified, issue real JWTs
+      const accessToken = jwt.sign(
+        {
+          id: userId,
+          email: decoded.email,
+          role: user.user_role_id,
+          isPremium: user.is_premium,
+          isBanned: user.is_banned,
+        },
+        process.env.JWT_ACCESSE_SECRET,
+        { expiresIn: "1m" }
+      );
+
+      const refreshToken = jwt.sign(
+        {
+          id: userId,
+          email: decoded.email,
+          role: user.user_role_id,
+          isPremium: user.is_premium,
+          isBanned: user.is_banned,
+        },
+        process.env.JWT_REFRESH_SECRET,
+        { expiresIn: "7d" }
+      );
+
+      res.cookie("access_token", accessToken, {
+        httpOnly: true,
+        secure: false,
+        sameSite: "Strict",
+        maxAge: 60 * 1000,
+      });
+
+      res.cookie("refresh_token", refreshToken, {
+        httpOnly: true,
+        secure: false,
+        sameSite: "Strict",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+
+      res.json({
+        id: userId,
+        isPremium: user.is_premium,
+        role: user.user_role_id,
+        message: "2FA login successful"
+      });
+    });
   });
 });
 

@@ -5,7 +5,7 @@ import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import Turnstile from "react-turnstile";
 
-const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
+const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken, setTotpToken  }) => {
   const [captchaKey, setCaptchaKey] = useState(0);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -47,12 +47,11 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       let data = {};
       try {
         data = await response.json();
+        console.log("Login response:", data);
+
       } catch (err) {
         console.error("Failed to parse server response:", err);
       }
-
-      console.log("Response received:", response);
-      console.log("Parsed data:", data);
 
       // Error messages
       if (!response.ok) {
@@ -72,6 +71,23 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
         setTurnstileToken("");      // clear your token state
         return;
       }
+      
+      // TOTP not setup yet
+      if (data.requireTotpSetup && data.setupToken) {
+        setUserId(data.userId);
+        setSetupToken(data.setupToken);
+        navigate("/totp-setup");
+        return;
+      }
+
+      // If TOTP is already enabled:
+      if (data.totpRequired && data.totpToken) {
+        setUserId(data.userId);
+        setTotpToken(data.totpToken);
+        navigate("/totp-verify");
+        return;
+      }
+
       // Check if token is present in response
       const cookieToken = await fetchWithAuth(`${API_BASE}/me`, {
         method: "GET",
@@ -87,19 +103,8 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       const userId = tokenData.id;
       const isPremium = tokenData.isPremium;
       const isAdmin = tokenData.role === 1;
-      console.log("role ID:", isAdmin);
-      //localStorage.setItem("token", token);
 
 
-      // Successful login
-      //const userId = data.id;
-      //const isPremium = data.is_premium === 1;
-      //const isAdmin = data.user_role_id === 1;
-
-      //localStorage.setItem("userId", userId);
-      //localStorage.setItem("isPremium", isPremium);
-      //localStorage.setItem("isAdmin", isAdmin);
-      console.log("User ID:", userId);
       setUserId(userId);
       setUserIsAdmin(isAdmin);
       setUserIsPremium(isPremium);
@@ -109,7 +114,6 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium }) => {
       if (isAdmin) {
         navigate("/admin");
       } else {
-        console.log("Moving to /chat");
         navigate("/chat");
       }
     } catch (err) {

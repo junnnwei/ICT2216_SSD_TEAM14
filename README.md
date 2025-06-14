@@ -60,8 +60,11 @@ MAILTRAP_HOST=smtp.gmail.com
 MAILTRAP_PORT=465
 MAILTRAP_USER=<email>
 MAILTRAP_PASS=<password>
-JWT_SECRET=<jwt-secret>
+JWT_SECRET=<JWT-resetpassword-secret>
 TURNSTILE_SECRET_KEY=<cloudflare-turnstile-secret-key>
+JWT_ACCESSE_SECRET=<JWT-access-key>
+JWT_REFRESH_SECRET=<JWT-refresh-key>
+JWT_SETUP_SECRET=<JWT-2FA-key>
 
 ## For Development
 # FRONTEND_ORIGIN=http://localhost:3000 (uncomment this if development)
