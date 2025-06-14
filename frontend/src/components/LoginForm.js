@@ -47,7 +47,6 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
       let data = {};
       try {
         data = await response.json();
-        console.log("Login response:", data);
 
       } catch (err) {
         console.error("Failed to parse server response:", err);
