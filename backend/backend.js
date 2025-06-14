@@ -395,6 +395,10 @@ app.post("/totp/verify", authenticateSetupToken, (req, res) => {
   const { token } = req.body;
   const userId = req.user.id;
 
+  if (!/^\d{6}$/.test(token)) {
+    return res.status(400).json({ message: "Invalid TOTP format. Must be a 6-digit number." });
+  }
+
   db.query("SELECT totp_secret FROM user WHERE id = ?", [userId], (err, results) => {
     if (err || results.length === 0) {
       return res.status(500).json({ message: "Failed to retrieve TOTP secret" });
@@ -432,6 +436,11 @@ app.post("/totp/verify-login", (req, res) => {
   if (!token || !userToken) {
     return res.status(400).json({ message: "Missing TOTP token or code." });
   }
+
+  if (!/^\d{6}$/.test(userToken)) {
+    return res.status(400).json({ message: "Invalid TOTP format. Must be a 6-digit number." });
+  }
+
 
   jwt.verify(token, process.env.JWT_SETUP_SECRET, (err, decoded) => {
     if (err || decoded.purpose !== "totp_login") {
