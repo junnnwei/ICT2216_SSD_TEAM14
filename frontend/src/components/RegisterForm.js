@@ -245,7 +245,12 @@ const RegisterForm = () => {
 
     // Redict to Login page
     if (success) {
-      navigate("/login");
+      setError("");
+      
+      // Wait a few seconds before navigating
+      setTimeout(() => {
+        navigate("/login");
+      }, 3000);
     }
   };
 
@@ -258,7 +263,7 @@ const RegisterForm = () => {
         {(error || submitted) && (
           <div className="message-overlay">
             {error && <p className="error">{error}</p>}
-            {submitted && <p className="success">Registration successful!</p>}
+            {submitted && <p className="success">Registration successful. A verification link has been sent to your email.<br/>Redirecting to login...</p>}
           </div>
         )}
         <form>
