@@ -13,6 +13,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
   const [turnstileToken, setTurnstileToken] = useState("");
   const [submitted, setSubmitted] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [rememberMe, setRememberMe] = useState(false);
 
   const navigate = useNavigate();
 
@@ -42,6 +43,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
           email: email.trim(),
           password: password.trim(),
           turnstileToken,
+          rememberMe,
         }),
       });
 
@@ -156,7 +158,13 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
             onVerify={setTurnstileToken}
           />
         </div>
-
+        <div>
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+          /> Remember Me
+        </div>
         {submitted && error && <div className="error">{error}</div>}
         <button type="submit">Login</button>
       </form>

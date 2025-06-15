@@ -33,7 +33,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
         ? [currentUserId, friendId]
         : [friendId, currentUserId];
 
-    await fetchWithAuth(`${API_BASE}/chat/create`, {
+    await fetch(`${API_BASE}/chat/create`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ user1_id, user2_id }),

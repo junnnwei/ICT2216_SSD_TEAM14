@@ -4,7 +4,7 @@ import axios from "axios";
 import { API_BASE } from "../utils/api";
 import "../styles/TOTPVerify.css";
 
-const TOTPVerify = ({ totpToken, setTotpToken, setUserId, setUserIsAdmin, setUserIsPremium }) => {
+const TOTPVerify = ({ totpToken, setTotpToken, setUserId, setUserIsAdmin, setUserIsPremium, setIsFullyAuthenticated }) => {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -24,6 +24,7 @@ const TOTPVerify = ({ totpToken, setTotpToken, setUserId, setUserIsAdmin, setUse
       setUserId(data.id);
       setUserIsAdmin(data.role === 1);
       setUserIsPremium(data.isPremium);
+      setIsFullyAuthenticated(true);
       navigate("/chat");
     } catch (err) {
       console.error("Verification failed:", err);

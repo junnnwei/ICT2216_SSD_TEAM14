@@ -19,6 +19,7 @@ import {
   Route,
   Navigate,
   Outlet,
+  useNavigate,
 } from "react-router-dom";
 import axios from "axios";
 import { fetchWithAuth } from "./utils/fetchWithAuth";
@@ -29,29 +30,38 @@ import LoadingSpinner from "./components/LoadingSpinner";
 
 
 function App() {
+  const [isFullyAuthenticated, setIsFullyAuthenticated] = useState(false);
+  const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false);
+
   const isPublicRoute = (path) =>
   ["/login", "/register", "/forgotpassword", "/resetpassword"].includes(path);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
+
+
   useEffect(() => {
     const fetchUser = async () => {
       try {
         const res = await fetchWithAuth("http://localhost:5000/me", {
           credentials: "include",
         });
-
+        
         if (res.ok) {
           const user = await res.json();
           setUserId(user.id);
           setUserIsPremium(user.isPremium);
+          setIsFullyAuthenticated(true);
           setUserIsAdmin(user.role === 1);
         } else {
           setUserId(null);
+          setIsFullyAuthenticated(false);
         }
       } catch (err) {
         console.error("Failed to fetch user:", err);
         setUserId(null);
+        setIsFullyAuthenticated(false);
+
         if (!isPublicRoute(window.location.pathname)) {
-          window.location.href = "/login";
+          setShouldRedirectToLogin(true);
         }
         // Redirect to login if not authenticated
       } finally {
@@ -104,16 +114,20 @@ function App() {
 
 
   const ProtectedAdminRoute = ({ userId, userIsAdmin, isAuthLoading, redirectPath = "/" }) => {
-    console.log("🛡️ Admin route check:", { isAuthLoading, userId, userIsAdmin });
 
     if (isAuthLoading) return <div>Loading...</div>;
 
     if (!userId || !userIsAdmin) {
-      console.warn("❌ Access denied to /admin. Redirecting...");
+      //console.warn("❌ Access denied to /admin. Redirecting...");
       return <Navigate to={redirectPath} replace />;
     }
 
     return <Outlet />;
+  };
+  //Prevent Authenticated Users from accessing /login etc.
+  const PublicOnlyRoute = ({ isFullyAuthenticated, redirectPath = "/chat" }) => {
+    console.log("PublicOnlyRoute:", { isFullyAuthenticated });
+    return isFullyAuthenticated ? <Navigate to={redirectPath} replace /> : <Outlet />;
   };
 
   return (
@@ -121,7 +135,10 @@ function App() {
         {isAuthLoading ? (
           <LoadingSpinner />
         ) : (
+          
       <Routes>
+        {shouldRedirectToLogin && <Navigate to="/login" replace />}
+        <Route element={<PublicOnlyRoute isFullyAuthenticated={isFullyAuthenticated} />}>
         <Route
           path="/"
           element={
@@ -134,7 +151,9 @@ function App() {
             />
           }
         />
+        </Route>
         {/* ^ To change to login */}
+        <Route element={<PublicOnlyRoute isFullyAuthenticated={isFullyAuthenticated} />}>
         <Route
           path="/login"
           element={
@@ -147,6 +166,7 @@ function App() {
             />
           }
         />
+      </Route>
 
        <Route element={<ProtectedAdminRoute userId={userId} userIsAdmin={userIsAdmin} isAuthLoading={isAuthLoading}/>}>
         <Route
@@ -160,6 +180,7 @@ function App() {
           }
         />
       </Route>
+      
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/test" element={<TestPage />} />
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
@@ -176,10 +197,11 @@ function App() {
             setUserId={setUserId}
             setUserIsAdmin={setUserIsAdmin}
             setUserIsPremium={setUserIsPremium}
+            setIsFullyAuthenticated={setIsFullyAuthenticated}
           />
         } />
-
-
+    
+  
         <Route element={<ProtectedRoute userId={userId} />}>
           <Route
             path="/chat"

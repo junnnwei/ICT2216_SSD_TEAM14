@@ -24,6 +24,7 @@ const ChatBox = ({
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
   const [popupUserId, setPopupUserId] = useState(null); // For friend profile popup
+  const isPremium = userIsPremium === 0 ? false : 1;
 
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -118,7 +119,7 @@ const ChatBox = ({
               <div ref={messagesEndRef} />
             </div>
             <div className="message-input-container">
-              {userIsPremium && (
+              {isPremium && (
                 <button
                   className="attach-button"
                   style={{ marginRight: "8px" }}

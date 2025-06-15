@@ -296,6 +296,7 @@ app.post("/login", async (req, res) => {
             id: user.id,
             email: user.email,
             purpose: "totp_login",
+            rememberMe: req.body.rememberMe,
           },
           process.env.JWT_SETUP_SECRET,
           { expiresIn: "5m" }
@@ -482,6 +483,8 @@ app.post("/totp/verify-login", (req, res) => {
         { expiresIn: "1m" }
       );
 
+      const rememberMe = decoded.rememberMe;
+
       const refreshToken = jwt.sign(
         {
           id: userId,
@@ -491,7 +494,7 @@ app.post("/totp/verify-login", (req, res) => {
           isBanned: user.is_banned,
         },
         process.env.JWT_REFRESH_SECRET,
-        { expiresIn: "7d" }
+        rememberMe ? { expiresIn: "7d" } : {} // 7 days if rememberMe, else 10 seconds
       );
 
       res.cookie("access_token", accessToken, {
@@ -501,12 +504,16 @@ app.post("/totp/verify-login", (req, res) => {
         maxAge: 60 * 1000,
       });
 
-      res.cookie("refresh_token", refreshToken, {
+      // Set refresh_token cookie: 7 days if rememberMe, else session cookie (no maxAge)
+      const cookieOptions = {
         httpOnly: true,
         secure: false,
         sameSite: "Strict",
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-      });
+      };
+      if (rememberMe) {
+        cookieOptions.maxAge = 7 * 24 * 60 * 60 * 1000;
+      }
+      res.cookie("refresh_token", refreshToken, cookieOptions);
 
       res.json({
         id: userId,
