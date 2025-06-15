@@ -11,6 +11,7 @@ import AdminPage from "./pages/AdminPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";  
 import TOTPSetup from "./pages/TOTPSetup";
 import TOTPVerify from "./pages/TOTPVerify";
+import ResendVerificationPage from "./pages/ResendVerificationPage";
 
 import {
   BrowserRouter as Router,
@@ -166,6 +167,7 @@ function App() {
         <Route path="/verifyemail" element={<VerifyEmailPage />} />
         {/* <Route path="/totp-setup" element={<TOTPSetup setupToken={setupToken} setSetupToken={setSetupToken}/>} /> */}
         <Route path="/totp-setup" element={<TOTPSetup setupToken={setupToken}/>} />
+        <Route path="/resend-verification" element={<ResendVerificationPage />} />
 
         <Route path="/totp-verify" element={
           <TOTPVerify

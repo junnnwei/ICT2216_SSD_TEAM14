@@ -662,6 +662,65 @@ app.get("/verifyemail", (req, res) => {
   });
 });
 
+/* Email Verification: Resend Endpoint */
+app.post("/resend-verification", (req, res) => {
+  const { email } = req.body;
+
+  // Validate: must be SIT email (7-digit number)
+  const sitEmailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+
+   if (!email || !sitEmailRegex.test(email.trim())) {
+    return res.status(400).send("Invalid email format.");
+  }
+
+  const query = `SELECT id, display_name, is_verified FROM user WHERE email = ?`;
+
+  db.query(query, [email], (err, results) => {
+    if (err) return res.status(500).send("Server error.");
+    if (results.length === 0) return res.status(404).send("Email not found.");
+
+    const user = results[0];
+    if (user.is_verified) return res.status(400).send("Email already verified.");
+
+    // Generate token and expiry
+    const crypto = require("crypto");
+    const newToken = crypto.randomBytes(32).toString("hex");
+    const expiry = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
+
+    const updateQuery = `
+      UPDATE user
+      SET verification_token = ?, token_expiry = ?
+      WHERE id = ?
+    `;
+
+    db.query(updateQuery, [newToken, expiry, user.id], (err2) => {
+      if (err2) return res.status(500).send("Server error.");
+
+      // Send email
+      const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${newToken}`;
+      const mailOptions = {
+        from: '"SIT&Chat Verification" <no-reply@sitandchat.com>',
+        to: email,
+        subject: "Verify Your SIT&Chat Account",
+        html: `
+              <p>Welcome ${user.display_name},</p>
+              <p>Click the link below to verify your account: <a href="${verificationLink}">Verify Email</a></p>
+              <p>This link will expire in 30 minutes.</p><br>
+              <p>Best Regards,<br>SIT&Chat</p>
+        `,
+      };
+
+      transporter.sendMail(mailOptions, (error, info) => {
+        if (error) {
+          return res.status(500).send("Server error.");
+        }
+
+        res.send("Verification email resent. Please check your inbox.");
+      });
+    });
+  });
+});
+
 // Reset password functions -----------------------------------------------------------------------------------------
 app.post("/resetpassword", async (req, res) => {
   const { token, newPassword, confirmPassword } = req.body;

@@ -174,3 +174,15 @@ button[type="submit"]:hover {
   color: #ff8ba3;
   text-shadow: 0 0 4px rgba(255, 107, 138, 0.5);
 }
+
+.link-glow {
+  color: #ffffff;
+  font-weight: bold;
+  text-decoration: underline;
+  transition: color 0.2s ease;
+}
+
+.link-glow:hover {
+  color: #a198a1;
+  text-shadow: 0 0 4px rgba(0, 255, 204, 0.5);
+}

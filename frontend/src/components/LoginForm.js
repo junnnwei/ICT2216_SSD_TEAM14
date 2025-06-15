@@ -4,6 +4,7 @@ import "../styles/Login.css";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import Turnstile from "react-turnstile";
+import { Link } from "react-router-dom";
 
 const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken, setTotpToken  }) => {
   const [captchaKey, setCaptchaKey] = useState(0);
@@ -61,7 +62,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
         } else if (data?.message === "CAPTCHA verification failed.") {
           setError("CAPTCHA Failed. Please try again.");
         } else if (data?.message === "Please verify your email before logging in.") {
-          setError("Email pending verification. Please verify your email before logging in.")
+          setError(<>Email pending verification. Didn't receive it?<br/><br/><Link to="/resend-verification" className="link-glow">Resend Verification</Link></>);
         } else {
           setError("Login failed. Please try again.");
         }
@@ -156,7 +157,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
           />
         </div>
 
-        {submitted && error && <p className="error">{error}</p>}
+        {submitted && error && <div className="error">{error}</div>}
         <button type="submit">Login</button>
       </form>
       <p>
