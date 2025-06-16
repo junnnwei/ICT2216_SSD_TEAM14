@@ -134,10 +134,11 @@ function App() {
     <Router>
         {isAuthLoading ? (
           <LoadingSpinner />
+        ) : shouldRedirectToLogin ? (
+          <Navigate to="/login" replace />
         ) : (
           
       <Routes>
-        {shouldRedirectToLogin && <Navigate to="/login" replace />}
         <Route element={<PublicOnlyRoute isFullyAuthenticated={isFullyAuthenticated} />}>
         <Route
           path="/"
