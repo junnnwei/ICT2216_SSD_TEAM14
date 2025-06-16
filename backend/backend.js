@@ -785,6 +785,48 @@ app.post("/resetpassword", async (req, res) => {
     return res.status(400).json({ message: "This password has appeared in a data breach. Please choose a different one."});
   }
 
+  // Get current hashed password
+    const ExistingPasswordQuery = "SELECT password FROM user WHERE id = ?";
+    db.query(ExistingPasswordQuery, [userId], async (err, userResults) => {
+      if (err) return res.status(500).json({ message: "Server error." });
+      if (userResults.length === 0) {
+        return res.status(404).json({ message: "User was not found." });
+      }
+
+      const currentHashedPassword = userResults[0].password;
+
+      // Compare with current password
+      const SamePassword = await bcrypt.compare(newPassword, currentHashedPassword);
+      if (SamePassword) {
+        return res.status(400).json({ message: "Your new password cannot be the same as your current password." });
+      }
+
+      // Check password history (last 5)
+      const passhistoryQuery = `
+        SELECT password_hash FROM password_history
+        WHERE user_id = ?
+        ORDER BY changed_at DESC
+        LIMIT 5`;
+      db.query(passhistoryQuery, [userId], async (err, historyResults) => {
+        if (err) return res.status(500).json({ message: "Error checking password history." });
+
+        for (const record of historyResults) {
+          const reused = await bcrypt.compare(newPassword, record.password_hash);
+          if (reused) {
+            return res.status(400).json({
+              message: "This password was recently used. Please enter a new password that hasn't been used in the last 5 changes."
+            });
+          }
+        }
+
+        // Store current password in history
+        const insertHistoryQuery = `
+          INSERT INTO password_history (user_id, password_hash)
+          VALUES (?, ?)`;
+        db.query(insertHistoryQuery, [userId, currentHashedPassword], (err) => {
+          if (err) console.error("Failed to store password history:", err);
+        });
+
   // Performing salting + hashing
   bcrypt.hash(newPassword, saltRounds, (err, hashedPassword) => {
   if (err) return res.status(500).json({ message: "Error hashing password" });
@@ -804,6 +846,8 @@ app.post("/resetpassword", async (req, res) => {
       res.json({ message: "Password successfully updated." });
     });
   });
+  });
+});
 });
 });
 // Token verifications ----------------------------------------------------------------------------------------
