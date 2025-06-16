@@ -22,6 +22,7 @@ const axios = require("axios");
 
 /* Initialize App */
 const app = express();
+app.disable('x-powered-by');
 const server = http.createServer(app);
 const PORT = 5000;
 const FRONTEND_BASE_URL =
