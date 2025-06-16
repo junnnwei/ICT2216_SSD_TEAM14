@@ -34,7 +34,7 @@ function App() {
   const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false);
 
   const isPublicRoute = (path) =>
-  ["/login", "/register", "/forgotpassword", "/resetpassword", "/verifyemail", "/resend-verification"].includes(path);
+  ["/login", "/register", "/forgotpassword", "/resetpassword"].includes(path);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
 
@@ -134,11 +134,10 @@ function App() {
     <Router>
         {isAuthLoading ? (
           <LoadingSpinner />
-        ) : shouldRedirectToLogin ? (
-          <Navigate to="/login" replace />
         ) : (
           
       <Routes>
+        {shouldRedirectToLogin && <Navigate to="/login" replace />}
         <Route element={<PublicOnlyRoute isFullyAuthenticated={isFullyAuthenticated} />}>
         <Route
           path="/"
