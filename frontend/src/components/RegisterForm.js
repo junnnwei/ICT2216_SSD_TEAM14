@@ -80,7 +80,7 @@ const RegisterForm = () => {
 
     const res = await fetch(`${API_BASE}/check_email?email=${value}`);
     const data = await res.json();
-    setError(data.exists ? "Email already exists. Please use another." : "");
+    setError(data.exists ? "Email already exists. Please use another or verify your account." : "");
   };
 
   // Password

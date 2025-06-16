@@ -34,7 +34,7 @@ function App() {
   const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false);
 
   const isPublicRoute = (path) =>
-  ["/login", "/register", "/forgotpassword", "/resetpassword"].includes(path);
+  ["/login", "/register", "/forgotpassword", "/resetpassword", "/verifyemail", "/resend-verification"].includes(path);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
 

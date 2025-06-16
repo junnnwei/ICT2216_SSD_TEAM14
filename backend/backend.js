@@ -724,6 +724,7 @@ app.post("/resend-verification", (req, res) => {
         }
 
         res.send("Verification email resent. Please check your inbox.");
+        console.log("Resent verification: ", info.response);
       });
     });
   });

@@ -7,8 +7,8 @@ const VerifyEmailPage = () => {
   const [params] = useSearchParams();
   const token = params.get("token");
   const [status, setStatus] = useState("Verifying...");
-  const [showCheck, setShowCheck] = useState(false);   // ✅ Tick animation
-  const [showCross, setShowCross] = useState(false);   // ❌ Cross animation
+  const [showCheck, setShowCheck] = useState(false);
+  const [showCross, setShowCross] = useState(false);
   const navigate = useNavigate();
   const hasVerified = useRef(false);
 
