@@ -47,26 +47,26 @@ app.use(cors({
 app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
 
-app.use((req, res, next) => {
-  // Skip logging for known noisy or unimportant routes
-  if (
-    req.originalUrl === "/health" ||
-    req.originalUrl.startsWith("/static") ||
-    req.originalUrl === "/favicon.ico"
-  ) {
-    return next();
-  }
+// app.use((req, res, next) => {
+//   // Skip logging for known noisy or unimportant routes
+//   if (
+//     req.originalUrl === "/health" ||
+//     req.originalUrl.startsWith("/static") ||
+//     req.originalUrl === "/favicon.ico"
+//   ) {
+//     return next();
+//   }
 
-  logger.info({
-    message: "HTTP Request",
-    method: req.method,
-    url: req.originalUrl,
-    userAgent: req.headers["user-agent"],
-    ip: req.ip
-  });
+//   logger.info({
+//     message: "HTTP Request",
+//     method: req.method,
+//     url: req.originalUrl,
+//     userAgent: req.headers["user-agent"],
+//     ip: req.ip
+//   });
 
-  next();
-});
+//   next();
+// });
 
 /* Initialize Database Parameters */
 const db = mysql.createConnection({
