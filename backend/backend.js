@@ -12,6 +12,7 @@ const { pwnedPassword } = require('hibp');
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
 const speakeasy = require("speakeasy")
+const logger = require('./logger');
 
 // Bcrypt Dependency + Configuration
 const bcrypt = require('bcrypt');
@@ -55,13 +56,14 @@ const db = mysql.createConnection({
   port: process.env.DB_PORT,
 });
 
-// Verification: Check if DB connection successful
 db.connect((err) => {
   if (err) {
     console.error("Database connection failed:", err);
+    logger.error("Database connection failed", { error: err });
     return;
   }
   console.log("Connected to database.");
+  logger.info("Connected to database.");
 });
 
 // Stripe Component: need to install stripe package (npm install stripe)
@@ -77,6 +79,7 @@ const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 /* No errors above, log that server is currently running */
 server.listen(5000, () => {
   console.log(`Server running on port 5000`);
+  logger.info("Server running on port 5000");
 });
 
 // String Sanitization (Guard against XSS)
@@ -92,19 +95,24 @@ function sanitizeText(input) {
 // WebSocket Portion
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
+  logger.info("User connected", { socketId: socket.id });
 
   socket.on("join_chat", (chatId) => {
+    logger.info("User joined chat", { socketId: socket.id, chatId });
     socket.join(`chat_${chatId}`);
   });
 
   socket.on("send_message", (data) => {
+    logger.info("Message sent", { socketId: socket.id, chatId: data.chat_id, senderId: data.sender_id });
     io.to(`chat_${data.chat_id}`).emit("receive_message", data);
   });
 
   socket.on("disconnect", () => {
     console.log("User disconnected:", socket.id);
+    logger.info("User disconnected", { socketId: socket.id });
   });
 });
+
 
 // Mail Server
 const transporter = nodemailer.createTransport({
@@ -221,9 +229,10 @@ app.post("/login", async (req, res) => {
 
   // Cloudflare Turnstile Check
   if (!turnstileToken) {
+    logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
     return res.status(400).json({ message: "Missing CAPTCHA token." });
   }
-  
+
   try {
     const captchaResponse = await axios.post(
       "https://challenges.cloudflare.com/turnstile/v0/siteverify",
@@ -235,10 +244,13 @@ app.post("/login", async (req, res) => {
     );
 
     if (!captchaResponse.data.success) {
-      return res.status(403).json({ message: "CAPTCHA verification failed." });
-    }
+    logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
+    return res.status(403).json({ message: "CAPTCHA verification failed." });
+  }
+
   } catch (err) {
     console.error("CAPTCHA verification error:", err.message);
+    logger.error("CAPTCHA verification error", { error: err.message, stack: err.stack, ip: req.ip });
     return res.status(500).json({ message: "Internal error during CAPTCHA verification." });
   }
 
@@ -249,6 +261,7 @@ app.post("/login", async (req, res) => {
 
     // Error messages
     if (results.length === 0) {
+      logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
       return res.status(404).json({ message: "Invalid credentials." });
     }
 
@@ -257,21 +270,30 @@ app.post("/login", async (req, res) => {
     // Password checking against salted Bcrypt hash value
     bcrypt.compare(password, user.password, (err, result) => {
       if (err || !result) {
+        logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
       // Banned user check
       if (user.is_banned) {
+        logger.warn("Login failed: Banned account", { ip: req.ip, email });
         return res.status(403).json({ message: "This account has been banned." });
       }
 
       // Check email verification
       if (!user.is_verified) {
+        logger.warn("Login failed: Email not verified", { ip: req.ip, email });
         return res.status(403).json({ message: "Please verify your email before logging in." });
       }
 
       // Only issue JWT if TOTP is enabled
       if (!user.totp_enabled) {
+
+        logger.info("Login: Credentials valid, prompting user to set up TOTP", {
+          ip: req.ip,
+          userId: user.id,
+          email
+        });
 
         const setupToken = jwt.sign(
           {
@@ -292,6 +314,13 @@ app.post("/login", async (req, res) => {
 
       // If TOTP is enabled, DO NOT issue final tokens yet
       if (user.totp_enabled) {
+
+        logger.info("Login: Credentials valid, prompting user for TOTP code", {
+          ip: req.ip,
+          userId: user.id,
+          email
+        });
+
         const totpToken = jwt.sign(
           {
             id: user.id,
@@ -552,6 +581,7 @@ app.post("/forgotpassword", (req, res) => {
   const domainRegex = /@sit\.singaporetech\.edu\.sg$/;
   if (!domainRegex.test(email)) {
     console.log("Invalid domain format:", email);
+    logger.info("Registration attempt failed: invalid SIT email format", { email, ip: req.ip });
 
     return res
       .status(400)
@@ -565,8 +595,13 @@ app.post("/forgotpassword", (req, res) => {
     if (results.length > 0) {
       const userId = results[0].id;
       console.log(
-        `Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})`
+        "Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})"
       );
+      logger.info("Password reset requested: email found in DB, reset email sent", {
+        email,
+        userId,
+        ip: req.ip
+      });
 
       const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, {
         expiresIn: "15m",
@@ -580,6 +615,7 @@ app.post("/forgotpassword", (req, res) => {
       db.query(insertTokenQuery, [userId, resetToken, expiresAt], (err) => {
       if (err) {
         console.error("Failed to save reset token:", err);
+        logger.error("Failed to save reset token", { error: err, userId, email, ip: req.ip });
         return res.status(500).json({ message: "Server received error." });
       }
 
@@ -598,11 +634,13 @@ app.post("/forgotpassword", (req, res) => {
       transporter.sendMail(mailOptions, (error, info) => {
         if (error) {
           console.error("Error sending email:", error);
+          logger.error("Error sending password reset email", { error, to: email, ip: req.ip });
           return res
             .status(500)
             .json({ message: "Failed to send reset email." });
         }
         console.log("Reset email sent successfully:", info.response);
+        logger.info("Reset email sent successfully", { to: email, response: info.response, ip: req.ip });
 
         res.json({
           // userId,
@@ -613,6 +651,7 @@ app.post("/forgotpassword", (req, res) => {
       });
     } else {
       console.log(`Email not found in DB: ${email}`);
+      logger.info("Password reset requested: email not found in DB", { email, ip: req.ip });
       res.json({
         message:
           "If the email exists in our system, please check your email to reset the password.",
@@ -638,10 +677,12 @@ app.get("/verifyemail", (req, res) => {
   db.query(query, [token], (err, results) => {
     if (err) {
       console.error("DB error during email verification:", err);
+      logger.error("DB error during email verification", { error: err, token, ip: req.ip });
       return res.status(500).send("Internal server error.");
     }
 
     if (results.length === 0) {
+      logger.info("Email verification failed: invalid or already used token", { token, ip: req.ip });
       return res.status(400).send("Invalid or already used token.");
     }
 
@@ -661,9 +702,11 @@ app.get("/verifyemail", (req, res) => {
     db.query(updateQuery, [user.id], (err2) => {
       if (err2) {
         console.error("Failed to update user verification:", err2);
+        logger.error("Failed to update user verification", { error: err2, userId: user.id, ip: req.ip });
         return res.status(500).send("Verification failed.");
       }
 
+      logger.info("Email verified successfully", { userId: user.id, ip: req.ip });
       // Redirect to frontend or display confirmation
       return res.status(200).send("Email verified successfully.");
     });
@@ -720,9 +763,11 @@ app.post("/resend-verification", (req, res) => {
 
       transporter.sendMail(mailOptions, (error, info) => {
         if (error) {
+          logger.error("Error sending verification email (resend)", { error, to: email, ip: req.ip });
           return res.status(500).send("Server error.");
         }
 
+        logger.info("Verification email resent successfully", { to: email, response: info.response, ip: req.ip });
         res.send("Verification email resent. Please check your inbox.");
         console.log("Resent verification: ", info.response);
       });
@@ -824,7 +869,10 @@ app.post("/resetpassword", async (req, res) => {
           INSERT INTO password_history (user_id, password_hash)
           VALUES (?, ?)`;
         db.query(insertHistoryQuery, [userId, currentHashedPassword], (err) => {
-          if (err) console.error("Failed to store password history:", err);
+          if (err) {
+            console.error("Failed to store password history:", err);
+            logger.error("Failed to store password history", { error: err, userId, ip: req.ip });
+          }
         });
 
   // Performing salting + hashing
@@ -841,7 +889,10 @@ app.post("/resetpassword", async (req, res) => {
       // Mark token as used
       const updateToken = "UPDATE reset_tokens SET used = 1 WHERE token = ?";
       db.query(updateToken, [token], (err) => {
-        if (err) console.error("Unable to mark token as used:", err);
+        if (err) {
+          console.error("Unable to mark token as used:", err);
+          logger.error("Unable to mark reset token as used", { error: err, token, ip: req.ip });
+        }
       });
       res.json({ message: "Password successfully updated." });
     });
@@ -873,6 +924,7 @@ app.get("/verifytoken", (req, res) => {
   db.query(query, [token], (err, results) => {
     if (err) {
       console.error("Error checking token in DB:", err);
+      logger.error("Error checking reset token in DB", { error: err, token, ip: req.ip });
       return res.status(500).json({ valid: false, message: "Server received an error." });
     }
 
@@ -931,6 +983,7 @@ app.post("/register", async (req, res) => {
 
   // Cloudflare Turnstile Check
    if (!turnstileToken) {
+    logger.info("Registration failed: missing CAPTCHA token", { email, ip: req.ip });
     return res.status(400).send("Missing CAPTCHA token.");
   }
 
@@ -945,10 +998,12 @@ app.post("/register", async (req, res) => {
     );
 
     if (!captchaRes.data.success) {
+      logger.info("Registration failed: CAPTCHA verification failed", { email, ip: req.ip });
       return res.status(403).send("CAPTCHA verification failed.");
     }
   } catch (err) {
     console.error("Turnstile verification error:", err.message); // edit (jun) 9/6/25 6:23pm: replace with logging in the future
+    logger.error("Turnstile verification error", { error: err.message, stack: err.stack, ip: req.ip });
     return res.status(500).send("Internal CAPTCHA verification error.");
   }
 
@@ -1020,16 +1075,24 @@ app.post("/register", async (req, res) => {
   // Check for duplicate username
   const checkUsernameQuery = "SELECT id FROM user WHERE username = ?";
   db.query(checkUsernameQuery, [username], (err, usernameResults) => {
-    if (err) return res.status(500).send("Error checking username.");
+    if (err) {
+      logger.error("Registration DB error: checking username", { error: err, username, ip: req.ip });
+      return res.status(500).send("Error checking username.");
+    }
     if (usernameResults.length > 0) {
+      logger.info("Registration failed: username exists", { username, ip: req.ip });
       return res.status(409).send("Username already exists.");
     }
 
     // Check for duplicate email
     const checkEmailQuery = "SELECT id FROM user WHERE email = ?";
     db.query(checkEmailQuery, [email], (err2, emailResults) => {
-      if (err2) return res.status(500).send("Error checking email.");
+      if (err2) {
+        logger.error("Registration DB error: checking email", { error: err2, email, ip: req.ip });
+        return res.status(500).send("Error checking email.");
+      }
       if (emailResults.length > 0) {
+        logger.info("Registration failed: email exists", { email, ip: req.ip });
         return res.status(409).send("Email already exists.");
       }
 
@@ -1064,6 +1127,8 @@ app.post("/register", async (req, res) => {
           (err3) => {
             if (err3) return res.status(500).send("Registration failed.");
 
+            logger.info("User registered successfully (DB insert)", { userId: result.insertId, email, username, ip: req.ip });
+
             // Email Verification
             const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${verificationToken}`;
             const mailOptions = {
@@ -1081,11 +1146,13 @@ app.post("/register", async (req, res) => {
             transporter.sendMail(mailOptions, (error, info) => {
               if (error) {
                 console.error("Failed to send verification email:", error);
+                logger.error("Failed to send verification email (registration)", { error, to: email, ip: req.ip });
                 return res
                   .status(500)
                   .send("Failed to send verification email.");
               }
               console.log("Verification email sent:", info.response);
+              logger.info("Verification email sent (registration)", { to: email, response: info.response, ip: req.ip });
               res.send({ message: "User registered. Please check your email to verify your account." });
             });
           }
