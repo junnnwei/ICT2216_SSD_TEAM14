@@ -1,4 +1,5 @@
 const winston = require("winston");
+const DailyRotateFile = require('winston-daily-rotate-file');
 
 const customFormat = winston.format.printf(({ level, message, timestamp, ...meta }) => {
   // Create the ordered base structure
@@ -18,8 +19,12 @@ const logger = winston.createLogger({
     customFormat
   ),
   transports: [
+    new DailyRotateFile({
+      filename: 'logs/app-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      maxFiles: '90d' // keep logs for 90 days
+    }),
     new winston.transports.File({ filename: "logs/error.log", level: "error" }),
-    new winston.transports.File({ filename: "logs/combined.log" }),
   ],
 });
 
