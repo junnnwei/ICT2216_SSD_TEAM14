@@ -1182,6 +1182,11 @@ app.put("/user/:id/display_name", (req, res) => {
   db.query(query, [display_name, id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
+    logger.info("User display name updated", {
+      userId: id,
+      newDisplayName: display_name,
+      ip: req.ip
+    });
   });
 });
 
@@ -1193,6 +1198,11 @@ app.put("/user/:id/is_premium", (req, res) => {
   db.query(query, [is_premium, id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
+    logger.info("User premium status updated", {
+      userId: id,
+      newStatus: is_premium,
+      ip: req.ip
+    });
   });
 });
 
@@ -1204,6 +1214,10 @@ app.put("/user/:id/profile_image", (req, res) => {
   db.query(query, [profile_image, id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
+    logger.info("User profile image updated", {
+      userId: id,
+      ip: req.ip
+    });
   });
 });
 
@@ -1319,6 +1333,11 @@ app.post("/friend_requests", (req, res) => {
   db.query(query, [sender_id, receiver_id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ id: result.insertId });
+    logger.info("Friend request sent", {
+      senderId: sender_id,
+      receiverId: receiver_id,
+      ip: req.ip
+    });
   });
 });
 
@@ -1356,6 +1375,11 @@ app.post("/acceptFriend", (req, res) => {
     db.query(deleteQuery, [user1_id, user2_id, user2_id, user1_id], (err2) => {
       if (err2) return res.status(500).send(err2);
       res.send({ success: true });
+      logger.info("Friend request accepted", {
+        user1Id: user1_id,
+        user2Id: user2_id,
+        ip: req.ip
+      });
     });
   });
 });
@@ -1370,6 +1394,11 @@ app.post("/cancelFriendRequest", (req, res) => {
   db.query(query, [sender_id, receiver_id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
+    logger.info("Friend request cancelled", {
+      senderId: sender_id,
+      receiverId: receiver_id,
+      ip: req.ip
+    });
   });
 });
 
@@ -1489,8 +1518,23 @@ app.post("/create-checkout-session", authenticateToken, async (req, res) => {
       cancel_url: `${FRONTEND_BASE_URL}/cancel`,
       metadata: { userId: userId },
     });
+
+    logger.info("Stripe checkout session created", {
+      userId,
+      sessionId: session.id,
+      ip: req.ip
+    });
+
     res.json({ url: session.url });
   } catch (error) {
+
+    logger.error("Stripe checkout session failed", {
+      error: error.message,
+      stack: error.stack,
+      ip: req.ip,
+      userId: req.user?.id || "unknown"
+    });
+    
     res.status(500).json({ error: error.message });
   }
 });
@@ -1502,6 +1546,10 @@ app.put("/user/:id/ban", (req, res) => {
   db.query(query, [id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
+    logger.warn("User banned by admin", {
+      userId: id,
+      ip: req.ip
+    });
   });
 });
 
@@ -1512,6 +1560,10 @@ app.put("/user/:id/unban", (req, res) => {
   db.query(query, [id], (err, result) => {
     if (err) return res.status(500).send(err);
     res.send({ success: true });
+    logger.info("User unbanned by admin", {
+      userId: id,
+      ip: req.ip
+    });
   });
 });
 
@@ -1559,6 +1611,10 @@ app.delete("/user/:id", (req, res) => {
                   .send({ success: false, error: "User not found" });
               }
               res.send({ success: true });
+              logger.warn("User account deleted", {
+                userId: id,
+                ip: req.ip
+              });
             });
           }
         );
