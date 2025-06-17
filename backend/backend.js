@@ -47,6 +47,27 @@ app.use(cors({
 app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
 
+app.use((req, res, next) => {
+  // Skip logging for known noisy or unimportant routes
+  if (
+    req.originalUrl === "/health" ||
+    req.originalUrl.startsWith("/static") ||
+    req.originalUrl === "/favicon.ico"
+  ) {
+    return next();
+  }
+
+  logger.info({
+    message: "HTTP Request",
+    method: req.method,
+    url: req.originalUrl,
+    userAgent: req.headers["user-agent"],
+    ip: req.ip
+  });
+
+  next();
+});
+
 /* Initialize Database Parameters */
 const db = mysql.createConnection({
   user: process.env.DB_USER,
@@ -75,6 +96,17 @@ const stripe = Stripe(
 
 // Profile Picture Component: read dir file
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
+
+// Global error handler for uncaught backend exceptions
+app.use((err, req, res, next) => {
+  logger.error("Unhandled error occurred", {
+    error: err.message,
+    stack: err.stack,
+    path: req.originalUrl,
+    ip: req.ip
+  });
+  res.status(500).send("Internal Server Error");
+});
 
 /* No errors above, log that server is currently running */
 server.listen(5000, () => {
