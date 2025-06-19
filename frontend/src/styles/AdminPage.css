@@ -59,6 +59,11 @@
   border-bottom: 1px solid #eee;
 }
 
+.admin-table td {
+  font-weight: 600;
+  color: black;
+}
+
 .admin-table th {
   background-color: #007bff;
   font-weight: 600;

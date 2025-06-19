@@ -25,7 +25,8 @@ const TOTPVerify = ({ totpToken, setTotpToken, setUserId, setUserIsAdmin, setUse
       setUserIsAdmin(data.role === 1);
       setUserIsPremium(data.isPremium);
       setIsFullyAuthenticated(true);
-      navigate("/chat");
+      // navigate("/chat");
+      navigate(data.role === 1 ? "/admin" : "/chat")
     } catch (err) {
       console.error("Verification failed:", err);
       setError("Invalid code. Please try again.");

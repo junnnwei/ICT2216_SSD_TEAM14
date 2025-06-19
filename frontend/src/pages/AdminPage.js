@@ -10,7 +10,7 @@ const AdminPage = ({ userId, userIsAdmin }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
- 
+
   /*
   useEffect(() => {
     const isAdmin = localStorage.getItem("isAdmin") === "true";
@@ -23,7 +23,12 @@ const AdminPage = ({ userId, userIsAdmin }) => {
     if (!userId || !userIsAdmin) {
       navigate("/chat");
     }
-    console.log("AdminPage mounted with userId:", userId, "isAdmin:", userIsAdmin);
+    console.log(
+      "AdminPage mounted with userId:",
+      userId,
+      "isAdmin:",
+      userIsAdmin
+    );
   }, [userId, userIsAdmin, navigate]);
 
   const fetchUsers = async () => {
@@ -47,7 +52,9 @@ const AdminPage = ({ userId, userIsAdmin }) => {
   const handleBanToggle = async (id, isBanned) => {
     const endpoint = isBanned ? "unban" : "ban";
     try {
-      await fetchWithAuth(`${API_BASE}/user/${id}/${endpoint}`, { method: "PUT" });
+      await fetchWithAuth(`${API_BASE}/user/${id}/${endpoint}`, {
+        method: "PUT",
+      });
       fetchUsers();
     } catch {
       alert("Failed to update ban status.");
@@ -82,6 +89,7 @@ const AdminPage = ({ userId, userIsAdmin }) => {
           <thead>
             <tr>
               <th>Profile</th>
+              <th>Username</th>
               <th>Name</th>
               <th>Email</th>
               <th>Date Of Birth</th>
@@ -101,6 +109,7 @@ const AdminPage = ({ userId, userIsAdmin }) => {
                     className="admin-profile-pic"
                   />
                 </td>
+                <td>{user.username}</td>
                 <td>{user.display_name}</td>
                 <td>{user.email}</td>
                 <td>
