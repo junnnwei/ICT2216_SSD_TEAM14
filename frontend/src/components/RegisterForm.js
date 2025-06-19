@@ -361,6 +361,7 @@ const RegisterForm = () => {
               key={captchaKey}
               sitekey="0x4AAAAAABggEHopXzOti5eu"
               onVerify={setTurnstileToken}
+              theme="dark"
             />
           </div>
 

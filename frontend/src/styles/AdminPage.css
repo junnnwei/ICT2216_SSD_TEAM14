@@ -1,150 +1,204 @@
 .admin-page {
-  padding: 20px 40px;
-  font-family: Arial, sans-serif;
+  width: 100vw;
+  height: 100vh;
+  padding: 30px 40px;
+  box-sizing: border-box;
+  font-family: "Inter", sans-serif;
+  background: linear-gradient(to bottom right, #0d0d0d, #1a1a1a);
+  color: #e0e0e0;
+  backdrop-filter: blur(12px);
+  overflow-y: auto;
   position: relative;
-  background-color: #f9f9f9;
 }
 
+/* Header Row: Title + Logout Button */
 .admin-header {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 30px;
 }
 
+.admin-page h1 {
+  font-size: 32px;
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+  margin: 0;
+}
+
+/* Logout Button */
 .logout-button {
-  background: none;
+  background: transparent;
   border: none;
+  display: flex;
+  align-items: center;
   cursor: pointer;
-  transition: opacity 0.2s ease;
-  align-items: right;
 }
 
 .logout-button img {
   width: 24px;
   height: 24px;
-  align-items: right;
+  transition: opacity 0.2s ease;
 }
 
-.logout-button:hover {
+.logout-button:hover img {
   opacity: 0.7;
 }
 
-.admin-page h1 {
-  margin-bottom: 5px;
-  font-size: 28px;
-  color: #333;
-}
-
-.admin-page h2 {
-  margin-top: 0;
+/* Search Bar */
+.admin-search-form {
+  display: block;
   margin-bottom: 20px;
-  font-size: 20px;
-  color: #666;
 }
 
+.admin-search-bar {
+  width: 100%;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+}
+
+.admin-search-bar::placeholder {
+  color: #888;
+}
+
+/* Table */
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  background: white;
-  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 0 10px rgba(255, 75, 75, 0.15);
 }
 
 .admin-table th,
 .admin-table td {
-  padding: 12px 15px;
+  padding: 14px;
   text-align: center;
-  border-bottom: 1px solid #eee;
-}
-
-.admin-table td {
-  font-weight: 600;
-  color: black;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .admin-table th {
-  background-color: #007bff;
-  font-weight: 600;
-  color: white;
+  background: rgba(255, 255, 255, 0.05);
+  color: #ff5e7e;
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 6px rgba(255, 75, 75, 0.2);
 }
 
-.admin-table tr:last-child td {
-  border-bottom: none;
+.admin-table td {
+  font-size: 14px;
+  color: #f1f1f1;
 }
 
+/* Profile Picture */
 .admin-profile-pic {
   width: 40px;
   height: 40px;
   object-fit: cover;
   border-radius: 50%;
-  border: 1px solid #ccc;
+  border: 1px solid #666;
 }
 
+/* Action Buttons */
 .admin-actions button {
-  padding: 6px 10px;
+  padding: 6px 12px;
   margin: 2px;
-  border: none;
-  border-radius: 4px;
+  background: transparent;
+  border: 2px solid;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  background-color: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(4px);
+}
+
+/* Ban = orange (warning) */
+.ban-button {
+  border-color: #ff9900;
+  color: #ff9900;
+}
+
+.ban-button:hover {
+  background-color: rgba(255, 153, 0, 0.15);
+  box-shadow: 0 0 8px rgba(255, 153, 0, 0.4);
+}
+
+/* Delete = hot pink (destructive) */
+.delete-button {
+  border-color: #ff2f92;
+  color: #ff2f92;
+}
+
+.delete-button:hover {
+  background-color: rgba(255, 47, 146, 0.15);
+  box-shadow: 0 0 8px rgba(255, 47, 146, 0.4);
+}
+
+/* Unban = neon green (positive) */
+.unban-button {
+  border-color: #00ffaa;
+  color: #00ffaa;
+}
+
+.unban-button:hover {
+  background-color: rgba(0, 255, 170, 0.15);
+  box-shadow: 0 0 8px rgba(0, 255, 170, 0.4);
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.pagination-button {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 6px 12px;
   color: #fff;
   cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.2s ease;
+  transition: filter 0.2s ease;
 }
 
-.ban-button {
-  background-color: red;
+.pagination-button.active {
+  background: linear-gradient(to right, #ff416c, #ff4b2b);
+  font-weight: bold;
 }
 
-.unban-button {
-  background-color: green;
+.pagination-button:hover {
+  filter: brightness(1.2);
 }
 
-.delete-button {
-  background-color: darkred;
-}
-
-.ban-button:hover,
-.unban-button:hover,
-.delete-button:hover {
-  filter: brightness(90%);
-}
-
+/* Error Message */
 .error-message {
-  color: red;
+  color: #ff4c4c;
   font-weight: bold;
   margin-top: 20px;
 }
 
-.admin-search-form {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin-bottom: 20px;
+/* Scrollbar Styling */
+.admin-page::-webkit-scrollbar {
+  width: 8px;
 }
 
-.admin-search-bar {
-  width: 80%;
-  padding: 6px 12px;
-  font-size: 14px;
-  border: 1px solid #ccc;
+.admin-page::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 4px;
 }
 
-.admin-search-button {
-  width: 20%;
-  padding: 6px 0;
-  font-size: 14px;
-  background-color: #007bff;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.admin-search-button:hover {
-  background-color: #0056b3;
+.admin-page::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
 }

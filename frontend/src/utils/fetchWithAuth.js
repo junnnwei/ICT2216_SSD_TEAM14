@@ -1,6 +1,6 @@
 const API_BASE = process.env.REACT_APP_API_BASE || ""; // or use from env vars
 const isPublicRoute = (path) =>
-  ["/login", "/register", "/forgotpassword", "/resetpassword"].includes(path);
+  ["/login", "/register", "/forgotpassword", "/resetpassword", "/verifyemail", "/resend-verification"].includes(path);
 
 export const fetchWithAuth = async (url, options = {}) => {
   let response = await fetch(url, {

@@ -27,24 +27,10 @@ const AdminPage = ({
   const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
   const navigate = useNavigate();
 
-  /*
-  useEffect(() => {
-    const isAdmin = localStorage.getItem("isAdmin") === "true";
-    if (!isAdmin) {
-      navigate("/chat");
-    }
-  }, [navigate]);
-  */
   useEffect(() => {
     if (!userId || !userIsAdmin) {
       navigate("/chat");
     }
-    console.log(
-      "AdminPage mounted with userId:",
-      userId,
-      "isAdmin:",
-      userIsAdmin
-    );
   }, [userId, userIsAdmin, navigate]);
 
   const fetchUsers = async () => {
@@ -118,8 +104,27 @@ const AdminPage = ({
 
   return (
     <div className="admin-page">
-      <h1>Admin Dashboard</h1>
-      <h2>User List</h2>
+      <div className="admin-header">
+        <h1>Admin Dashboard</h1>
+        <button
+          className="logout-button"
+          onClick={async () => {
+            try {
+              await fetch(`${API_BASE}/logout`, {
+                method: "POST",
+                credentials: "include",
+              });
+            } catch (err) {
+                console.error("Logout failed:", err);
+            } finally {
+              setUserId(null);
+              window.location.href = "/login";
+            }
+          }}
+        >
+          <img src={logoutIcon} alt="Logout" />
+        </button>
+      </div>
 
       <form onSubmit={handleSearch} className="admin-search-form">
         <input
@@ -129,9 +134,6 @@ const AdminPage = ({
           onChange={(e) => setSearchTerm(e.target.value)}
           className="admin-search-bar"
         />
-        <button type="submit" className="admin-search-button">
-          Search
-        </button>
       </form>
 
       {users.length === 0 ? (
@@ -207,25 +209,6 @@ const AdminPage = ({
           </button>
         ))}
       </div>
-      <button
-        onClick={() => {
-          localStorage.clear();
-          setUserId(null);
-          setUserIsAdmin(false);
-          setIsFullyAuthenticated(false);
-          navigate("/login");
-        }}
-        style={{
-          padding: "2px 5px",
-          marginTop: "20px",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          border: "none",
-        }}
-      >
-        <img src={logoutIcon} alt="Logout" style={{ width: 22, height: 22 }} />
-      </button>
     </div>
   );
 };
