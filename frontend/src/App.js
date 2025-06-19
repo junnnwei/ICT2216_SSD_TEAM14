@@ -8,7 +8,7 @@ import LoginPage from "./pages/LoginPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import AdminPage from "./pages/AdminPage";
-import VerifyEmailPage from "./pages/VerifyEmailPage";  
+import VerifyEmailPage from "./pages/VerifyEmailPage";
 import TOTPSetup from "./pages/TOTPSetup";
 import TOTPVerify from "./pages/TOTPVerify";
 import ResendVerificationPage from "./pages/ResendVerificationPage";
@@ -36,7 +36,14 @@ function App() {
   const [totpToken, setTotpToken] = useState(null);
 
   const isPublicRoute = (path) =>
-    ["/login", "/register", "/forgotpassword", "/resetpassword", "/verifyemail", "/resend-verification"].includes(path);
+    [
+      "/login",
+      "/register",
+      "/forgotpassword",
+      "/resetpassword",
+      "/verifyemail",
+      "/resend-verification",
+    ].includes(path);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -78,15 +85,28 @@ function App() {
     return <Outlet />;
   };
 
-  const ProtectedAdminRoute = ({ userId, userIsAdmin, isAuthLoading, redirectPath = "/" }) => {
+  const ProtectedAdminRoute = ({
+    userId,
+    userIsAdmin,
+    isAuthLoading,
+    redirectPath = "/",
+  }) => {
     if (isAuthLoading) return <LoadingSpinner />;
     if (!userId || !userIsAdmin) return <Navigate to={redirectPath} replace />;
     return <Outlet />;
   };
 
-  const PublicOnlyRoute = ({ isFullyAuthenticated, isAuthLoading, redirectPath = "/chat" }) => {
+  const PublicOnlyRoute = ({
+    isFullyAuthenticated,
+    isAuthLoading,
+    redirectPath = "/chat",
+  }) => {
     if (isAuthLoading) return <LoadingSpinner />;
-    return isFullyAuthenticated ? <Navigate to={redirectPath} replace /> : <Outlet />;
+    return isFullyAuthenticated ? (
+      <Navigate to={redirectPath} replace />
+    ) : (
+      <Outlet />
+    );
   };
 
   return (
@@ -105,7 +125,14 @@ function App() {
           }
         />
 
-        <Route element={<PublicOnlyRoute isFullyAuthenticated={isFullyAuthenticated} isAuthLoading={isAuthLoading} />}>
+        <Route
+          element={
+            <PublicOnlyRoute
+              isFullyAuthenticated={isFullyAuthenticated}
+              isAuthLoading={isAuthLoading}
+            />
+          }
+        >
           <Route
             path="/login"
             element={
@@ -125,19 +152,28 @@ function App() {
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
         <Route path="/resetpassword" element={<ResetPasswordPage />} />
         <Route path="/verifyemail" element={<VerifyEmailPage />} />
-        <Route path="/resend-verification" element={<ResendVerificationPage />} />
+        <Route
+          path="/resend-verification"
+          element={<ResendVerificationPage />}
+        />
 
-        <Route path="/totp-setup" element={<TOTPSetup setupToken={setupToken} />} />
-        <Route path="/totp-verify" element={
-          <TOTPVerify
-            totpToken={totpToken}
-            setTotpToken={setTotpToken}
-            setUserId={setUserId}
-            setUserIsAdmin={setUserIsAdmin}
-            setUserIsPremium={setUserIsPremium}
-            setIsFullyAuthenticated={setIsFullyAuthenticated}
-          />
-        } />
+        <Route
+          path="/totp-setup"
+          element={<TOTPSetup setupToken={setupToken} />}
+        />
+        <Route
+          path="/totp-verify"
+          element={
+            <TOTPVerify
+              totpToken={totpToken}
+              setTotpToken={setTotpToken}
+              setUserId={setUserId}
+              setUserIsAdmin={setUserIsAdmin}
+              setUserIsPremium={setUserIsPremium}
+              setIsFullyAuthenticated={setIsFullyAuthenticated}
+            />
+          }
+        />
 
         <Route element={<ProtectedRoute userId={userId} />}>
           <Route
@@ -155,14 +191,24 @@ function App() {
           />
         </Route>
 
-        <Route element={<ProtectedAdminRoute userId={userId} userIsAdmin={userIsAdmin} isAuthLoading={isAuthLoading} />}>
+        <Route
+          element={
+            <ProtectedAdminRoute
+              userId={userId}
+              userIsAdmin={userIsAdmin}
+              isAuthLoading={isAuthLoading}
+            />
+          }
+        >
           <Route
             path="/admin"
             element={
               <AdminPage
-                setUserId={setUserId}
                 userId={userId}
                 userIsAdmin={userIsAdmin}
+                setUserId={setUserId}
+                setUserIsAdmin={setUserIsAdmin}
+                setIsFullyAuthenticated={setIsFullyAuthenticated}
               />
             }
           />

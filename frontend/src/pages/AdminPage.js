@@ -5,10 +5,26 @@ import logoutIcon from "../assets/log-out.svg";
 import "../styles/AdminPage.css";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
-const AdminPage = ({ userId, userIsAdmin }) => {
+const AdminPage = ({
+  userId,
+  userIsAdmin,
+  setUserId,
+  setUserIsAdmin,
+  setIsFullyAuthenticated,
+}) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const usersPerPage = 5;
+
+  const indexOfLastUser = currentPage * usersPerPage;
+  const indexOfFirstUser = indexOfLastUser - usersPerPage;
+  const [filteredUsers, setFilteredUsers] = useState([]);
+  const currentUsers = filteredUsers.slice(indexOfFirstUser, indexOfLastUser);
+
+  const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
   const navigate = useNavigate();
 
   /*
@@ -49,6 +65,28 @@ const AdminPage = ({ userId, userIsAdmin }) => {
     fetchUsers();
   }, []);
 
+  useEffect(() => {
+    const filtered = users.filter(
+      (user) =>
+        user.display_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredUsers(filtered);
+    setCurrentPage(1);
+  }, [searchTerm, users]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const term = searchTerm.toLowerCase();
+    const filtered = users.filter(
+      (user) =>
+        user.display_name.toLowerCase().startsWith(term) ||
+        user.email.toLowerCase().startsWith(term)
+    );
+    setFilteredUsers(filtered);
+    setCurrentPage(1);
+  };
+
   const handleBanToggle = async (id, isBanned) => {
     const endpoint = isBanned ? "unban" : "ban";
     try {
@@ -82,6 +120,20 @@ const AdminPage = ({ userId, userIsAdmin }) => {
     <div className="admin-page">
       <h1>Admin Dashboard</h1>
       <h2>User List</h2>
+
+      <form onSubmit={handleSearch} className="admin-search-form">
+        <input
+          type="text"
+          placeholder="Search by name or email (starts with)"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="admin-search-bar"
+        />
+        <button type="submit" className="admin-search-button">
+          Search
+        </button>
+      </form>
+
       {users.length === 0 ? (
         <p>No users found.</p>
       ) : (
@@ -100,7 +152,7 @@ const AdminPage = ({ userId, userIsAdmin }) => {
             </tr>
           </thead>
           <tbody>
-            {users.map((user) => (
+            {currentUsers.map((user) => (
               <tr key={user.id}>
                 <td>
                   <img
@@ -142,9 +194,25 @@ const AdminPage = ({ userId, userIsAdmin }) => {
         </table>
       )}
 
+      <div className="pagination">
+        {Array.from({ length: totalPages }, (_, index) => (
+          <button
+            key={index + 1}
+            onClick={() => setCurrentPage(index + 1)}
+            className={`pagination-button ${
+              currentPage === index + 1 ? "active" : ""
+            }`}
+          >
+            {index + 1}
+          </button>
+        ))}
+      </div>
       <button
         onClick={() => {
           localStorage.clear();
+          setUserId(null);
+          setUserIsAdmin(false);
+          setIsFullyAuthenticated(false);
           navigate("/login");
         }}
         style={{
