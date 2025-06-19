@@ -1159,7 +1159,7 @@ app.post("/register", async (req, res) => {
           (err3) => {
             if (err3) return res.status(500).send("Registration failed.");
 
-            logger.info("User registered successfully (DB insert)", { userId: result.insertId, email, username, ip: req.ip });
+            logger.info("User registered successfully (DB insert)", { email, username, ip: req.ip });
 
             // Email Verification
             const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${verificationToken}`;
