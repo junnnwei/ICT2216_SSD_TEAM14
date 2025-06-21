@@ -58,8 +58,8 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
       });
       setFriends(friends.filter((f) => f.friend_id !== friendId));
     } catch (err) {
-      console.error("Failed to remove friend", err);
-      alert("Failed to remove friend.");
+      console.error("Failed to unfriend", err);
+      alert("Failed to unfriend.");
     }
   };
 
@@ -90,7 +90,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
                   className="btn-red"
                   onClick={() => handleRemoveFriend(friend.friend_id)}
                 >
-                  Remove
+                  Unfriend
                 </button>
               </div>
             </li>

@@ -44,6 +44,7 @@ const MainChatPage = ({
   // const [currentUserId, setCurrentUserId] = useState(userId);
   const [chatList, setChatList] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [friendRequestCount, setFriendRequestCount] = useState(0);
 
   //For premium users
   const location = useLocation();
@@ -112,6 +113,36 @@ const MainChatPage = ({
     // eslint-disable-next-line
   }, [selectedChatId]);
 
+  // Friend request count
+  useEffect(() => {
+    const fetchFriendRequestCount = async () => {
+      if (!currentUserId) return; // move condition inside async fn
+      try {
+        const res = await fetchWithAuth(
+          `${API_BASE}/friend_requests/${currentUserId}`
+        );
+        const data = await res.json();
+        setFriendRequestCount(data.length);
+      } catch (error) {
+        console.error("Failed to fetch friend request count:", error);
+      }
+    };
+
+    fetchFriendRequestCount();
+  }, [currentUserId]);
+
+  const refreshFriendRequestCount = async () => {
+    try {
+      const res = await fetchWithAuth(
+        `${API_BASE}/friend_requests/${currentUserId}`
+      );
+      const data = await res.json();
+      setFriendRequestCount(data.length);
+    } catch (error) {
+      console.error("Failed to refresh friend request count:", error);
+    }
+  };
+
   const loadChatList = () => {
     fetch(`${API_BASE}/chats/${currentUserId}`)
       .then((res) => res.json())
@@ -154,11 +185,8 @@ const MainChatPage = ({
 
   const isPopupActive =
     //showSettings ||
-    showProfile ||
-    showAddFriend ||
-    showFriendRequest ||
-    showFriendList;
-    // showSideNavBar;
+    showProfile || showAddFriend || showFriendRequest || showFriendList;
+  // showSideNavBar;
   if (loadingChats) {
     return <LoadingSpinner />;
   }
@@ -263,6 +291,21 @@ const MainChatPage = ({
               }}
             >
               📩 Friend Request
+              {friendRequestCount > 0 && (
+                <span
+                  style={{
+                    backgroundColor: "red",
+                    color: "white",
+                    fontSize: "12px",
+                    fontWeight: "bold",
+                    borderRadius: "50%",
+                    padding: "2px 6px",
+                    marginLeft: "8px",
+                  }}
+                >
+                  {friendRequestCount}
+                </span>
+              )}
             </button>
             <button
               onClick={() => {
@@ -347,6 +390,7 @@ const MainChatPage = ({
           userIsAdmin={userIsAdmin}
           currentUserId={currentUserId}
           onClose={() => setShowFriendRequest(false)}
+          onUpdateFriendRequestCount={refreshFriendRequestCount}
         />
       )}
 

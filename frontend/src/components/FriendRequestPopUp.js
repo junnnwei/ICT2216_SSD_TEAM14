@@ -3,7 +3,11 @@ import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 // popup for friend requests
-const FriendRequestPopUp = ({ currentUserId, onClose }) => {
+const FriendRequestPopUp = ({
+  currentUserId,
+  onClose,
+  onUpdateFriendRequestCount,
+}) => {
   const [friendRequests, setFriendRequests] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -11,7 +15,9 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
     const fetchFriendRequests = async () => {
       setLoading(true);
       try {
-        const res = await fetchWithAuth(`${API_BASE}/friend_requests/${currentUserId}`);
+        const res = await fetchWithAuth(
+          `${API_BASE}/friend_requests/${currentUserId}`
+        );
         const data = await res.json();
         setFriendRequests(data);
       } catch (error) {
@@ -38,11 +44,12 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user1_id, user2_id }),
       });
-      
+
       // Remove accepted request from UI
       setFriendRequests((prev) =>
         prev.filter((request) => request.sender_id !== sender_id)
       );
+      if (onUpdateFriendRequestCount) onUpdateFriendRequestCount();
       window.location.reload();
     } catch (error) {
       alert("Failed to accept request");
@@ -78,7 +85,9 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
       {loading ? (
         <p>Loading...</p>
       ) : friendRequests.length === 0 ? (
-        <p style={{ textAlign: "center", color: "#888" }}>No pending requests.</p>
+        <p style={{ textAlign: "center", color: "#888" }}>
+          No pending requests.
+        </p>
       ) : (
         <ul>
           {friendRequests.map((request) => (
@@ -107,7 +116,9 @@ const FriendRequestPopUp = ({ currentUserId, onClose }) => {
           ))}
         </ul>
       )}
-      <button className="close-btn" onClick={onClose}>Close</button>
+      <button className="close-btn" onClick={onClose}>
+        Close
+      </button>
     </div>
   );
 };

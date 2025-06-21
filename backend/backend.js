@@ -947,12 +947,10 @@ app.post("/resetpassword", async (req, res) => {
     // Breach Detection: HIBP
     const breachCount = await pwnedPassword(newPassword);
     if (breachCount > 0) {
-      return res
-        .status(400)
-        .json({
-          message:
-            "This password has appeared in a data breach. Please choose a different one.",
-        });
+      return res.status(400).json({
+        message:
+          "This password has appeared in a data breach. Please choose a different one.",
+      });
     }
 
     // Get current hashed password
@@ -971,12 +969,10 @@ app.post("/resetpassword", async (req, res) => {
         currentHashedPassword
       );
       if (SamePassword) {
-        return res
-          .status(400)
-          .json({
-            message:
-              "Your new password cannot be the same as your current password.",
-          });
+        return res.status(400).json({
+          message:
+            "Your new password cannot be the same as your current password.",
+        });
       }
 
       // Check password history (last 5)
@@ -1092,12 +1088,10 @@ app.get("/verifytoken", (req, res) => {
     }
 
     if (results.length === 0) {
-      return res
-        .status(400)
-        .json({
-          valid: false,
-          message: "Token had already been used or expired.",
-        });
+      return res.status(400).json({
+        valid: false,
+        message: "Token had already been used or expired.",
+      });
     }
 
     return res.json({ valid: true });
@@ -1479,23 +1473,19 @@ app.post("/user/change-password", authenticateToken, (req, res) => {
 
       // Optional: Validate new password strength
       if (!ComplexPasswordRegex.test(newPassword)) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "New password must be 8-64 characters.",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "New password must be 8-64 characters.",
+        });
       }
 
       // Breach Detection: HIBP
       const breachCount = await pwnedPassword(newPassword);
       if (breachCount > 0) {
-        return res
-          .status(400)
-          .json({
-            message:
-              "This password has appeared in a data breach. Please choose a different one.",
-          });
+        return res.status(400).json({
+          message:
+            "This password has appeared in a data breach. Please choose a different one.",
+        });
       }
 
       // Hash new password
@@ -1621,21 +1611,38 @@ app.post("/acceptFriend", (req, res) => {
   db.query(query, [user1_id, user2_id], (err, result) => {
     if (err) return res.status(500).send(err);
 
-    // Remove the friend request after accepting
-    const deleteQuery = `
-      DELETE FROM friend_request
-      WHERE (sender_id = ? AND receiver_id = ?)
-         OR (sender_id = ? AND receiver_id = ?)
-    `;
-    db.query(deleteQuery, [user1_id, user2_id, user2_id, user1_id], (err2) => {
-      if (err2) return res.status(500).send(err2);
-      res.send({ success: true });
-      logger.info("Friend request accepted", {
-        user1Id: user1_id,
-        user2Id: user2_id,
-        ip: req.ip,
-      });
-    });
+    // // Remove the friend request after accepting
+    // const deleteQuery = `
+    //   DELETE FROM friend_request
+    //   WHERE (sender_id = ? AND receiver_id = ?)
+    //      OR (sender_id = ? AND receiver_id = ?)
+    // `;
+    // db.query(deleteQuery, [user1_id, user2_id, user2_id, user1_id], (err2) => {
+    //   if (err2) return res.status(500).send(err2);
+    //   res.send({ success: true });
+    //   logger.info("Friend request accepted", {
+    //     user1Id: user1_id,
+    //     user2Id: user2_id,
+    //     ip: req.ip,
+    //   });
+    // });
+  });
+});
+
+// Remove friend
+app.post("/removeFriend", (req, res) => {
+  const { user1_id, user2_id } = req.body;
+
+  const query = `
+    DELETE FROM friend
+    WHERE (user1_id = ? AND user2_id = ?)
+       OR (user1_id = ? AND user2_id = ?)
+  `;
+
+  db.query(query, [user1_id, user2_id, user2_id, user1_id], (err, result) => {
+    if (err) return res.status(500).send(err);
+    res.send({ success: true });
+    console.log(`Friendship removed between ${user1_id} and ${user2_id}`);
   });
 });
 
