@@ -7,19 +7,48 @@ const AddFriend = ({ currentUserId, onClose }) => {
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [pendingRequests, setPendingRequests] = useState([]);
+  const [friends, setFriends] = useState([]);
 
+  // See pending friend requests
+  const fetchPendingRequests = async () => {
+    const res = await fetchWithAuth(
+      `${API_BASE}/friend_requests_sent/${currentUserId}`
+    );
+    return await res.json();
+  };
+
+  // Get friends
+  const fetchFriends = async () => {
+    const res = await fetchWithAuth(`${API_BASE}/friends/${currentUserId}`);
+    const data = await res.json();
+    return data.map((f) => f.friend_id);
+  };
+
+  // Search for users
   const handleSearch = async () => {
     if (query.trim() === "") return;
 
     setLoading(true);
     try {
-      const res = await fetchWithAuth(`${API_BASE}/users/search?q=${query}`);
-      const data = await res.json();
-      // search results
-      const filteredResults = data.filter((user) => user.id !== currentUserId);
+      const [searchRes, pending, friendList] = await Promise.all([
+        fetchWithAuth(`${API_BASE}/users/search?q=${query}`),
+        fetchPendingRequests(),
+        fetchFriends(),
+      ]);
+
+      const users = await searchRes.json();
+      const pendingRequests = pending;
+      const friendIds = friendList;
+
+      setPendingRequests(pendingRequests);
+      setFriends(friendIds);
+
+      // Remove current user
+      const filteredResults = users.filter((user) => user.id !== currentUserId);
+
       setSearchResults(filteredResults);
     } catch (error) {
-      alert("You cant't add yourself. Please try again.");
+      alert("Search failed.");
     } finally {
       setLoading(false);
     }
@@ -37,6 +66,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
           receiver_id,
         }),
       });
+      await fetchPendingRequests();
       setPendingRequests((prev) => [...prev, receiver_id]);
     } catch (error) {
       alert("Failed to send request");
@@ -92,7 +122,9 @@ const AddFriend = ({ currentUserId, onClose }) => {
               <div className="friend-name">{user.display_name}</div>
               <div className="friend-username">@{user.username}</div>
             </div>
-            {pendingRequests.includes(user.id) ? (
+            {friends.includes(user.id) ? (
+              <span className="friend-status">Already Friends</span>
+            ) : pendingRequests.includes(user.id) ? (
               <button
                 className="cancel-btn"
                 onClick={() => handleCancelRequest(user.id)}

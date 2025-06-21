@@ -8,14 +8,14 @@ const fs = require("fs");
 const { Server } = require("socket.io");
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
-const { pwnedPassword } = require('hibp');
+const { pwnedPassword } = require("hibp");
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
-const speakeasy = require("speakeasy")
-const logger = require('./logger');
+const speakeasy = require("speakeasy");
+const logger = require("./logger");
 
 // Bcrypt Dependency + Configuration
-const bcrypt = require('bcrypt');
+const bcrypt = require("bcrypt");
 const saltRounds = 10;
 
 // Cloudflare Turnstile
@@ -23,7 +23,7 @@ const axios = require("axios");
 
 /* Initialize App */
 const app = express();
-app.disable('x-powered-by');
+app.disable("x-powered-by");
 const server = http.createServer(app);
 const PORT = 5000;
 const FRONTEND_BASE_URL =
@@ -39,10 +39,12 @@ const io = new Server(server, {
   credentials: true,
 });
 
-app.use(cors({
-  origin: FRONTEND_BASE_URL,
-  credentials: true
-}));
+app.use(
+  cors({
+    origin: FRONTEND_BASE_URL,
+    credentials: true,
+  })
+);
 
 app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
@@ -103,7 +105,7 @@ app.use((err, req, res, next) => {
     error: err.message,
     stack: err.stack,
     path: req.originalUrl,
-    ip: req.ip
+    ip: req.ip,
   });
   res.status(500).send("Internal Server Error");
 });
@@ -135,7 +137,11 @@ io.on("connection", (socket) => {
   });
 
   socket.on("send_message", (data) => {
-    logger.info("Message sent", { socketId: socket.id, chatId: data.chat_id, senderId: data.sender_id });
+    logger.info("Message sent", {
+      socketId: socket.id,
+      chatId: data.chat_id,
+      senderId: data.sender_id,
+    });
     io.to(`chat_${data.chat_id}`).emit("receive_message", data);
   });
 
@@ -144,7 +150,6 @@ io.on("connection", (socket) => {
     logger.info("User disconnected", { socketId: socket.id });
   });
 });
-
 
 // Mail Server
 const transporter = nodemailer.createTransport({
@@ -276,14 +281,19 @@ app.post("/login", async (req, res) => {
     );
 
     if (!captchaResponse.data.success) {
-    logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
-    return res.status(403).json({ message: "CAPTCHA verification failed." });
-  }
-
+      logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
+      return res.status(403).json({ message: "CAPTCHA verification failed." });
+    }
   } catch (err) {
     console.error("CAPTCHA verification error:", err.message);
-    logger.error("CAPTCHA verification error", { error: err.message, stack: err.stack, ip: req.ip });
-    return res.status(500).json({ message: "Internal error during CAPTCHA verification." });
+    logger.error("CAPTCHA verification error", {
+      error: err.message,
+      stack: err.stack,
+      ip: req.ip,
+    });
+    return res
+      .status(500)
+      .json({ message: "Internal error during CAPTCHA verification." });
   }
 
   // After CAPTCHA Verification
@@ -309,22 +319,25 @@ app.post("/login", async (req, res) => {
       // Banned user check
       if (user.is_banned) {
         logger.warn("Login failed: Banned account", { ip: req.ip, email });
-        return res.status(403).json({ message: "This account has been banned." });
+        return res
+          .status(403)
+          .json({ message: "This account has been banned." });
       }
 
       // Check email verification
       if (!user.is_verified) {
         logger.warn("Login failed: Email not verified", { ip: req.ip, email });
-        return res.status(403).json({ message: "Please verify your email before logging in." });
+        return res
+          .status(403)
+          .json({ message: "Please verify your email before logging in." });
       }
 
       // Only issue JWT if TOTP is enabled
       if (!user.totp_enabled) {
-
         logger.info("Login: Credentials valid, prompting user to set up TOTP", {
           ip: req.ip,
           userId: user.id,
-          email
+          email,
         });
 
         const setupToken = jwt.sign(
@@ -346,11 +359,10 @@ app.post("/login", async (req, res) => {
 
       // If TOTP is enabled, DO NOT issue final tokens yet
       if (user.totp_enabled) {
-
         logger.info("Login: Credentials valid, prompting user for TOTP code", {
           ip: req.ip,
           userId: user.id,
-          email
+          email,
         });
 
         const totpToken = jwt.sign(
@@ -367,7 +379,7 @@ app.post("/login", async (req, res) => {
         return res.status(200).json({
           totpRequired: true,
           totpToken,
-          userId: user.id
+          userId: user.id,
         });
       }
     });
@@ -416,7 +428,9 @@ function authenticateSetupToken(req, res, next) {
 
   jwt.verify(token, process.env.JWT_SETUP_SECRET, (err, decoded) => {
     if (err || decoded.purpose !== "totp_setup") {
-      return res.status(403).json({ message: "Invalid or expired setup token." });
+      return res
+        .status(403)
+        .json({ message: "Invalid or expired setup token." });
     }
 
     req.user = decoded; // Attach decoded info to req for downstream access
@@ -430,14 +444,19 @@ app.post("/totp/setup", authenticateSetupToken, (req, res) => {
   const secret = speakeasy.generateSecret({
     length: 20,
     name: `SIT&Chat (${req.user.email})`,
-    issuer: 'SIT&Chat',
+    issuer: "SIT&Chat",
   });
 
-  db.query("UPDATE user SET totp_secret = ? WHERE id = ?", [secret.base32, userId], (err) => {
-    if (err) return res.status(500).json({ message: "Failed to save TOTP secret" });
+  db.query(
+    "UPDATE user SET totp_secret = ? WHERE id = ?",
+    [secret.base32, userId],
+    (err) => {
+      if (err)
+        return res.status(500).json({ message: "Failed to save TOTP secret" });
 
-    res.json({ otpauth_url: secret.otpauth_url }); // Send to frontend for QR
-  });
+      res.json({ otpauth_url: secret.otpauth_url }); // Send to frontend for QR
+    }
+  );
 });
 
 /* Obtain TOTP Status */
@@ -445,13 +464,17 @@ app.get("/totp/status", authenticateSetupToken, (req, res) => {
   const userId = req.user?.id;
   if (!userId) return res.status(401).json({ message: "Not authenticated" });
 
-  db.query("SELECT totp_enabled FROM user WHERE id = ?", [userId], (err, results) => {
-    if (err) return res.status(500).json({ message: "Database error" });
-    if (results.length === 0) return res.status(404).json({ message: "User not found" });
-    res.json({ totp_enabled: !!results[0].totp_enabled });
-  });
+  db.query(
+    "SELECT totp_enabled FROM user WHERE id = ?",
+    [userId],
+    (err, results) => {
+      if (err) return res.status(500).json({ message: "Database error" });
+      if (results.length === 0)
+        return res.status(404).json({ message: "User not found" });
+      res.json({ totp_enabled: !!results[0].totp_enabled });
+    }
+  );
 });
-
 
 /* TOTP Verification - First Time Setup */
 app.post("/totp/verify", authenticateSetupToken, (req, res) => {
@@ -459,35 +482,47 @@ app.post("/totp/verify", authenticateSetupToken, (req, res) => {
   const userId = req.user.id;
 
   if (!/^\d{6}$/.test(token)) {
-    return res.status(400).json({ message: "Invalid TOTP format. Must be a 6-digit number." });
+    return res
+      .status(400)
+      .json({ message: "Invalid TOTP format. Must be a 6-digit number." });
   }
 
-  db.query("SELECT totp_secret FROM user WHERE id = ?", [userId], (err, results) => {
-    if (err || results.length === 0) {
-      return res.status(500).json({ message: "Failed to retrieve TOTP secret" });
-    }
-
-    const secret = results[0].totp_secret;
-
-    const isValid = speakeasy.totp.verify({
-      secret,
-      encoding: "base32",
-      token,
-      window: 1, // allow slight time skew
-    });
-
-    if (!isValid) {
-      return res.status(401).json({ message: "Invalid TOTP token" });
-    }
-
-    db.query("UPDATE user SET totp_enabled = 1 WHERE id = ?", [userId], (err) => {
-      if (err) {
-        return res.status(500).json({ message: "Failed to enable TOTP" });
+  db.query(
+    "SELECT totp_secret FROM user WHERE id = ?",
+    [userId],
+    (err, results) => {
+      if (err || results.length === 0) {
+        return res
+          .status(500)
+          .json({ message: "Failed to retrieve TOTP secret" });
       }
-      
-      return res.json({ message: "TOTP verified and enabled" });
-    });
-  });
+
+      const secret = results[0].totp_secret;
+
+      const isValid = speakeasy.totp.verify({
+        secret,
+        encoding: "base32",
+        token,
+        window: 1, // allow slight time skew
+      });
+
+      if (!isValid) {
+        return res.status(401).json({ message: "Invalid TOTP token" });
+      }
+
+      db.query(
+        "UPDATE user SET totp_enabled = 1 WHERE id = ?",
+        [userId],
+        (err) => {
+          if (err) {
+            return res.status(500).json({ message: "Failed to enable TOTP" });
+          }
+
+          return res.json({ message: "TOTP verified and enabled" });
+        }
+      );
+    }
+  );
 });
 
 /* 2FA Code Verification */
@@ -501,89 +536,96 @@ app.post("/totp/verify-login", (req, res) => {
   }
 
   if (!/^\d{6}$/.test(userToken)) {
-    return res.status(400).json({ message: "Invalid TOTP format. Must be a 6-digit number." });
+    return res
+      .status(400)
+      .json({ message: "Invalid TOTP format. Must be a 6-digit number." });
   }
-
 
   jwt.verify(token, process.env.JWT_SETUP_SECRET, (err, decoded) => {
     if (err || decoded.purpose !== "totp_login") {
-      return res.status(403).json({ message: "Invalid or expired TOTP login token." });
+      return res
+        .status(403)
+        .json({ message: "Invalid or expired TOTP login token." });
     }
 
     const userId = decoded.id;
 
     // Fetch user's secret from DB
-    db.query("SELECT totp_secret, user_role_id, is_premium, is_banned FROM user WHERE id = ?", [userId], (err, results) => {
-      if (err || results.length === 0) {
-        return res.status(500).json({ message: "User lookup failed." });
-      }
+    db.query(
+      "SELECT totp_secret, user_role_id, is_premium, is_banned FROM user WHERE id = ?",
+      [userId],
+      (err, results) => {
+        if (err || results.length === 0) {
+          return res.status(500).json({ message: "User lookup failed." });
+        }
 
-      const user = results[0];
-      const secret = user.totp_secret;
+        const user = results[0];
+        const secret = user.totp_secret;
 
-      const isValid = speakeasy.totp.verify({
-        secret,
-        encoding: "base32",
-        token: userToken,
-        window: 1
-      });
+        const isValid = speakeasy.totp.verify({
+          secret,
+          encoding: "base32",
+          token: userToken,
+          window: 1,
+        });
 
-      if (!isValid) {
-        return res.status(401).json({ message: "Invalid TOTP code." });
-      }
+        if (!isValid) {
+          return res.status(401).json({ message: "Invalid TOTP code." });
+        }
 
-      // TOTP verified, issue real JWTs
-      const accessToken = jwt.sign(
-        {
+        // TOTP verified, issue real JWTs
+        const accessToken = jwt.sign(
+          {
+            id: userId,
+            email: decoded.email,
+            role: user.user_role_id,
+            isPremium: user.is_premium,
+            isBanned: user.is_banned,
+          },
+          process.env.JWT_ACCESSE_SECRET,
+          { expiresIn: "1m" }
+        );
+
+        const rememberMe = decoded.rememberMe;
+
+        const refreshToken = jwt.sign(
+          {
+            id: userId,
+            email: decoded.email,
+            role: user.user_role_id,
+            isPremium: user.is_premium,
+            isBanned: user.is_banned,
+          },
+          process.env.JWT_REFRESH_SECRET,
+          rememberMe ? { expiresIn: "7d" } : {} // 7 days if rememberMe, else 10 seconds
+        );
+
+        res.cookie("access_token", accessToken, {
+          httpOnly: true,
+          secure: false,
+          sameSite: "Strict",
+          maxAge: 60 * 1000,
+        });
+
+        // Set refresh_token cookie: 7 days if rememberMe, else session cookie (no maxAge)
+        const cookieOptions = {
+          httpOnly: true,
+          secure: false,
+          sameSite: "Strict",
+        };
+        if (rememberMe) {
+          cookieOptions.maxAge = 7 * 24 * 60 * 60 * 1000;
+        }
+        res.cookie("refresh_token", refreshToken, cookieOptions);
+
+        res.json({
           id: userId,
-          email: decoded.email,
-          role: user.user_role_id,
           isPremium: user.is_premium,
-          isBanned: user.is_banned,
-        },
-        process.env.JWT_ACCESSE_SECRET,
-        { expiresIn: "1m" }
-      );
-
-      const rememberMe = decoded.rememberMe;
-
-      const refreshToken = jwt.sign(
-        {
-          id: userId,
-          email: decoded.email,
           role: user.user_role_id,
-          isPremium: user.is_premium,
-          isBanned: user.is_banned,
-        },
-        process.env.JWT_REFRESH_SECRET,
-        rememberMe ? { expiresIn: "7d" } : {} // 7 days if rememberMe, else 10 seconds
-      );
-
-      res.cookie("access_token", accessToken, {
-        httpOnly: true,
-        secure: false,
-        sameSite: "Strict",
-        maxAge: 60 * 1000,
-      });
-
-      // Set refresh_token cookie: 7 days if rememberMe, else session cookie (no maxAge)
-      const cookieOptions = {
-        httpOnly: true,
-        secure: false,
-        sameSite: "Strict",
-      };
-      if (rememberMe) {
-        cookieOptions.maxAge = 7 * 24 * 60 * 60 * 1000;
+          message: "2FA login successful",
+        });
       }
-      res.cookie("refresh_token", refreshToken, cookieOptions);
-
-      res.json({
-        id: userId,
-        isPremium: user.is_premium,
-        role: user.user_role_id,
-        message: "2FA login successful"
-      });
-    });
+    );
   });
 });
 
@@ -613,7 +655,10 @@ app.post("/forgotpassword", (req, res) => {
   const domainRegex = /@sit\.singaporetech\.edu\.sg$/;
   if (!domainRegex.test(email)) {
     console.log("Invalid domain format:", email);
-    logger.info("Registration attempt failed: invalid SIT email format", { email, ip: req.ip });
+    logger.info("Registration attempt failed: invalid SIT email format", {
+      email,
+      ip: req.ip,
+    });
 
     return res
       .status(400)
@@ -629,61 +674,80 @@ app.post("/forgotpassword", (req, res) => {
       console.log(
         "Email found in DB, reset email has been sent. : ${email} (User ID: ${userId})"
       );
-      logger.info("Password reset requested: email found in DB, reset email sent", {
-        email,
-        userId,
-        ip: req.ip
-      });
+      logger.info(
+        "Password reset requested: email found in DB, reset email sent",
+        {
+          email,
+          userId,
+          ip: req.ip,
+        }
+      );
 
       const resetToken = jwt.sign({ userId }, process.env.JWT_SECRET, {
         expiresIn: "15m",
       });
-       const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes from now
 
-    // Insert token into reset_tokens table
+      // Insert token into reset_tokens table
       const insertTokenQuery = `
       INSERT INTO reset_tokens (user_id, token, used, expires_at)
       VALUES (?, ?, 0, ?)`;
       db.query(insertTokenQuery, [userId, resetToken, expiresAt], (err) => {
-      if (err) {
-        console.error("Failed to save reset token:", err);
-        logger.error("Failed to save reset token", { error: err, userId, email, ip: req.ip });
-        return res.status(500).json({ message: "Server received error." });
-      }
+        if (err) {
+          console.error("Failed to save reset token:", err);
+          logger.error("Failed to save reset token", {
+            error: err,
+            userId,
+            email,
+            ip: req.ip,
+          });
+          return res.status(500).json({ message: "Server received error." });
+        }
 
-      const resetLink = `${FRONTEND_BASE_URL}/resetpassword?token=${resetToken}`;
+        const resetLink = `${FRONTEND_BASE_URL}/resetpassword?token=${resetToken}`;
 
-      const mailOptions = {
-        from: '"SIT&Chat Support" <no-reply@sitandchat.com>',
-        to: email,
-        subject: "Password Reset Request",
-        html: `<p>We received a request to reset your password for your account.</p>
+        const mailOptions = {
+          from: '"SIT&Chat Support" <no-reply@sitandchat.com>',
+          to: email,
+          subject: "Password Reset Request",
+          html: `<p>We received a request to reset your password for your account.</p>
                <p>Click the link <a href="${resetLink}">here</a> to reset your password.</p>
                <p>The link will expiry in 15 minutes. </p>
                <p>If you did not make the request, you can safely ignore this email. </p>`,
-      };
+        };
 
-      transporter.sendMail(mailOptions, (error, info) => {
-        if (error) {
-          console.error("Error sending email:", error);
-          logger.error("Error sending password reset email", { error, to: email, ip: req.ip });
-          return res
-            .status(500)
-            .json({ message: "Failed to send reset email." });
-        }
-        console.log("Reset email sent successfully:", info.response);
-        logger.info("Reset email sent successfully", { to: email, response: info.response, ip: req.ip });
+        transporter.sendMail(mailOptions, (error, info) => {
+          if (error) {
+            console.error("Error sending email:", error);
+            logger.error("Error sending password reset email", {
+              error,
+              to: email,
+              ip: req.ip,
+            });
+            return res
+              .status(500)
+              .json({ message: "Failed to send reset email." });
+          }
+          console.log("Reset email sent successfully:", info.response);
+          logger.info("Reset email sent successfully", {
+            to: email,
+            response: info.response,
+            ip: req.ip,
+          });
 
-        res.json({
-          // userId,
-          message:
-            "If the email exists in our system, please check your email to reset the password.",
+          res.json({
+            // userId,
+            message:
+              "If the email exists in our system, please check your email to reset the password.",
+          });
         });
-      });
       });
     } else {
       console.log(`Email not found in DB: ${email}`);
-      logger.info("Password reset requested: email not found in DB", { email, ip: req.ip });
+      logger.info("Password reset requested: email not found in DB", {
+        email,
+        ip: req.ip,
+      });
       res.json({
         message:
           "If the email exists in our system, please check your email to reset the password.",
@@ -691,7 +755,6 @@ app.post("/forgotpassword", (req, res) => {
     }
   });
 });
-
 
 /* Email Verification: Validation Endpoint */
 app.get("/verifyemail", (req, res) => {
@@ -709,12 +772,19 @@ app.get("/verifyemail", (req, res) => {
   db.query(query, [token], (err, results) => {
     if (err) {
       console.error("DB error during email verification:", err);
-      logger.error("DB error during email verification", { error: err, token, ip: req.ip });
+      logger.error("DB error during email verification", {
+        error: err,
+        token,
+        ip: req.ip,
+      });
       return res.status(500).send("Internal server error.");
     }
 
     if (results.length === 0) {
-      logger.info("Email verification failed: invalid or already used token", { token, ip: req.ip });
+      logger.info("Email verification failed: invalid or already used token", {
+        token,
+        ip: req.ip,
+      });
       return res.status(400).send("Invalid or already used token.");
     }
 
@@ -730,15 +800,22 @@ app.get("/verifyemail", (req, res) => {
       SET is_verified = TRUE, verification_token = NULL, token_expiry = NULL
       WHERE id = ?
     `;
-    
+
     db.query(updateQuery, [user.id], (err2) => {
       if (err2) {
         console.error("Failed to update user verification:", err2);
-        logger.error("Failed to update user verification", { error: err2, userId: user.id, ip: req.ip });
+        logger.error("Failed to update user verification", {
+          error: err2,
+          userId: user.id,
+          ip: req.ip,
+        });
         return res.status(500).send("Verification failed.");
       }
 
-      logger.info("Email verified successfully", { userId: user.id, ip: req.ip });
+      logger.info("Email verified successfully", {
+        userId: user.id,
+        ip: req.ip,
+      });
       // Redirect to frontend or display confirmation
       return res.status(200).send("Email verified successfully.");
     });
@@ -752,7 +829,7 @@ app.post("/resend-verification", (req, res) => {
   // Validate: must be SIT email (7-digit number)
   const sitEmailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
 
-   if (!email || !sitEmailRegex.test(email.trim())) {
+  if (!email || !sitEmailRegex.test(email.trim())) {
     return res.status(400).send("Invalid email format.");
   }
 
@@ -763,7 +840,8 @@ app.post("/resend-verification", (req, res) => {
     if (results.length === 0) return res.status(404).send("Email not found.");
 
     const user = results[0];
-    if (user.is_verified) return res.status(400).send("Email already verified.");
+    if (user.is_verified)
+      return res.status(400).send("Email already verified.");
 
     // Generate token and expiry
     const crypto = require("crypto");
@@ -795,11 +873,19 @@ app.post("/resend-verification", (req, res) => {
 
       transporter.sendMail(mailOptions, (error, info) => {
         if (error) {
-          logger.error("Error sending verification email (resend)", { error, to: email, ip: req.ip });
+          logger.error("Error sending verification email (resend)", {
+            error,
+            to: email,
+            ip: req.ip,
+          });
           return res.status(500).send("Server error.");
         }
 
-        logger.info("Verification email resent successfully", { to: email, response: info.response, ip: req.ip });
+        logger.info("Verification email resent successfully", {
+          to: email,
+          response: info.response,
+          ip: req.ip,
+        });
         res.send("Verification email resent. Please check your inbox.");
         console.log("Resent verification: ", info.response);
       });
@@ -827,42 +913,49 @@ app.post("/resetpassword", async (req, res) => {
     if (err.name === "TokenExpiredError") {
       return res.status(401).json({ message: "Reset link has expired." });
     }
-      return res.status(401).json({ message: "Invalid or tampered token!" });
+    return res.status(401).json({ message: "Invalid or tampered token!" });
   }
-   // Check the token in DB
-    const selectTokenQuery = `
+  // Check the token in DB
+  const selectTokenQuery = `
       SELECT * FROM reset_tokens
       WHERE token = ? AND used = 0 AND expires_at > NOW()`;
-    db.query(selectTokenQuery, [token], async (err, results) => {
-      if (err) return res.status(500).json({ message: "Server received error." });
-      if (results.length === 0) {
-        return res.status(400).json({ message: "Invalid or expired token." });
+  db.query(selectTokenQuery, [token], async (err, results) => {
+    if (err) return res.status(500).json({ message: "Server received error." });
+    if (results.length === 0) {
+      return res.status(400).json({ message: "Invalid or expired token." });
+    }
+
+    // verify JWT if token is still valid in DB
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch (err) {
+      if (err.name === "TokenExpiredError") {
+        return res.status(401).json({ message: "Reset link has expired." });
       }
+      return res.status(401).json({ message: "Invalid or tampered token!" });
+    }
+    const userId = decoded.userId;
 
-      // verify JWT if token is still valid in DB
-      try {
-        decoded = jwt.verify(token, process.env.JWT_SECRET);
-      } catch (err) {
-        if (err.name === "TokenExpiredError") {
-          return res.status(401).json({ message: "Reset link has expired." });
-        }
-          return res.status(401).json({ message: "Invalid or tampered token!" });
-      }
-      const userId = decoded.userId;
+    // Alignment with NIST Guidelines
+    const ComplexPasswordRegex = /^.{8,64}$/;
+    if (!ComplexPasswordRegex.test(newPassword)) {
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 8 characters (max 64)." });
+    }
 
-  // Alignment with NIST Guidelines
-  const ComplexPasswordRegex = /^.{8,64}$/;
-  if (!ComplexPasswordRegex.test(newPassword)) {
-    return res.status(400).json({ message: "Password must be at least 8 characters (max 64)." });
-  }
+    // Breach Detection: HIBP
+    const breachCount = await pwnedPassword(newPassword);
+    if (breachCount > 0) {
+      return res
+        .status(400)
+        .json({
+          message:
+            "This password has appeared in a data breach. Please choose a different one.",
+        });
+    }
 
-  // Breach Detection: HIBP
-  const breachCount = await pwnedPassword(newPassword);
-  if (breachCount > 0) {
-    return res.status(400).json({ message: "This password has appeared in a data breach. Please choose a different one."});
-  }
-
-  // Get current hashed password
+    // Get current hashed password
     const ExistingPasswordQuery = "SELECT password FROM user WHERE id = ?";
     db.query(ExistingPasswordQuery, [userId], async (err, userResults) => {
       if (err) return res.status(500).json({ message: "Server error." });
@@ -873,9 +966,17 @@ app.post("/resetpassword", async (req, res) => {
       const currentHashedPassword = userResults[0].password;
 
       // Compare with current password
-      const SamePassword = await bcrypt.compare(newPassword, currentHashedPassword);
+      const SamePassword = await bcrypt.compare(
+        newPassword,
+        currentHashedPassword
+      );
       if (SamePassword) {
-        return res.status(400).json({ message: "Your new password cannot be the same as your current password." });
+        return res
+          .status(400)
+          .json({
+            message:
+              "Your new password cannot be the same as your current password.",
+          });
       }
 
       // Check password history (last 5)
@@ -885,13 +986,20 @@ app.post("/resetpassword", async (req, res) => {
         ORDER BY changed_at DESC
         LIMIT 5`;
       db.query(passhistoryQuery, [userId], async (err, historyResults) => {
-        if (err) return res.status(500).json({ message: "Error checking password history." });
+        if (err)
+          return res
+            .status(500)
+            .json({ message: "Error checking password history." });
 
         for (const record of historyResults) {
-          const reused = await bcrypt.compare(newPassword, record.password_hash);
+          const reused = await bcrypt.compare(
+            newPassword,
+            record.password_hash
+          );
           if (reused) {
             return res.status(400).json({
-              message: "This password was recently used. Please enter a new password that hasn't been used in the last 5 changes."
+              message:
+                "This password was recently used. Please enter a new password that hasn't been used in the last 5 changes.",
             });
           }
         }
@@ -903,35 +1011,50 @@ app.post("/resetpassword", async (req, res) => {
         db.query(insertHistoryQuery, [userId, currentHashedPassword], (err) => {
           if (err) {
             console.error("Failed to store password history:", err);
-            logger.error("Failed to store password history", { error: err, userId, ip: req.ip });
+            logger.error("Failed to store password history", {
+              error: err,
+              userId,
+              ip: req.ip,
+            });
           }
         });
 
-  // Performing salting + hashing
-  bcrypt.hash(newPassword, saltRounds, (err, hashedPassword) => {
-  if (err) return res.status(500).json({ message: "Error hashing password" });
+        // Performing salting + hashing
+        bcrypt.hash(newPassword, saltRounds, (err, hashedPassword) => {
+          if (err)
+            return res.status(500).json({ message: "Error hashing password" });
 
-  // Update password
-  const query = "UPDATE user SET password = ? WHERE id = ?";
-  db.query(query, [hashedPassword, userId], (err, result) => {
-    if (err) return res.status(500).json({ message: "Server received error." });
-      if (result.affectedRows === 0){
-        return res.status(500).json({ message: "Failed to update password." });
-         }
-      // Mark token as used
-      const updateToken = "UPDATE reset_tokens SET used = 1 WHERE token = ?";
-      db.query(updateToken, [token], (err) => {
-        if (err) {
-          console.error("Unable to mark token as used:", err);
-          logger.error("Unable to mark reset token as used", { error: err, token, ip: req.ip });
-        }
+          // Update password
+          const query = "UPDATE user SET password = ? WHERE id = ?";
+          db.query(query, [hashedPassword, userId], (err, result) => {
+            if (err)
+              return res
+                .status(500)
+                .json({ message: "Server received error." });
+            if (result.affectedRows === 0) {
+              return res
+                .status(500)
+                .json({ message: "Failed to update password." });
+            }
+            // Mark token as used
+            const updateToken =
+              "UPDATE reset_tokens SET used = 1 WHERE token = ?";
+            db.query(updateToken, [token], (err) => {
+              if (err) {
+                console.error("Unable to mark token as used:", err);
+                logger.error("Unable to mark reset token as used", {
+                  error: err,
+                  token,
+                  ip: req.ip,
+                });
+              }
+            });
+            res.json({ message: "Password successfully updated." });
+          });
+        });
       });
-      res.json({ message: "Password successfully updated." });
     });
   });
-  });
-});
-});
 });
 // Token verifications ----------------------------------------------------------------------------------------
 app.get("/verifytoken", (req, res) => {
@@ -945,9 +1068,11 @@ app.get("/verifytoken", (req, res) => {
     jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     if (err.name === "TokenExpiredError") {
-      return res.status(401).json({ valid: false, message: "Token had expired." });
+      return res
+        .status(401)
+        .json({ valid: false, message: "Token had expired." });
     }
-      return res.status(401).json({ valid: false, message: "Invalid token." });
+    return res.status(401).json({ valid: false, message: "Invalid token." });
   }
   // check token validity in the DB
   const query = `
@@ -956,14 +1081,23 @@ app.get("/verifytoken", (req, res) => {
   db.query(query, [token], (err, results) => {
     if (err) {
       console.error("Error checking token in DB:", err);
-      logger.error("Error checking reset token in DB", { error: err, token, ip: req.ip });
-      return res.status(500).json({ valid: false, message: "Server received an error." });
+      logger.error("Error checking reset token in DB", {
+        error: err,
+        token,
+        ip: req.ip,
+      });
+      return res
+        .status(500)
+        .json({ valid: false, message: "Server received an error." });
     }
 
     if (results.length === 0) {
       return res
         .status(400)
-        .json({ valid: false, message: "Token had already been used or expired." });
+        .json({
+          valid: false,
+          message: "Token had already been used or expired.",
+        });
     }
 
     return res.json({ valid: true });
@@ -1011,11 +1145,22 @@ app.get("/check_email", (req, res) => {
 
 // Form Submission - Server Sided Check
 app.post("/register", async (req, res) => {
-  const { username, display_name, email, password, dob, gender, turnstileToken } = req.body;
+  const {
+    username,
+    display_name,
+    email,
+    password,
+    dob,
+    gender,
+    turnstileToken,
+  } = req.body;
 
   // Cloudflare Turnstile Check
-   if (!turnstileToken) {
-    logger.info("Registration failed: missing CAPTCHA token", { email, ip: req.ip });
+  if (!turnstileToken) {
+    logger.info("Registration failed: missing CAPTCHA token", {
+      email,
+      ip: req.ip,
+    });
     return res.status(400).send("Missing CAPTCHA token.");
   }
 
@@ -1030,12 +1175,19 @@ app.post("/register", async (req, res) => {
     );
 
     if (!captchaRes.data.success) {
-      logger.info("Registration failed: CAPTCHA verification failed", { email, ip: req.ip });
+      logger.info("Registration failed: CAPTCHA verification failed", {
+        email,
+        ip: req.ip,
+      });
       return res.status(403).send("CAPTCHA verification failed.");
     }
   } catch (err) {
     console.error("Turnstile verification error:", err.message); // edit (jun) 9/6/25 6:23pm: replace with logging in the future
-    logger.error("Turnstile verification error", { error: err.message, stack: err.stack, ip: req.ip });
+    logger.error("Turnstile verification error", {
+      error: err.message,
+      stack: err.stack,
+      ip: req.ip,
+    });
     return res.status(500).send("Internal CAPTCHA verification error.");
   }
 
@@ -1064,7 +1216,9 @@ app.post("/register", async (req, res) => {
   // Limit username & display name characters
   const allowedUsername = /^[a-zA-Z0-9_]{1,50}$/;
   if (!allowedUsername.test(username)) {
-    return res.status(400).send("Username can only contain letters, numbers, and underscores.");
+    return res
+      .status(400)
+      .send("Username can only contain letters, numbers, and underscores.");
   }
 
   // Email format validation
@@ -1089,7 +1243,9 @@ app.post("/register", async (req, res) => {
   if (breachCount > 0) {
     return res
       .status(400)
-      .send("This password has appeared in a data breach. Please choose a different one.");
+      .send(
+        "This password has appeared in a data breach. Please choose a different one."
+      );
   }
 
   // Age validation
@@ -1108,11 +1264,18 @@ app.post("/register", async (req, res) => {
   const checkUsernameQuery = "SELECT id FROM user WHERE username = ?";
   db.query(checkUsernameQuery, [username], (err, usernameResults) => {
     if (err) {
-      logger.error("Registration DB error: checking username", { error: err, username, ip: req.ip });
+      logger.error("Registration DB error: checking username", {
+        error: err,
+        username,
+        ip: req.ip,
+      });
       return res.status(500).send("Error checking username.");
     }
     if (usernameResults.length > 0) {
-      logger.info("Registration failed: username exists", { username, ip: req.ip });
+      logger.info("Registration failed: username exists", {
+        username,
+        ip: req.ip,
+      });
       return res.status(409).send("Username already exists.");
     }
 
@@ -1120,7 +1283,11 @@ app.post("/register", async (req, res) => {
     const checkEmailQuery = "SELECT id FROM user WHERE email = ?";
     db.query(checkEmailQuery, [email], (err2, emailResults) => {
       if (err2) {
-        logger.error("Registration DB error: checking email", { error: err2, email, ip: req.ip });
+        logger.error("Registration DB error: checking email", {
+          error: err2,
+          email,
+          ip: req.ip,
+        });
         return res.status(500).send("Error checking email.");
       }
       if (emailResults.length > 0) {
@@ -1154,12 +1321,16 @@ app.post("/register", async (req, res) => {
             defaultProfilePic,
             user_role_id,
             verificationToken,
-            tokenExpiry
+            tokenExpiry,
           ],
           (err3) => {
             if (err3) return res.status(500).send("Registration failed.");
 
-            logger.info("User registered successfully (DB insert)", { email, username, ip: req.ip });
+            logger.info("User registered successfully (DB insert)", {
+              email,
+              username,
+              ip: req.ip,
+            });
 
             // Email Verification
             const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${verificationToken}`;
@@ -1178,14 +1349,24 @@ app.post("/register", async (req, res) => {
             transporter.sendMail(mailOptions, (error, info) => {
               if (error) {
                 console.error("Failed to send verification email:", error);
-                logger.error("Failed to send verification email (registration)", { error, to: email, ip: req.ip });
+                logger.error(
+                  "Failed to send verification email (registration)",
+                  { error, to: email, ip: req.ip }
+                );
                 return res
                   .status(500)
                   .send("Failed to send verification email.");
               }
               console.log("Verification email sent:", info.response);
-              logger.info("Verification email sent (registration)", { to: email, response: info.response, ip: req.ip });
-              res.send({ message: "User registered. Please check your email to verify your account." });
+              logger.info("Verification email sent (registration)", {
+                to: email,
+                response: info.response,
+                ip: req.ip,
+              });
+              res.send({
+                message:
+                  "User registered. Please check your email to verify your account.",
+              });
             });
           }
         );
@@ -1217,7 +1398,7 @@ app.put("/user/:id/display_name", (req, res) => {
     logger.info("User display name updated", {
       userId: id,
       newDisplayName: display_name,
-      ip: req.ip
+      ip: req.ip,
     });
   });
 });
@@ -1233,7 +1414,7 @@ app.put("/user/:id/is_premium", (req, res) => {
     logger.info("User premium status updated", {
       userId: id,
       newStatus: is_premium,
-      ip: req.ip
+      ip: req.ip,
     });
   });
 });
@@ -1248,7 +1429,7 @@ app.put("/user/:id/profile_image", (req, res) => {
     res.send({ success: true });
     logger.info("User profile image updated", {
       userId: id,
-      ip: req.ip
+      ip: req.ip,
     });
   });
 });
@@ -1266,7 +1447,7 @@ app.post("/purchaseFeature", (req, res) => {
   });
 });
 
-const ComplexPasswordRegex = /^.{8,64}$/
+const ComplexPasswordRegex = /^.{8,64}$/;
 app.post("/user/change-password", authenticateToken, (req, res) => {
   const userId = req.user.id;
   const { oldPassword, newPassword } = req.body;
@@ -1291,29 +1472,46 @@ app.post("/user/change-password", authenticateToken, (req, res) => {
     // Bcrypt Update: Next, compare Bcrypt hash values to check whether it matches
     bcrypt.compare(oldPassword, user.password, async (err, isMatch) => {
       if (err || !isMatch) {
-        return res.status(400).json({ success: false, message: "Old password does not match." });
+        return res
+          .status(400)
+          .json({ success: false, message: "Old password does not match." });
       }
 
       // Optional: Validate new password strength
       if (!ComplexPasswordRegex.test(newPassword)) {
-        return res.status(400).json({ success: false, message: "New password must be 8-64 characters." });
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "New password must be 8-64 characters.",
+          });
       }
 
       // Breach Detection: HIBP
       const breachCount = await pwnedPassword(newPassword);
       if (breachCount > 0) {
-        return res.status(400).json({ message: "This password has appeared in a data breach. Please choose a different one."});
+        return res
+          .status(400)
+          .json({
+            message:
+              "This password has appeared in a data breach. Please choose a different one.",
+          });
       }
 
       // Hash new password
       bcrypt.hash(newPassword, saltRounds, (err, hashedPassword) => {
-        if (err) return res.status(500).json({ success: false, message: "Server error." });
+        if (err)
+          return res
+            .status(500)
+            .json({ success: false, message: "Server error." });
 
         // Update password
         const updateQuery = "UPDATE user SET password = ? WHERE id = ?";
         db.query(updateQuery, [hashedPassword, userId], (err2) => {
           if (err2)
-            return res.status(500).json({ success: false, message: "Failed to update password." });
+            return res
+              .status(500)
+              .json({ success: false, message: "Failed to update password." });
           res.json({ success: true });
         });
       });
@@ -1344,7 +1542,7 @@ app.post("/user/check-password", (req, res) => {
     bcrypt.compare(oldPassword, hashedPassword, (err, match) => {
       if (err || !match) {
         return res
-        .status(400)
+          .status(400)
           .json({ success: false, message: "Old password does not match." });
       }
 
@@ -1358,19 +1556,44 @@ app.post("/user/check-password", (req, res) => {
 // Send friend request
 app.post("/friend_requests", (req, res) => {
   const { sender_id, receiver_id } = req.body;
-  const query = `
+
+  // Check if sender and receiver are the same
+  if (sender_id === receiver_id) {
+    return res
+      .status(400)
+      .send("You cannot send a friend request to yourself.");
+  }
+
+  // Check if a friend request already exists
+  const checkQuery = `
+    SELECT * FROM friend_request
+    WHERE (sender_id = ? AND receiver_id = ?)
+       OR (sender_id = ? AND receiver_id = ?)
+  `;
+  db.query(
+    checkQuery,
+    [sender_id, receiver_id, receiver_id, sender_id],
+    (err, results) => {
+      if (err) return res.status(500).send(err);
+      if (results.length > 0) {
+        return res.status(400).send("Friend request already exists.");
+      }
+
+      const query = `
     INSERT INTO friend_request (sender_id, receiver_id, requested_at)
     VALUES (?, ?, NOW())
   `;
-  db.query(query, [sender_id, receiver_id], (err, result) => {
-    if (err) return res.status(500).send(err);
-    res.send({ id: result.insertId });
-    logger.info("Friend request sent", {
-      senderId: sender_id,
-      receiverId: receiver_id,
-      ip: req.ip
-    });
-  });
+      db.query(query, [sender_id, receiver_id], (err, result) => {
+        if (err) return res.status(500).send(err);
+        res.send({ id: result.insertId });
+        logger.info("Friend request sent", {
+          senderId: sender_id,
+          receiverId: receiver_id,
+          ip: req.ip,
+        });
+      });
+    }
+  );
 });
 
 // Get friend requests received by a user
@@ -1410,7 +1633,7 @@ app.post("/acceptFriend", (req, res) => {
       logger.info("Friend request accepted", {
         user1Id: user1_id,
         user2Id: user2_id,
-        ip: req.ip
+        ip: req.ip,
       });
     });
   });
@@ -1429,7 +1652,7 @@ app.post("/cancelFriendRequest", (req, res) => {
     logger.info("Friend request cancelled", {
       senderId: sender_id,
       receiverId: receiver_id,
-      ip: req.ip
+      ip: req.ip,
     });
   });
 });
@@ -1554,19 +1777,18 @@ app.post("/create-checkout-session", authenticateToken, async (req, res) => {
     logger.info("Stripe checkout session created", {
       userId,
       sessionId: session.id,
-      ip: req.ip
+      ip: req.ip,
     });
 
     res.json({ url: session.url });
   } catch (error) {
-
     logger.error("Stripe checkout session failed", {
       error: error.message,
       stack: error.stack,
       ip: req.ip,
-      userId: req.user?.id || "unknown"
+      userId: req.user?.id || "unknown",
     });
-    
+
     res.status(500).json({ error: error.message });
   }
 });
@@ -1580,7 +1802,7 @@ app.put("/user/:id/ban", (req, res) => {
     res.send({ success: true });
     logger.warn("User banned by admin", {
       userId: id,
-      ip: req.ip
+      ip: req.ip,
     });
   });
 });
@@ -1594,7 +1816,7 @@ app.put("/user/:id/unban", (req, res) => {
     res.send({ success: true });
     logger.info("User unbanned by admin", {
       userId: id,
-      ip: req.ip
+      ip: req.ip,
     });
   });
 });
@@ -1645,7 +1867,7 @@ app.delete("/user/:id", (req, res) => {
               res.send({ success: true });
               logger.warn("User account deleted", {
                 userId: id,
-                ip: req.ip
+                ip: req.ip,
               });
             });
           }
