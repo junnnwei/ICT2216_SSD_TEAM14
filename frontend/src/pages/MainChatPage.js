@@ -46,6 +46,8 @@ const MainChatPage = ({
   const [messages, setMessages] = useState([]);
   const [friendRequestCount, setFriendRequestCount] = useState(0);
 
+  const [showPremiumSuccess, setShowPremiumSuccess] = useState(false);
+
   //For premium users
   const location = useLocation();
   useEffect(() => {
@@ -56,6 +58,7 @@ const MainChatPage = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_premium: 1 }),
       }).then(() => setUserIsPremium(true));
+                    setShowPremiumSuccess(true);
     }
   }, [location.search, currentUserId]);
 
@@ -400,6 +403,16 @@ const MainChatPage = ({
           onClose={() => setShowFriendList(false)}
         />
       )}
+
+        {showPremiumSuccess && (
+          <div className="premium-popup-overlay">
+            <div className="premium-popup-content">
+              <h2>🎉 Payment Successful!</h2>
+              <p>You are now a Premium User. Enjoy your new features!</p>
+              <button onClick={() => setShowPremiumSuccess(false)}>Close</button>
+            </div>
+          </div>
+        )}
     </div>
   );
 };
