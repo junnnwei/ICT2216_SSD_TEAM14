@@ -68,8 +68,8 @@ const VerifyEmailPage = () => {
 
         {!showCheck && !showCross && (
           <>
-          <h1>Please verify your email</h1>
-          <button onClick={verify}>Verify My Email</button>
+          <h1 className="verify-title">Please verify your email</h1>
+          <button className="verify-button" onClick={verify}>Verify My Email</button>
           </>
         )}
 

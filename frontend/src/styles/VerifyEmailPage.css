@@ -162,3 +162,36 @@
     stroke-dashoffset: 0;
   }
 }
+
+.verify-title {
+  font-size: 2rem;
+  color: #ffffff;
+  margin-bottom: 20px;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+}
+
+.verify-button {
+  padding: 12px 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 255, 150, 0.1);
+  border: 1px solid rgba(0, 255, 150, 0.3);
+  border-radius: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 15px rgba(0, 255, 150, 0.2);
+  transition: all 0.3s ease;
+}
+
+.verify-button:hover {
+  background: rgba(0, 255, 150, 0.2);
+  box-shadow: 0 0 25px rgba(0, 255, 150, 0.4);
+  transform: scale(1.03);
+}
+
+.verify-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  box-shadow: none;
+}

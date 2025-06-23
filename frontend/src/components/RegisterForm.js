@@ -243,7 +243,7 @@ const RegisterForm = () => {
       setTurnstileToken("");
     }
 
-    // Redict to Login page
+    // Redirect to Login page
     if (success) {
       setError("");
       
