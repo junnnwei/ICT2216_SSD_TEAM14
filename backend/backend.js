@@ -861,13 +861,13 @@ app.post("/resend-verification", (req, res) => {
       // Send email
       const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${newToken}`;
       const mailOptions = {
-        from: '"SIT&Chat Verification" <no-reply@sitandchat.com>',
+        from: "SIT&Chat Email Verification",
         to: email,
         subject: "Verify Your SIT&Chat Account",
         html: `
               <p>Welcome ${user.display_name},</p>
               <p>Click the link below to verify your account: <a href="${verificationLink}">Verify Email</a></p>
-              <p>This link will expire in 30 minutes.</p><br>
+              <p>This link will expire in 30 minutes. Kindly ignore this if you did not request for it.</p><br>
               <p>Best Regards,<br>SIT&Chat</p>
         `,
       };
