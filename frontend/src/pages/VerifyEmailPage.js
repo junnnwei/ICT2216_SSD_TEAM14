@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import "../styles/VerifyEmailPage.css";
@@ -12,34 +12,37 @@ const VerifyEmailPage = () => {
   const navigate = useNavigate();
   const hasVerified = useRef(false);
 
-  useEffect(() => {
-    if (!token || hasVerified.current) return;
+  const verify = async () => {
+  if (!token || hasVerified.current) return;
 
-    hasVerified.current = true;
+  hasVerified.current = true;
 
-    const verify = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/verifyemail?token=${token}`);
-        const text = await res.text();
+  try {
+    const res = await fetch(`${API_BASE}/verifyemail`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ token }),
+    });
 
-        if (res.ok) {
-          setShowCheck(true);
-          setStatus("Email verified! Redirecting to login in 3 seconds...");
-          setTimeout(() => {
-            navigate("/login");
-          }, 3000);
-        } else {
-          setShowCross(true);
-          setStatus(text);
-        }
-      } catch (err) {
-        setShowCross(true);
-        setStatus("Server error. Please try again later.");
-      }
-    };
+    const text = await res.text();
 
-    verify();
-  }, [token, navigate]);
+    if (res.ok) {
+      setShowCheck(true);
+      setStatus("Email verified! Redirecting to login in 3 seconds...");
+      setTimeout(() => {
+        navigate("/login");
+      }, 3000);
+    } else {
+      setShowCross(true);
+      setStatus(text);
+    }
+  } catch (err) {
+    setShowCross(true);
+    setStatus("Server error. Please try again later.");
+  }
+};
 
   return (
     <div className="verify-email-page">
@@ -63,9 +66,19 @@ const VerifyEmailPage = () => {
           </div>
         )}
 
-        <h1 className={showCheck ? "verified-message" : showCross ? "error-message" : ""}>
-          {status}
-        </h1>
+        {!showCheck && !showCross && (
+          <>
+          <h1>Please verify your email</h1>
+          <button onClick={verify}>Verify My Email</button>
+          </>
+        )}
+
+        {(showCheck || showCross) && (
+          <h1 className={showCheck ? "verified-message" : "error-message"}>
+            {status}
+          </h1>
+        )}
+
         {showCheck && <p className="subtext">Redirecting to login...</p>}
       </div>
     </div>

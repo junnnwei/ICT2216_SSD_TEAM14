@@ -39,6 +39,8 @@ const io = new Server(server, {
   credentials: true,
 });
 
+app.use(express.json({ limit: "10mb" }));
+
 app.use(
   cors({
     origin: FRONTEND_BASE_URL,
@@ -46,7 +48,6 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
 
 // app.use((req, res, next) => {
@@ -757,8 +758,8 @@ app.post("/forgotpassword", (req, res) => {
 });
 
 /* Email Verification: Validation Endpoint */
-app.get("/verifyemail", (req, res) => {
-  const { token } = req.query;
+app.post("/verifyemail", (req, res) => {
+  const { token } = req.body;
 
   if (!token) {
     return res.status(400).send("Missing verification token.");
