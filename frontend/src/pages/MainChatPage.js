@@ -39,6 +39,7 @@ const MainChatPage = ({
   const [showFriendRequest, setShowFriendRequest] = useState(false);
   const [showFriendList, setShowFriendList] = useState(false);
   const [showSideNavBar, setShowSideNavBar] = useState(false);
+  const [showPremiumTutorial, setShowPremiumTutorial] = useState(false);
 
   // Track current user's data
   // const [currentUserId, setCurrentUserId] = useState(userId);
@@ -319,7 +320,16 @@ const MainChatPage = ({
               🧑‍🤝‍🧑 Friend List
             </button>
             {userIsPremium ? (
-              <div className="premium-badge">🌟 Premium User</div>
+              <div className="premium-badge premium-badge-flex">
+                🌟 Premium User
+                <span
+                  className="info-icon push-right"
+                  title="How to use premium"
+                  onClick={() => setShowPremiumTutorial(true)}
+                >
+                  i
+                </span>
+              </div>
             ) : (
               <button
                 onClick={async () => {
@@ -409,10 +419,24 @@ const MainChatPage = ({
             <div className="premium-popup-content">
               <h2>🎉 Payment Successful!</h2>
               <p>You are now a Premium User. Enjoy your new features!</p>
-              <button onClick={() => setShowPremiumSuccess(false)}>Close</button>
+              <button onClick={() => { setShowPremiumSuccess(false); setShowPremiumTutorial(true);}}>Close</button>
             </div>
           </div>
         )}
+        {showPremiumTutorial && (
+  <div className="premium-popup-overlay">
+    <div className="premium-popup-content">
+      <h2>How to Use Premium: Send Media</h2>
+      <ol style={{ textAlign: "left", color: "#fff", margin: "20px 0" }}>
+        <li>Open any chat.</li>
+        <li>Click the <b>📎 Attach</b> button next to the message input.</li>
+        <li>Select an image or media file from your device.</li>
+        <li>Click <b>Send</b> to share your media in the chat.</li>
+      </ol>
+      <button onClick={() => setShowPremiumTutorial(false)}>Got it!</button>
+    </div>
+  </div>
+)}
     </div>
   );
 };
