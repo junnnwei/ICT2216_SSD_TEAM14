@@ -12,6 +12,8 @@ import VerifyEmailPage from "./pages/VerifyEmailPage";
 import TOTPSetup from "./pages/TOTPSetup";
 import TOTPVerify from "./pages/TOTPVerify";
 import ResendVerificationPage from "./pages/ResendVerificationPage";
+import VaultSetup from "./pages/VaultSetup";
+import VaultUnlock from "./components/VaultUnlock";
 
 import {
   BrowserRouter as Router,
@@ -34,6 +36,7 @@ function App() {
   const [userIsAdmin, setUserIsAdmin] = useState(false);
   const [setupToken, setSetupToken] = useState(null);
   const [totpToken, setTotpToken] = useState(null);
+  const [vaultKeys, setVaultKeys] = useState(null);
 
   const isPublicRoute = (path) =>
     [
@@ -152,6 +155,9 @@ function App() {
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
         <Route path="/resetpassword" element={<ResetPasswordPage />} />
         <Route path="/verifyemail" element={<VerifyEmailPage />} />
+        <Route path="/vault-setup" element={<VaultSetup />} />
+        <Route path="/vault-unlock" element={<VaultUnlock setVaultKeys={setVaultKeys} />} />
+        
         <Route
           path="/resend-verification"
           element={<ResendVerificationPage />}
@@ -186,6 +192,7 @@ function App() {
                 setUserIsPremium={setUserIsPremium}
                 userIsAdmin={userIsAdmin}
                 setUserIsAdmin={setUserIsAdmin}
+                // vaultKeys={vaultKeys}
               />
             }
           />

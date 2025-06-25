@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE } from "../utils/api";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 import "../styles/TOTPVerify.css";
 
 const TOTPVerify = ({
@@ -29,6 +30,7 @@ const TOTPVerify = ({
         }
       );
 
+      // Obtain backend verification using temporary token from TOTP
       const data = res.data;
 
       setTotpToken(null); // clear temp token
@@ -36,10 +38,22 @@ const TOTPVerify = ({
       setUserIsAdmin(data.role === 1);
       setUserIsPremium(data.isPremium);
       setIsFullyAuthenticated(true);
-      // navigate("/chat");
-      navigate(data.role === 1 ? "/admin" : "/chat");
+
+      // Next: check if vault is already set up
+      const vaultCheck = await fetchWithAuth(`${API_BASE}/vault/exists`, {
+        method: "GET",
+        credentials: "include", // send session cookie
+      });
+
+      const { exists } = await vaultCheck.json();
+
+      if (!exists) {
+        navigate("/vault-setup");
+      } else {
+        navigate(data.role === 1 ? "/admin" : "/vault-unlock");
+      }
+
     } catch (err) {
-      console.error("Verification failed:", err);
       setError("Invalid code. Please try again.");
     }
   };

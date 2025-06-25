@@ -417,8 +417,8 @@ app.post("/refresh-token", (req, res) => {
   });
 });
 
-/* TOTP Setup */
-// Middleware to validate temporary setup token (used during TOTP setup flow)
+/* Feature: TOTP Setup */
+// Helper to validate temporary setup token (used during TOTP setup flow)
 function authenticateSetupToken(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
@@ -526,7 +526,7 @@ app.post("/totp/verify", authenticateSetupToken, (req, res) => {
   );
 });
 
-/* 2FA Code Verification */
+/* Feature: TOTP Code Verification */
 app.post("/totp/verify-login", (req, res) => {
   const authHeader = req.headers.authorization;
   const token = authHeader && authHeader.split(" ")[1];
@@ -630,7 +630,111 @@ app.post("/totp/verify-login", (req, res) => {
   });
 });
 
-//helper for cookie info
+/* Feature: Vault Passcode */
+
+// Check: Vault Blob Exist/Non-Existent
+app.get("/vault/exists", authenticateToken, (req, res) => {
+
+  if (!req.user) {
+    console.error("req.user missing!");
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const userId = req.user.id;
+
+    db.query("SELECT vault_blob FROM user WHERE id = ?", [userId], (err, results) => {
+      if (err) {
+        return res.status(500).json({ message: "Internal server error" });
+      }
+
+      const exists = results.length > 0 && results[0].vault_blob !== null;
+
+      res.json({ exists });
+    });
+
+  } catch (error) {
+    console.error("Error checking vault existence:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// POST Endpoint: Save Vault Blob into DB
+app.post("/vault/save", authenticateToken, (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { ciphertext, iv, salt, kdf, version, ecdh_public, ecdsa_public } = req.body;
+
+    // Helper: Validate Base64 string
+    const isBase64 = (str) => typeof str === "string" && /^[A-Za-z0-9+/=]+$/.test(str);
+
+    const vaultBlob = JSON.stringify({ ciphertext, salt, iv, kdf, version });
+
+    // Validation: Incoming Blob Value
+    const isValidVaultBlob = () =>
+      isBase64(ciphertext) &&
+      isBase64(salt) &&
+      isBase64(iv) &&
+      typeof kdf === "object" &&
+      kdf.algo === "PBKDF2" &&
+      typeof kdf.iterations === "number" &&
+      version === 1;
+
+    if (!isValidVaultBlob()) {
+      return res.status(400).json({ message: "Invalid or malformed vault blob." });
+    }
+
+    // Save vault blob as JSON
+    db.query(
+      "UPDATE user SET vault_blob = ?, ecdh_public = ?, ecdsa_public = ? WHERE id = ?",
+      [vaultBlob, ecdh_public, ecdsa_public, userId],
+      (err, result) => {
+        if (err) {
+          return res.status(500).json({ message: "Internal server error." });
+        }
+
+        res.json({ message: "Vault saved successfully." });
+    });
+  } catch (error) {
+    console.error("Error saving vault:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+});
+
+// GET Endpoint: Retrieve stored JSON containing encrypted private keys ran via PBKDF2 + Base64 in DB
+app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
+
+  if (!req.user) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  const userId = req.user.id;
+
+  db.query(
+    "SELECT vault_blob FROM user WHERE id = ? LIMIT 1",
+    [userId],
+    (err, results) => {
+      if (err) {
+        console.error("DB error during vault blob fetch:", err);
+        return res.status(500).json({ message: "Internal server error" });
+      }
+
+      if (results.length === 0) {
+        return res.status(404).json({ message: "Vault not found" });
+      }
+
+      try {
+        const blob = results[0].vault_blob;
+        // console.log(blob);
+        return res.json(blob); // Send full blob (ciphertext, salt, iv, kdf, version)
+      } catch (parseError) {
+        return res.status(500).json({ message: "Malformed vault blob in database." });
+      }
+    }
+  );
+});
+
+// Helper: for cookie info
 app.get("/me", authenticateToken, (req, res) => {
   res.json(req.user); // or enrich with DB data if needed
 });
