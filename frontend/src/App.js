@@ -192,7 +192,7 @@ function App() {
                 setUserIsPremium={setUserIsPremium}
                 userIsAdmin={userIsAdmin}
                 setUserIsAdmin={setUserIsAdmin}
-                // vaultKeys={vaultKeys}
+                vaultKeys={vaultKeys}
               />
             }
           />
