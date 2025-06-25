@@ -59,7 +59,7 @@ const MainChatPage = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_premium: 1 }),
       }).then(() => setUserIsPremium(true));
-                    setShowPremiumSuccess(true);
+      setShowPremiumSuccess(true);
     }
   }, [location.search, currentUserId]);
 
@@ -95,8 +95,9 @@ const MainChatPage = ({
 
   // Listen for new messages and update UI
   useEffect(() => {
-    if (!socketRef.current) return;
+    if (!socketRef.current || !currentUserId) return;
 
+    // receive new chat message
     const handleReceiveMessage = (msg) => {
       // setLoadingChats(true);
       // loadChatList();
@@ -111,11 +112,20 @@ const MainChatPage = ({
 
     socketRef.current.on("receive_message", handleReceiveMessage);
 
+    const handleFriendRequest = (data) => {
+      if (data.receiver_id === currentUserId) {
+        setFriendRequestCount((prevCount) => prevCount + 1);
+      }
+    };
+
+    socketRef.current.on("friend_request", handleFriendRequest);
+
     return () => {
       socketRef.current.off("receive_message", handleReceiveMessage);
+      socketRef.current.off("friend_request", handleFriendRequest);
     };
     // eslint-disable-next-line
-  }, [selectedChatId]);
+  }, [selectedChatId, currentUserId]);
 
   // Friend request count
   useEffect(() => {
@@ -414,29 +424,42 @@ const MainChatPage = ({
         />
       )}
 
-        {showPremiumSuccess && (
-          <div className="premium-popup-overlay">
-            <div className="premium-popup-content">
-              <h2>🎉 Payment Successful!</h2>
-              <p>You are now a Premium User. Enjoy your new features!</p>
-              <button onClick={() => { setShowPremiumSuccess(false); setShowPremiumTutorial(true);}}>Close</button>
-            </div>
+      {showPremiumSuccess && (
+        <div className="premium-popup-overlay">
+          <div className="premium-popup-content">
+            <h2>🎉 Payment Successful!</h2>
+            <p>You are now a Premium User. Enjoy your new features!</p>
+            <button
+              onClick={() => {
+                setShowPremiumSuccess(false);
+                setShowPremiumTutorial(true);
+              }}
+            >
+              Close
+            </button>
           </div>
-        )}
-        {showPremiumTutorial && (
-  <div className="premium-popup-overlay">
-    <div className="premium-popup-content">
-      <h2>How to Use Premium: Send Media</h2>
-      <ol style={{ textAlign: "left", color: "#fff", margin: "20px 0" }}>
-        <li>Open any chat.</li>
-        <li>Click the <b>📎 Attach</b> button next to the message input.</li>
-        <li>Select an image or media file from your device.</li>
-        <li>Click <b>Send</b> to share your media in the chat.</li>
-      </ol>
-      <button onClick={() => setShowPremiumTutorial(false)}>Got it!</button>
-    </div>
-  </div>
-)}
+        </div>
+      )}
+      {showPremiumTutorial && (
+        <div className="premium-popup-overlay">
+          <div className="premium-popup-content">
+            <h2>How to Use Premium: Send Media</h2>
+            <ol style={{ textAlign: "left", color: "#fff", margin: "20px 0" }}>
+              <li>Open any chat.</li>
+              <li>
+                Click the <b>📎 Attach</b> button next to the message input.
+              </li>
+              <li>Select an image or media file from your device.</li>
+              <li>
+                Click <b>Send</b> to share your media in the chat.
+              </li>
+            </ol>
+            <button onClick={() => setShowPremiumTutorial(false)}>
+              Got it!
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

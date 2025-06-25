@@ -1577,6 +1577,7 @@ app.post("/friend_requests", (req, res) => {
       db.query(query, [sender_id, receiver_id], (err, result) => {
         if (err) return res.status(500).send(err);
         res.send({ id: result.insertId });
+        io.emit("friend_request", { user_id: receiver_id });
         logger.info("Friend request sent", {
           senderId: sender_id,
           receiverId: receiver_id,
