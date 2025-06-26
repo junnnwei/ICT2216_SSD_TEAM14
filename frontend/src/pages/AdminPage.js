@@ -4,6 +4,7 @@ import { API_BASE } from "../utils/api";
 import logoutIcon from "../assets/log-out.svg";
 import "../styles/AdminPage.css";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import { Link } from "react-router-dom";
 
 const AdminPage = ({
   userId,
@@ -104,6 +105,10 @@ const AdminPage = ({
 
   return (
     <div className="admin-page">
+      <div className="admin-tabs-full">
+        <Link to="/admin" className="admin-tab-full active">Dashboard</Link>
+        <Link to="/admin/logs" className="admin-tab-full">Logs</Link>
+      </div>
       <div className="admin-header">
         <h1>Admin Dashboard</h1>
         <button

@@ -14,6 +14,7 @@ import TOTPVerify from "./pages/TOTPVerify";
 import ResendVerificationPage from "./pages/ResendVerificationPage";
 import VaultSetup from "./pages/VaultSetup";
 import VaultUnlock from "./components/VaultUnlock";
+import AdminLogsPage from "./pages/AdminLogsPage";
 
 import {
   BrowserRouter as Router,
@@ -219,6 +220,9 @@ function App() {
               />
             }
           />
+          <Route path="/admin/logs" element={
+            <AdminLogsPage setUserId={setUserId} />
+          } />
         </Route>
       </Routes>
     </Router>
