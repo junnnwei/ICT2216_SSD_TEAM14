@@ -5,6 +5,13 @@ import logoutIcon from "../assets/log-out.svg";
 import "../styles/AdminPage.css";
 
 const AdminLogsPage = ({ setUserId }) => {
+  const [logs, setLogs] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const logsPerPage = 5;
+  const [selectedLevel, setSelectedLevel] = React.useState("ALL");
+
   const handleLogout = async () => {
     try {
       await fetch(`${API_BASE}/logout`, {
@@ -18,6 +25,44 @@ const AdminLogsPage = ({ setUserId }) => {
       window.location.href = "/login";
     }
   };
+
+  React.useEffect(() => {
+    const fetchLogs = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/admin/logs`);
+        const data = await res.json();
+        if (res.ok) {
+          setLogs(data.logs || []);
+        } else {
+          console.error("Failed to load logs:", data.error);
+        }
+      } catch (err) {
+        console.error("Error fetching logs:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLogs();
+  }, []);
+
+  const filteredLogs = logs.filter((log) => {
+    const matchesSearch =
+        log.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        log.timestamp?.includes(searchTerm);
+
+    const matchesLevel =
+        selectedLevel === "ALL" || log.level?.toUpperCase() === selectedLevel;
+
+    return matchesSearch && matchesLevel;
+    });
+
+  const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
+
+  const currentLogs = filteredLogs.slice(
+    (currentPage - 1) * logsPerPage,
+    currentPage * logsPerPage
+  );
 
   return (
     <div className="admin-page">
@@ -35,9 +80,116 @@ const AdminLogsPage = ({ setUserId }) => {
         </button>
       </div>
 
-      {/* Placeholder for log content */}
-      <div style={{ padding: "20px", color: "#fff" }}>
-        <p>(Logs display coming soon...)</p>
+      {/* Search Bar */}
+      <form
+        onSubmit={(e) => e.preventDefault()}
+        className="admin-search-form"
+        style={{ marginBottom: "20px" }}
+      >
+        <input
+          type="text"
+          placeholder="Search logs by severity or message"
+          value={searchTerm}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="admin-search-bar"
+        />
+      </form>
+
+      <div className="admin-filter-group">
+        <label htmlFor="log-level-filter" className="admin-filter-label">
+            Filter by Severity:
+        </label>
+        <select
+            id="log-level-filter"
+            className="admin-filter-select"
+            value={selectedLevel}
+            onChange={(e) => {
+            setSelectedLevel(e.target.value);
+            setCurrentPage(1);
+            }}
+        >
+            <option value="ALL">All</option>
+            <option value="INFO">Info</option>
+            <option value="WARN">Warn</option>
+            <option value="ERROR">Error</option>
+        </select>
+        </div>
+
+      {/* Log Table */}
+      {loading ? (
+        <p>Loading logs...</p>
+      ) : currentLogs.length === 0 ? (
+        <p>No logs found.</p>
+      ) : (
+        <table className="admin-table">
+          <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Level</th>
+                <th>Message</th>
+                <th>IP</th>
+                <th>Email</th>
+                <th>Socket ID</th>
+            </tr>
+            </thead>
+            <tbody>
+            {currentLogs.map((log, index) => {
+                console.log("log timestamp:", log.timestamp); // Debug log
+
+                const formattedTime =
+                log.timestamp && !isNaN(Date.parse(log.timestamp))
+                    ? new Date(log.timestamp).toLocaleString("en-SG", {
+                        year: "numeric",
+                        month: "short",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: false,
+                    })
+                    : "Invalid Date";
+
+                const levelColor =
+                log.level === "error"
+                    ? "red"
+                    : log.level === "warn"
+                    ? "orange"
+                    : "#00ffaa";
+
+                return (
+                <tr key={index}>
+                    <td>{formattedTime}</td>
+                    <td style={{ color: levelColor }}>
+                    {log.level ? log.level.toUpperCase() : "INFO"}
+                    </td>
+                    <td>{log.message || "No message"}</td>
+                    <td>{log.ip || "-"}</td>
+                    <td>{log.email || "-"}</td>
+                    <td>{log.socketId || "-"}</td>
+                </tr>
+                );
+            })}
+            </tbody>
+
+        </table>
+      )}
+
+      {/* Pagination */}
+      <div className="pagination">
+        {Array.from({ length: totalPages }, (_, index) => (
+          <button
+            key={index + 1}
+            onClick={() => setCurrentPage(index + 1)}
+            className={`pagination-button ${
+              currentPage === index + 1 ? "active" : ""
+            }`}
+          >
+            {index + 1}
+          </button>
+        ))}
       </div>
     </div>
   );

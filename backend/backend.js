@@ -5,6 +5,7 @@ const http = require("http");
 const mysql = require("mysql2");
 const cors = require("cors");
 const fs = require("fs");
+const path = require("path");
 const { Server } = require("socket.io");
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
@@ -2003,4 +2004,29 @@ app.post("/logout", (req, res) => {
     sameSite: "Strict",
   });
   res.json({ message: "Logged out successfully" });
+});
+
+// logs that can be viewed at admin homepage
+app.get("/admin/logs", (req, res) => {
+  const logFilePath = path.join(__dirname, "logs", "combined.log");
+
+  fs.readFile(logFilePath, "utf8", (err, data) => {
+    if (err) {
+      console.error("Failed to read log file:", err);
+      return res.status(500).json({ error: "Failed to read log file." });
+    }
+
+    const logs = data
+      .split("\n")
+      .filter(line => line.trim() !== "")
+      .map(line => {
+        try {
+          return JSON.parse(line);
+        } catch (e) {
+          return { level: "error", message: "Invalid log format", timestamp: "", raw: line };
+        }
+      });
+
+    res.json({ logs });
+  });
 });
