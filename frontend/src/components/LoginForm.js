@@ -102,7 +102,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
       if (!exists) {
         navigate("/vault-setup");
       } else {
-        navigate(data.role === 1 ? "/admin" : "/vault-unlock");
+        navigate(user.role === 1 ? "/admin" : "/vault-unlock");
       }
       
       return;
