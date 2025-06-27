@@ -2033,7 +2033,12 @@ app.post("/logout", (req, res) => {
 });
 
 // logs that can be viewed at admin homepage
-app.get("/admin/logs", (req, res) => {
+app.get("/admin/logs", authenticateToken, (req, res) => {
+  // Only allow admins (role = 1)
+  if (req.user?.role !== 1) {
+    return res.status(403).json({ error: "Forbidden: Admins only." });
+  }
+
   const logFilePath = path.join(__dirname, "logs", "combined.log");
 
   fs.readFile(logFilePath, "utf8", (err, data) => {
