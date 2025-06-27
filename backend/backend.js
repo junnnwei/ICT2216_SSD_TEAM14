@@ -115,7 +115,6 @@ app.use((err, req, res, next) => {
 /* No errors above, log that server is currently running */
 server.listen(5000, () => {
   console.log(`Server running on port 5000`);
-  logger.info("Server running on port 5000");
 });
 
 // String Sanitization (Guard against XSS)
@@ -1936,27 +1935,54 @@ app.post("/create-checkout-session", authenticateToken, async (req, res) => {
 // Ban a user
 app.put("/user/:id/ban", (req, res) => {
   const { id } = req.params;
-  const query = "UPDATE user SET is_banned = TRUE WHERE id = ?";
-  db.query(query, [id], (err, result) => {
-    if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.warn("User banned by admin", {
-      userId: id,
-      ip: req.ip,
+
+  const query = "SELECT email FROM user WHERE id = ?";
+  db.query(query, [id], (err, results) => {
+    if (err || results.length === 0) {
+      return res.status(500).send("Failed to ban user.");
+    }
+
+    const email = results[0].email;
+
+    const banQuery = "UPDATE user SET is_banned = TRUE WHERE id = ?";
+    db.query(banQuery, [id], (err2) => {
+      if (err2) return res.status(500).send("Failed to ban user.");
+
+      logger.warn("User banned by admin", {
+        userId: id,
+        email,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
     });
   });
 });
 
+
 // Unban a user
 app.put("/user/:id/unban", (req, res) => {
   const { id } = req.params;
-  const query = "UPDATE user SET is_banned = FALSE WHERE id = ?";
-  db.query(query, [id], (err, result) => {
-    if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("User unbanned by admin", {
-      userId: id,
-      ip: req.ip,
+
+  const query = "SELECT email FROM user WHERE id = ?";
+  db.query(query, [id], (err, results) => {
+    if (err || results.length === 0) {
+      return res.status(500).send("Failed to unban user.");
+    }
+
+    const email = results[0].email;
+
+    const unbanQuery = "UPDATE user SET is_banned = FALSE WHERE id = ?";
+    db.query(unbanQuery, [id], (err2) => {
+      if (err2) return res.status(500).send("Failed to unban user.");
+
+      logger.info("User unbanned by admin", {
+        userId: id,
+        email,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
     });
   });
 });
@@ -2034,25 +2060,14 @@ app.post("/logout", (req, res) => {
 
 // logs that can be viewed at admin homepage
 app.get("/admin/logs", (req, res) => {
-  const logFilePath = path.join(__dirname, "logs", "combined.log");
+  const query = "SELECT * FROM app_logs ORDER BY timestamp DESC LIMIT 1000";
 
-  fs.readFile(logFilePath, "utf8", (err, data) => {
+  db.query(query, (err, results) => {
     if (err) {
-      console.error("Failed to read log file:", err);
-      return res.status(500).json({ error: "Failed to read log file." });
+      console.error("Failed to fetch logs from DB:", err);
+      return res.status(500).json({ error: "Failed to fetch logs from database." });
     }
 
-    const logs = data
-      .split("\n")
-      .filter(line => line.trim() !== "")
-      .map(line => {
-        try {
-          return JSON.parse(line);
-        } catch (e) {
-          return { level: "error", message: "Invalid log format", timestamp: "", raw: line };
-        }
-      });
-
-    res.json({ logs });
+    res.json({ logs: results });
   });
 });

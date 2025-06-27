@@ -9,8 +9,23 @@ const AdminLogsPage = ({ setUserId }) => {
   const [loading, setLoading] = React.useState(true);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [currentPage, setCurrentPage] = React.useState(1);
-  const logsPerPage = 5;
+  const logsPerPage = 10;
   const [selectedLevel, setSelectedLevel] = React.useState("ALL");
+  const [sortOrder, setSortOrder] = React.useState("desc");
+  const [sortBy, setSortBy] = React.useState("timestamp");
+
+
+  const toggleSortOrder = (column) => {
+    if (sortBy === column) {
+      // Flip order if clicking the same column
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      // Switch column and reset to descending
+      setSortBy(column);
+      setSortOrder("desc");
+    }
+  };
+
 
   const handleLogout = async () => {
     try {
@@ -46,16 +61,26 @@ const AdminLogsPage = ({ setUserId }) => {
     fetchLogs();
   }, []);
 
-  const filteredLogs = logs.filter((log) => {
-    const matchesSearch =
+  const filteredLogs = logs
+    .filter((log) => {
+      const matchesSearch =
         log.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         log.timestamp?.includes(searchTerm);
 
-    const matchesLevel =
+      const matchesLevel =
         selectedLevel === "ALL" || log.level?.toUpperCase() === selectedLevel;
 
-    return matchesSearch && matchesLevel;
+      return matchesSearch && matchesLevel;
+    })
+    .sort((a, b) => {
+      const valA = sortBy === "timestamp" ? new Date(a.timestamp) : a.level?.toLowerCase();
+      const valB = sortBy === "timestamp" ? new Date(b.timestamp) : b.level?.toLowerCase();
+
+      if (valA < valB) return sortOrder === "asc" ? -1 : 1;
+      if (valA > valB) return sortOrder === "asc" ? 1 : -1;
+      return 0;
     });
+
 
   const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
 
@@ -88,7 +113,7 @@ const AdminLogsPage = ({ setUserId }) => {
       >
         <input
           type="text"
-          placeholder="Search logs by severity or message"
+          placeholder="Search logs by message"
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
@@ -127,8 +152,14 @@ const AdminLogsPage = ({ setUserId }) => {
         <table className="admin-table">
           <thead>
             <tr>
-                <th>Timestamp</th>
-                <th>Level</th>
+                <th onClick={() => toggleSortOrder("timestamp")} style={{ cursor: "pointer" }}>
+                  TIMESTAMP&nbsp;
+                  {sortBy === "timestamp" && (sortOrder === "asc" ? "▲" : "▼")}
+                </th>
+                <th onClick={() => toggleSortOrder("level")} style={{ cursor: "pointer" }}>
+                  Severity&nbsp;
+                  {sortBy === "level" && (sortOrder === "asc" ? "▲" : "▼")}
+                </th>
                 <th>Message</th>
                 <th>IP</th>
                 <th>Email</th>
