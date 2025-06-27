@@ -67,7 +67,7 @@ const TOTPSetup = ({ setupToken, setSetupToken }) => {
 
       if (typeof setSetupToken === "function") setSetupToken(null);
       setError("");
-      setSuccess("2FA setup complete. Redirecting to vault setup.");
+      setSuccess("2FA setup complete. Redirecting back to login.");
       
       setLoading(true);
 

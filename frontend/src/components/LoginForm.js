@@ -23,7 +23,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
     setSubmitted(false);
   };
 
-  // passowrd
+  // password
   const handlePassword = (e) => {
     setPassword(e.target.value);
     setSubmitted(false);
@@ -74,6 +74,41 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
         return;
       }
       
+      // Already authenticated via refresh_token
+      if (data.alreadyAuthenticated) {
+      const meRes = await fetchWithAuth(`${API_BASE}/me`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      if (!meRes.ok) {
+        setError("Failed to retrieve user session. Try again.");
+        return;
+      }
+
+      const user = await meRes.json();
+      setUserId(user.id);
+      setUserIsAdmin(user.role === 1);
+      setUserIsPremium(user.isPremium);
+      
+      // Next: check if vault is already set up
+      const vaultCheck = await fetchWithAuth(`${API_BASE}/vault/exists`, {
+        method: "GET",
+        credentials: "include", // send session cookie
+      });
+
+      const { exists } = await vaultCheck.json();
+
+      if (!exists) {
+        navigate("/vault-setup");
+      } else {
+        navigate(data.role === 1 ? "/admin" : "/vault-unlock");
+      }
+      
+      return;
+    }
+
+
       // TOTP not setup yet
       if (data.requireTotpSetup && data.setupToken) {
         setUserId(data.userId);
@@ -88,35 +123,6 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
         setTotpToken(data.totpToken);
         navigate("/totp-verify");
         return;
-      }
-
-      // Check if token is present in response
-      const cookieToken = await fetchWithAuth(`${API_BASE}/me`, {
-        method: "GET",
-        credentials: "include",
-      });
-      
-      if (!cookieToken.ok) {
-        console.error("Failed to fetch user data:", cookieToken.statusText);
-        setError("Failed to retrieve user data. Please try again.");
-        return;
-      }
-      const tokenData = await cookieToken.json();
-      const userId = tokenData.id;
-      const isPremium = tokenData.isPremium;
-      const isAdmin = tokenData.role === 1;
-
-
-      setUserId(userId);
-      setUserIsAdmin(isAdmin);
-      setUserIsPremium(isPremium);
-
-      setError("");
-
-      if (isAdmin) {
-        navigate("/admin");
-      } else {
-        navigate("/chat");
       }
     } catch (err) {
       console.error("Login error:", err.message);

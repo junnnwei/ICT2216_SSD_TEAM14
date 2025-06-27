@@ -264,6 +264,32 @@ app.post("/chat/create", (req, res) => {
 
 // To login
 app.post("/login", async (req, res) => {
+  
+  // If valid refresh_token exists, short-circuit login
+  if (req.cookies.refresh_token) {
+    try {
+      const decoded = jwt.verify(req.cookies.refresh_token, process.env.JWT_REFRESH_SECRET);
+
+      // Optional: Query DB to check if user is banned or unverified
+      db.query("SELECT is_banned, is_verified FROM user WHERE id = ?", [decoded.id], (err, results) => {
+        if (err || results.length === 0) {
+          return res.status(403).json({ message: "Unauthorized access." });
+        }
+
+        const user = results[0];
+        if (user.is_banned || !user.is_verified) {
+          return res.status(403).json({ message: "Account not permitted." });
+        }
+
+        return res.status(200).json({ alreadyAuthenticated: true });
+      });
+      return; // prevent further login processing
+
+    } catch (err) {
+      // Token is invalid or expired – fall through to full login flow
+    }
+  }
+ 
   const { email, password, turnstileToken } = req.body;
 
   // Cloudflare Turnstile Check
