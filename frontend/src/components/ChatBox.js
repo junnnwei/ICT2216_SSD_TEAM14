@@ -4,8 +4,12 @@ import AttachPhotoPopup from "./AttachPhotoPopup";
 import { API_BASE } from '../utils/api';
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import he from "he";
-import { encryptMessage, signMessage, decryptMessage, verifyMessage } from "../utils/crypto";
+import { encryptMessage, signMessage, decryptMessage, verifyMessage, fromBase64 } from "../utils/crypto";
 import { getAESKey, getPeerECDSAPub } from "../utils/e2eeKeyStore";
+
+export function toBase64(uint8Array) {
+  return btoa(String.fromCharCode(...uint8Array));
+}
 
 const ChatBox = ({
   vaultKeys,
@@ -48,7 +52,7 @@ const ChatBox = ({
         messages.map(async (msg) => {
           if (msg.content_type_id === 1) {
             try {
-              const decrypted = await decryptMessage(aesKey, msg.content, msg.iv);
+              const decrypted = await decryptMessage(aesKey, fromBase64(msg.content), fromBase64(msg.iv));
               return { ...msg, content: decrypted };
             } catch (err) {
               console.error("Decryption failed:", err);
@@ -82,27 +86,18 @@ const ChatBox = ({
     // Step 1: Encrypt message
     const { ciphertext, iv } = await encryptMessage(aesKey, content);
 
-    // Convert to base64
-
-    function toBase64(u8arr) {
-      return btoa(String.fromCharCode(...u8arr));
-    }
-
-    const ciphertextB64 = toBase64(ciphertext);
-    const ivB64 = toBase64(iv);
-
     // Step 2: Sign the encrypted payload
-    const signedData = JSON.stringify({ ciphertext: ciphertextB64, iv: ivB64, timestamp });
+    const signedData = JSON.stringify({ ciphertext: ciphertext, iv: iv });
     const signature = await signMessage(vaultKeys.ecdsaPrivateKey, signedData);
     const signatureB64 = toBase64(signature);
   
     const payload = {
       chat_id: selectedChatId,
       sender_id: currentUserId,
-      content: ciphertextB64,
+      content: ciphertext,
       content_type_id: messageType,
       timestamp,
-      iv: ivB64,
+      iv,
       signature: signatureB64,
     };
 
@@ -115,6 +110,12 @@ const ChatBox = ({
       if (socketRef && socketRef.current) {
         socketRef.current.emit("send_message", payload);
       }
+
+      console.log("Sending to server:", {
+        ciphertext,
+        iv
+      });
+
       setNewMessage("");
       if (loadChatList) loadChatList();
     } catch (err) {

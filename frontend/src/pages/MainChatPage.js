@@ -197,7 +197,6 @@ const MainChatPage = ({
             console.log("Raw iv from DB:", msg.iv);
 
             const ciphertext = fromBase64(msg.content);
-            console.log("Base64 Translated Ciphertext: ", ciphertext);
 
             const iv = fromBase64(msg.iv);
             console.log("Base64 Translated IV: ", iv);

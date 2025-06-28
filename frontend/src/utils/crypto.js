@@ -16,6 +16,10 @@ export function fromBase64(base64String) {
   return Uint8Array.from(atob(base64String), c => c.charCodeAt(0));
 }
 
+export function toBase64(uint8Array) {
+  return btoa(String.fromCharCode(...uint8Array));
+}
+
 export async function deriveKeyPBKDF2(password, saltBase64) {
   const salt = base64ToArrayBuffer(saltBase64);
   const enc = new TextEncoder();
@@ -101,23 +105,28 @@ export async function encryptMessage(aesKey, plaintext) {
   );
 
   return {
-    iv: Array.from(iv),
-    ciphertext: Array.from(new Uint8Array(ciphertextBuffer)),
+    iv: toBase64(iv),
+    ciphertext: toBase64(new Uint8Array(ciphertextBuffer)),
   };
 }
 
 export async function decryptMessage(aesKey, ciphertextArray, ivArray) {
-  const iv = new Uint8Array(ivArray);
-  const ciphertext = new Uint8Array(ciphertextArray);
+  try {
+    const iv = new Uint8Array(ivArray);
+    const ciphertext = new Uint8Array(ciphertextArray);
 
-  const decryptedBuffer = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv },
-    aesKey,
-    ciphertext
-  );
+    const decryptedBuffer = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv },
+      aesKey,
+      ciphertext
+    );
 
-  return new TextDecoder().decode(decryptedBuffer);
+    return new TextDecoder().decode(decryptedBuffer);
+  } catch (err) {
+    return "[Decryption failed]";
+  }
 }
+
 
 // Digital Signature Logic
 export async function signMessage(privateKey, dataString) {
