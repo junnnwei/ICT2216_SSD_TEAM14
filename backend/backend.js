@@ -24,6 +24,7 @@ const axios = require("axios");
 
 /* Initialize App */
 const app = express();
+app.set('trust proxy', 1);
 app.disable("x-powered-by");
 const server = http.createServer(app);
 const PORT = 5000;
@@ -40,6 +41,21 @@ const io = new Server(server, {
   credentials: true,
   maxHttpBufferSize: 5e6, // 5MB
 });
+
+// Rate Limiter
+const rateLimit = require('express-rate-limit');
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, 
+  max: 10, 
+  message: { message: "Too many attempts, please try again later." },
+  handler: (req, res, next, options) => {
+    console.warn(`Rate limit exceeded for IP: ${req.ip}`);
+    logger.warn(`Rate limit exceeded for IP: ${req.ip}`);
+    res.status(options.statusCode).json(options.message);
+  }
+});
+
 
 app.use(express.json({ limit: "10mb" }));
 
@@ -270,7 +286,7 @@ const lock_window = 5;
 const lock_duration = 60;
 
 // To login
-app.post("/login", async (req, res) => {
+app.post("/login", authLimiter, async (req, res) => {
   
   // If valid refresh_token exists, short-circuit login
   if (req.cookies.refresh_token) {
@@ -617,7 +633,7 @@ app.get("/totp/status", authenticateSetupToken, (req, res) => {
 });
 
 /* TOTP Verification - First Time Setup */
-app.post("/totp/verify", authenticateSetupToken, (req, res) => {
+app.post("/totp/verify", authLimiter, authenticateSetupToken, (req, res) => {
   const { token } = req.body;
   const userId = req.user.id;
 
@@ -666,7 +682,7 @@ app.post("/totp/verify", authenticateSetupToken, (req, res) => {
 });
 
 /* Feature: TOTP Code Verification */
-app.post("/totp/verify-login", (req, res) => {
+app.post("/totp/verify-login", authLimiter, (req, res) => {
   const authHeader = req.headers.authorization;
   const token = authHeader && authHeader.split(" ")[1];
   const userToken = req.body.token; // TOTP 6-digit code
@@ -941,7 +957,7 @@ function authenticateToken(req, res, next) {
 }
 
 // Forgot password functions -----------------------------------------------------------------------------------------
-app.post("/forgotpassword", (req, res) => {
+app.post("/forgotpassword", authLimiter, (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ message: "Missing email." });
 
@@ -1051,7 +1067,7 @@ app.post("/forgotpassword", (req, res) => {
 });
 
 /* Email Verification: Validation Endpoint */
-app.post("/verifyemail", (req, res) => {
+app.post("/verifyemail", authLimiter, (req, res) => {
   const { token } = req.body;
 
   if (!token) {
@@ -1117,7 +1133,7 @@ app.post("/verifyemail", (req, res) => {
 });
 
 /* Email Verification: Resend Endpoint */
-app.post("/resend-verification", (req, res) => {
+app.post("/resend-verification", authLimiter, (req, res) => {
   const { email } = req.body;
 
   // Validate: must be SIT email (7-digit number)
@@ -1188,7 +1204,7 @@ app.post("/resend-verification", (req, res) => {
 });
 
 // Reset password functions -----------------------------------------------------------------------------------------
-app.post("/resetpassword", async (req, res) => {
+app.post("/resetpassword", authLimiter, async (req, res) => {
   const { token, newPassword, confirmPassword } = req.body;
 
   // Validation checks
@@ -1432,7 +1448,7 @@ app.get("/check_email", (req, res) => {
 });
 
 // Form Submission - Server Sided Check
-app.post("/register", async (req, res) => {
+app.post("/register", authLimiter, async (req, res) => {
   const {
     username,
     display_name,
