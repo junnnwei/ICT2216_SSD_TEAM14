@@ -1795,21 +1795,21 @@ app.post("/acceptFriend", (req, res) => {
   db.query(query, [user1_id, user2_id], (err, result) => {
     if (err) return res.status(500).send(err);
 
-    // // Remove the friend request after accepting
-    // const deleteQuery = `
-    //   DELETE FROM friend_request
-    //   WHERE (sender_id = ? AND receiver_id = ?)
-    //      OR (sender_id = ? AND receiver_id = ?)
-    // `;
-    // db.query(deleteQuery, [user1_id, user2_id, user2_id, user1_id], (err2) => {
-    //   if (err2) return res.status(500).send(err2);
-    //   res.send({ success: true });
-    //   logger.info("Friend request accepted", {
-    //     user1Id: user1_id,
-    //     user2Id: user2_id,
-    //     ip: req.ip,
-    //   });
-    // });
+    // Remove the friend request after accepting
+    const deleteQuery = `
+      DELETE FROM friend_request
+      WHERE (sender_id = ? AND receiver_id = ?)
+         OR (sender_id = ? AND receiver_id = ?)
+    `;
+    db.query(deleteQuery, [user1_id, user2_id, user2_id, user1_id], (err2) => {
+      if (err2) return res.status(500).send(err2);
+      res.send({ success: true });
+      logger.info("Friend request accepted", {
+        user1Id: user1_id,
+        user2Id: user2_id,
+        ip: req.ip,
+      });
+    });
   });
 });
 
