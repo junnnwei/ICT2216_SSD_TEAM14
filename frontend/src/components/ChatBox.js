@@ -4,13 +4,15 @@ import AttachPhotoPopup from "./AttachPhotoPopup";
 import { API_BASE } from '../utils/api';
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import he from "he";
+import { encryptMessage, signMessage, decryptMessage, verifyMessage } from "../utils/crypto";
+import { getAESKey, getPeerECDSAPub } from "../utils/e2eeKeyStore";
 
 const ChatBox = ({
+  vaultKeys,
   currentUserId,
   selectedChatId,
   messages,
   selectedChatName,
-  // loadMessages,
   setSelectedFile,
   selectedFile,
   setShowAttachPhoto,
@@ -25,6 +27,7 @@ const ChatBox = ({
   const messagesEndRef = useRef(null);
   const [popupUserId, setPopupUserId] = useState(null); // For friend profile popup
   const isPremium = userIsPremium === 0 ? false : 1;
+  const [decryptedMessages, setDecryptedMessages] = useState([]);
 
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -35,6 +38,31 @@ const ChatBox = ({
   // useEffect(() => {
   //   console.log("selectedFile updated:", selectedFile);
   // }, [selectedFile]);
+
+  useEffect(() => {
+    const processMessages = async () => {
+      const aesKey = getAESKey(selectedChatId);
+      if (!aesKey) return;
+
+      const processed = await Promise.all(
+        messages.map(async (msg) => {
+          if (msg.content_type_id === 1) {
+            try {
+              const decrypted = await decryptMessage(aesKey, msg.content, msg.iv);
+              return { ...msg, content: decrypted };
+            } catch (err) {
+              console.error("Decryption failed:", err);
+              return { ...msg, content: "[Decryption failed]" };
+            }
+          }
+          return msg;
+        })
+      );
+      setDecryptedMessages(processed);
+    };
+
+    processMessages();
+  }, [messages, selectedChatId]);
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -48,11 +76,34 @@ const ChatBox = ({
   const handleSendMessage = async (content, messageType) => {
     if (!content.trim()) return; // do nothing if message is empty
 
+    const aesKey = getAESKey(selectedChatId);
+    const timestamp = Date.now().toString();
+
+    // Step 1: Encrypt message
+    const { ciphertext, iv } = await encryptMessage(aesKey, content);
+
+    // Convert to base64
+
+    function toBase64(u8arr) {
+      return btoa(String.fromCharCode(...u8arr));
+    }
+
+    const ciphertextB64 = toBase64(ciphertext);
+    const ivB64 = toBase64(iv);
+
+    // Step 2: Sign the encrypted payload
+    const signedData = JSON.stringify({ ciphertext: ciphertextB64, iv: ivB64, timestamp });
+    const signature = await signMessage(vaultKeys.ecdsaPrivateKey, signedData);
+    const signatureB64 = toBase64(signature);
+  
     const payload = {
       chat_id: selectedChatId,
       sender_id: currentUserId,
-      content: content.trim(),
+      content: ciphertextB64,
       content_type_id: messageType,
+      timestamp,
+      iv: ivB64,
+      signature: signatureB64,
     };
 
     try {
@@ -65,7 +116,6 @@ const ChatBox = ({
         socketRef.current.emit("send_message", payload);
       }
       setNewMessage("");
-      // if (loadMessages) loadMessages();
       if (loadChatList) loadChatList();
     } catch (err) {
       console.error("Failed to send message", err);
@@ -84,7 +134,8 @@ const ChatBox = ({
               {selectedChatName} 👤
             </h2>
             <div className="messages">
-              {messages.map((msg) => (
+              { /* To view encrypted messages, use messages.map instead of decryptedMessages.map */ } 
+              {decryptedMessages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`message ${
@@ -95,7 +146,7 @@ const ChatBox = ({
                 >
                   {msg.content_type_id === 1 ? (
                     <p className="chat-message-text">
-                      {he.decode(msg.content).split("\n").map((line, index) => (
+                      {he.decode(String(msg.content || "")).split("\n").map((line, index) => (
                         <React.Fragment key={index}>
                           {line}
                           <br />

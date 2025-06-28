@@ -16,6 +16,13 @@ import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
 import { API_BASE, WS_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import { getAESKey, setAESKey, getPeerECDSAPub, setPeerECDSAPub } from "../utils/e2eeKeyStore";
+import { deriveAESKeyFromECDH, decryptMessage } from "../utils/crypto";
+
+// For reverting Base64 conversion from database fetching of ECDH & ECDAS public keys
+export function fromBase64(base64) {
+  return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+}
 
 const MainChatPage = ({
   currentUserId,
@@ -24,6 +31,7 @@ const MainChatPage = ({
   setUserIsPremium,
   userIsAdmin,
   setUserIsAdmin,
+  vaultKeys,
 }) => {
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
@@ -99,10 +107,7 @@ const MainChatPage = ({
 
     // receive new chat message
     const handleReceiveMessage = (msg) => {
-      // setLoadingChats(true);
-      // loadChatList();
       if (selectedChatId && msg.chat_id === selectedChatId) {
-        // loadMessages();
         // React state update that adds a new message to the existing list of messages -> to support UI dynamic update
         setMessages((prevMessages) => [...prevMessages, msg]);
       }
@@ -164,18 +169,63 @@ const MainChatPage = ({
       .catch((err) => console.error("Failed to fetch chats", err))
       .finally(() => setLoadingChats(false));
   };
-  const loadMessages = () => {
-    if (selectedChatId) {
-      setLoadingMessages(true);
-      fetch(`${API_BASE}/chatMessages/${selectedChatId}`)
-        .then((res) => res.json())
-        .then((data) => setMessages(Array.isArray(data) ? data : [data]))
-        .catch((err) => console.error("Failed to fetch messages", err))
-        .finally(() => setLoadingMessages(false));
-    } else {
+
+  const loadMessages = async () => {
+    if (!selectedChatId) {
       setMessages([]);
+      return;
+    }
+
+    setLoadingMessages(true);
+
+    try {
+      const res = await fetch(`${API_BASE}/chatMessages/${selectedChatId}`);
+      const data = await res.json();
+
+      const decryptedMessages = await Promise.all(
+        data.map(async (msg) => {
+          try {
+            const aesKey = getAESKey(selectedChatId);
+
+            if (!aesKey) {
+              console.warn("Missing AES key for chat", msg.chat_id);
+              msg.decryptedContent = "[Missing key]";
+              return msg;
+            }
+
+            console.log("Raw message content from DB:", msg.content);
+            console.log("Raw iv from DB:", msg.iv);
+
+            const ciphertext = fromBase64(msg.content);
+            console.log("Base64 Translated Ciphertext: ", ciphertext);
+
+            const iv = fromBase64(msg.iv);
+            console.log("Base64 Translated IV: ", iv);
+
+            const decrypted = await decryptMessage(aesKey, ciphertext, iv);
+
+            return {
+              ...msg,
+              content: decrypted, // Replace encrypted with decrypted text
+            };
+          } catch (err) {
+            console.warn("Decryption failed:", err);
+            return {
+              ...msg,
+              content: "[Decryption failed]",
+            };
+          }
+        })
+      );
+
+      setMessages(decryptedMessages);
+    } catch (err) {
+      console.error("Failed to fetch messages", err);
+    } finally {
+      setLoadingMessages(false);
     }
   };
+
 
   // Fetch chat list for current user
   useEffect(() => {
@@ -189,12 +239,10 @@ const MainChatPage = ({
   }, [selectedChatId]);
 
   const closePopups = () => {
-    //setShowSettings(false);
     setShowProfile(false);
     setShowAddFriend(false);
     setShowFriendRequest(false);
     setShowFriendList(false);
-    // setShowSideNavBar(false);
   };
 
   const isPopupActive =
@@ -205,12 +253,52 @@ const MainChatPage = ({
     return <LoadingSpinner />;
   }
 
-  const handleSelectChat = (chat_id) => {
+  const handleSelectChat = async (chat_id) => {
     const chat = chatList.find((c) => c.chat_id === chat_id);
     setSelectedChatId(chat_id);
     setSelectedChatName(chat ? chat.chat_name : null);
     setSelectedChatType(chat.chat_type_id);
     setSelectedChatUserId(chat.user_id);
+
+    const peerId = chat.user_id;
+
+    if (!getAESKey(chat_id)) {
+      const res = await fetchWithAuth(`${API_BASE}/user/${peerId}/pubkeys`);
+      const { ecdh, ecdsa } = await res.json();
+
+      // console.log(ecdh);
+      // console.log(ecdsa);
+
+      // console.log(fromBase64(ecdh));
+      // console.log(fromBase64(ecdsa));
+
+      // Public keys were exported via 'spki' in VaultSetup.js
+      const peerECDHPubKey = await crypto.subtle.importKey(
+        "spki",
+        fromBase64(ecdh).buffer,
+        { name: "ECDH", namedCurve: "P-256" },
+        true,
+        []
+      );
+
+      const peerECDSAPubKey = await crypto.subtle.importKey(
+        "spki",
+        fromBase64(ecdsa).buffer,
+        { name: "ECDSA", namedCurve: "P-256" },
+        true,
+        ["verify"]
+      );
+
+      const aesKey = await deriveAESKeyFromECDH(vaultKeys.ecdhPrivateKey, peerECDHPubKey);
+      // console.log(aesKey);
+
+      // Set extractable to true in crypto.js deriveAESKeyFromECDH function before testing
+      // const keyInfo = await crypto.subtle.exportKey("raw", aesKey);
+      // console.log("AES Key derived:", new Uint8Array(keyInfo));
+
+      setAESKey(chat_id, aesKey);
+      setPeerECDSAPub(peerId, peerECDSAPubKey);
+    }
   };
 
   return (
@@ -377,6 +465,7 @@ const MainChatPage = ({
           <LoadingSpinner />
         ) : (
           <ChatBox
+            vaultKeys={vaultKeys}
             currentUserId={currentUserId}
             selectedChatId={selectedChatId}
             selectedChatName={selectedChatName}

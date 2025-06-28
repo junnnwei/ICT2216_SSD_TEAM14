@@ -12,6 +12,10 @@ export function base64ToArrayBuffer(base64) {
   }
 }
 
+export function fromBase64(base64String) {
+  return Uint8Array.from(atob(base64String), c => c.charCodeAt(0));
+}
+
 export async function deriveKeyPBKDF2(password, saltBase64) {
   const salt = base64ToArrayBuffer(saltBase64);
   const enc = new TextEncoder();
@@ -46,3 +50,84 @@ export async function decryptVault(ciphertextBase64, ivBase64, key) {
   );
   return new TextDecoder().decode(decrypted);
 }
+
+// Function: Key Derivation using HKDF
+export async function deriveAESKeyFromECDH(myECDHPrivKey, peerECDHPubKey) {
+  const sharedBits = await crypto.subtle.deriveBits(
+    {
+      name: "ECDH",
+      public: peerECDHPubKey,
+    },
+    myECDHPrivKey,
+    256
+  );
+
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    sharedBits,
+    "HKDF",
+    false,
+    ["deriveKey"]
+  );
+
+  // HKDF requires sharedSecret, salt & info to derive an output key
+
+  // Salt is zero-ed here to obtain deterministic key to ensure that each chat ID holds a single symmetric key (only derivable with ECDH key exchange)
+
+  // This implementation is fine as the shared secret (keyMaterial) from the ECDH key exchange is of high-entropy with 256-bit random scalar multiplication
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: new Uint8Array(0),
+      info: new TextEncoder().encode("aes-gcm"),
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    true,
+    ["encrypt", "decrypt"]
+  );
+}
+
+// Encryption Logic
+export async function encryptMessage(aesKey, plaintext) {
+  const encoder = new TextEncoder();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+
+  const ciphertextBuffer = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    aesKey,
+    encoder.encode(plaintext)
+  );
+
+  return {
+    iv: Array.from(iv),
+    ciphertext: Array.from(new Uint8Array(ciphertextBuffer)),
+  };
+}
+
+export async function decryptMessage(aesKey, ciphertextArray, ivArray) {
+  const iv = new Uint8Array(ivArray);
+  const ciphertext = new Uint8Array(ciphertextArray);
+
+  const decryptedBuffer = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    aesKey,
+    ciphertext
+  );
+
+  return new TextDecoder().decode(decryptedBuffer);
+}
+
+// Digital Signature Logic
+export async function signMessage(privateKey, dataString) {
+  const encoder = new TextEncoder();
+  const signatureBuffer = await crypto.subtle.sign(
+    { name: "ECDSA", hash: { name: "SHA-256" } },
+    privateKey,
+    encoder.encode(dataString)
+  );
+
+  return Array.from(new Uint8Array(signatureBuffer));
+}
+

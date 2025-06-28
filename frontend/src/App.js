@@ -113,6 +113,13 @@ function App() {
     );
   };
 
+  const VaultGuardRoute = ({ userId, vaultKeys }) => {
+    if (isAuthLoading) return <LoadingSpinner />;
+    if (!userId) return <Navigate to="/login" replace />;
+    if (!vaultKeys) return <Navigate to="/vault-unlock" replace />;
+    return <Outlet />;
+  };
+
   return (
     <Router>
       <Routes>
@@ -182,7 +189,8 @@ function App() {
           }
         />
 
-        <Route element={<ProtectedRoute userId={userId} />}>
+        {/* <Route element={<ProtectedRoute userId={userId} />}> */}
+        <Route element={<VaultGuardRoute userId={userId} vaultKeys={vaultKeys} />}>
           <Route
             path="/chat"
             element={
@@ -193,7 +201,7 @@ function App() {
                 setUserIsPremium={setUserIsPremium}
                 userIsAdmin={userIsAdmin}
                 setUserIsAdmin={setUserIsAdmin}
-                vaultKeys={vaultKeys}
+                vaultKeys={vaultKeys} 
               />
             }
           />

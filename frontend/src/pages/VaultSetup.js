@@ -73,15 +73,6 @@ const VaultSetup = () => {
       ecdsa: Array.from(new Uint8Array(ecdsaPriv)),
     };
 
-    // Export Public Key
-    const ecdhPub = await crypto.subtle.exportKey("spki", ecdhKeyPair.publicKey);
-    const ecdsaPub = await crypto.subtle.exportKey("spki", ecdsaKeyPair.publicKey);
-
-    const publicKeys = {
-        ecdh_public: toBase64(new Uint8Array(ecdhPub)),
-        ecdsa_public: toBase64(new Uint8Array(ecdsaPub)),
-    };
-
     // Generate salt and IV to derive AES-GCM key using PBKDF2
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -120,6 +111,15 @@ const VaultSetup = () => {
         iv: toBase64(iv),
         kdf: { algo: "PBKDF2", iterations: 200000 },
         version: 1,
+    };
+
+    // Export Public Key
+    const ecdhPub = await crypto.subtle.exportKey("spki", ecdhKeyPair.publicKey);
+    const ecdsaPub = await crypto.subtle.exportKey("spki", ecdsaKeyPair.publicKey);
+
+    const publicKeys = {
+        ecdh_public: toBase64(new Uint8Array(ecdhPub)),
+        ecdsa_public: toBase64(new Uint8Array(ecdsaPub)),
     };
 
     const upload = await fetchWithAuth(`${API_BASE}/vault/save`, {

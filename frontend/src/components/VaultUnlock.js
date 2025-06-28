@@ -33,8 +33,8 @@ const VaultUnlock = ({ setVaultKeys }) => {
         "pkcs8",
         new Uint8Array(vault.ecdh).buffer,
         { name: "ECDH", namedCurve: "P-256" },
-        false,
-        ["deriveKey"]
+        true,
+        ["deriveKey", "deriveBits"]
       );
 
       const importedECDSA = await crypto.subtle.importKey(

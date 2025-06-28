@@ -93,7 +93,7 @@ db.connect((err) => {
 
 // Stripe Component: need to install stripe package (npm install stripe)
 const Stripe = require("stripe");
-const { Console } = require("console");
+const { Console, time } = require("console");
 const stripe = Stripe(
   "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
 ); // Replace with your real secret key
@@ -170,23 +170,24 @@ app.get("/", (req, res) => {
 // Chat functions -----------------------------------------------------------------------------------------
 // To send message regardless of content type
 app.post("/sendMessage", (req, res) => {
-  let { chat_id, sender_id, content, content_type_id } = req.body;
+  let { chat_id, sender_id, content, content_type_id, timestamp, iv, signature } = req.body;
 
   // Validate required fields
-  if (!chat_id || !sender_id || !content || !content_type_id) {
+  if (!chat_id || !sender_id || !content || !content_type_id || !timestamp || !iv || !signature) {
     return res.status(400).send({ error: "Missing fields." });
   }
 
   // Sanitize text content if it's a text message (type 1)
-  if (parseInt(content_type_id) === 1) {
-    content = sanitizeText(content.trim());
-  }
+  // Update (28-Jun-25): This is no longer required as it's storing encrypted text as opposed to plaintext
+  // if (parseInt(content_type_id) === 1) {
+  //   content = sanitizeText(content.trim());
+  // }
 
   const query =
-    "INSERT INTO message (chat_id, sender_id, content, content_type_id, sent_at) VALUES (?, ?, ?, ?, NOW())";
+    "INSERT INTO message (chat_id, sender_id, content, content_type_id, sent_at, iv, signature) VALUES (?, ?, ?, ?, ?, ?, ?)";
   db.query(
     query,
-    [chat_id, sender_id, content, content_type_id],
+    [chat_id, sender_id, content, content_type_id, timestamp, iv, signature],
     (err, result) => {
       if (err) return res.status(500).send(err);
       res.send({ id: result.insertId });
@@ -758,6 +759,32 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
       }
     }
   );
+});
+
+// GET Endpoint: Obtain target user's ECDH & ECDAS Public Keys
+app.get("/user/:id/pubkeys", (req, res) => {
+  const userId = req.params.id;
+
+  db.query(
+  `SELECT ecdh_public, ecdsa_public FROM user WHERE id = ?`,
+  [userId],
+  (err, results) => {
+    if (err) {
+      console.error("Error fetching public keys:", err);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+
+    if (results.length === 0) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const user = results[0];
+
+    res.json({
+      ecdh: user.ecdh_public,
+      ecdsa: user.ecdsa_public,
+    });
+  });
 });
 
 // Helper: for cookie info
