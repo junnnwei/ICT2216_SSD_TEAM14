@@ -140,3 +140,18 @@ export async function signMessage(privateKey, dataString) {
   return Array.from(new Uint8Array(signatureBuffer));
 }
 
+export async function verifyMessage(publicKey, dataString, signatureArray) {
+  const encoder = new TextEncoder();
+  const signature = new Uint8Array(signatureArray);
+
+  return await crypto.subtle.verify(
+    {
+      name: "ECDSA",
+      hash: { name: "SHA-256" },
+    },
+    publicKey,
+    signature,
+    encoder.encode(dataString)
+  );
+}
+
