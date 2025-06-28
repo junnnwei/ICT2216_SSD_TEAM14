@@ -761,6 +761,30 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
   );
 });
 
+// GET Endpoint: Obtain self-ECDSA public key to perform verification on presentation layer for sent messages
+app.get("/vault/self-public-key", authenticateToken, (req, res) => {
+  const userId = req.user.id;
+
+  db.query(
+    "SELECT ecdsa_public FROM user WHERE id = ?",
+    [userId],
+    (err, results) => {
+      if (err) {
+        console.error("DB error fetching self-public-key:", err);
+        return res.status(500).json({ error: "Database error fetching public key" });
+      }
+
+      if (results.length === 0 || !results[0].ecdsa_public) {
+        return res.status(404).json({ error: "Missing ECDSA public key for current user" });
+      }
+
+      res.json({ ecdsaPublicKeyBase64: results[0].ecdsa_public });
+    }
+  );
+});
+
+
+
 // GET Endpoint: Obtain target user's ECDH & ECDAS Public Keys
 app.get("/user/:id/pubkeys", (req, res) => {
   const userId = req.params.id;

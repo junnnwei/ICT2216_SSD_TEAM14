@@ -4,8 +4,8 @@ import AttachPhotoPopup from "./AttachPhotoPopup";
 import { API_BASE } from '../utils/api';
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import he from "he";
-import { encryptMessage, signMessage, decryptMessage, verifyMessage, fromBase64 } from "../utils/crypto";
-import { getAESKey, getPeerECDSAPub } from "../utils/e2eeKeyStore";
+import { encryptMessage, signMessage} from "../utils/crypto";
+import { getAESKey } from "../utils/e2eeKeyStore";
 
 export function toBase64(uint8Array) {
   return btoa(String.fromCharCode(...uint8Array));

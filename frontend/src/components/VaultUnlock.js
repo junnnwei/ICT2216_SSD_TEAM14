@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { API_BASE } from "../utils/api";
-import { deriveKeyPBKDF2, decryptVault } from "../utils/crypto";
+import { deriveKeyPBKDF2, decryptVault, fromBase64 } from "../utils/crypto";
 
 const VaultUnlock = ({ setVaultKeys }) => {
   const [password, setPassword] = useState("");
@@ -37,7 +37,7 @@ const VaultUnlock = ({ setVaultKeys }) => {
         ["deriveKey", "deriveBits"]
       );
 
-      const importedECDSA = await crypto.subtle.importKey(
+      const importedECDSAPriv = await crypto.subtle.importKey(
         "pkcs8",
         new Uint8Array(vault.ecdsa).buffer,
         { name: "ECDSA", namedCurve: "P-256" },
@@ -45,15 +45,39 @@ const VaultUnlock = ({ setVaultKeys }) => {
         ["sign"]
       );
 
+      // Next, also need to fetch ECDSA public key to store so that during presentation layer, it can verify own's message to display to sender
+      const pubRes = await fetchWithAuth(`${API_BASE}/vault/self-public-key`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      if (!pubRes.ok) {
+        const { error } = await pubRes.json(); // read backend error message
+        throw new Error(`Public key fetch failed: ${error}`);
+      }
+
+      // Decode retrieved ECDSA self-public key
+      const { ecdsaPublicKeyBase64 } = await pubRes.json();
+      const rawPub = fromBase64(ecdsaPublicKeyBase64);
+
+      const importedECDSAPub = await crypto.subtle.importKey(
+        "spki",
+        rawPub.buffer,
+        { name: "ECDSA", namedCurve: "P-256" },
+        true,
+        ["verify"]
+      );
+
       // Store the usable keys in parent/global state
       setVaultKeys({
         ecdhPrivateKey: importedECDH,
-        ecdsaPrivateKey: importedECDSA,
+        ecdsaPrivateKey: importedECDSAPriv,
+        ecdsaPublicKey: importedECDSAPub,
       });
       
-      // Set extractable to true first before using console.log to debug
       // console.log(importedECDH);
       // console.log(importedECDSA);
+      // console.log(importedECDSAPub);
 
       navigate("/chat");
 

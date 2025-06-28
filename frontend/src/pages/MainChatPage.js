@@ -17,7 +17,7 @@ import { useLocation } from "react-router-dom"; // for premium users
 import { API_BASE, WS_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { getAESKey, setAESKey, getPeerECDSAPub, setPeerECDSAPub } from "../utils/e2eeKeyStore";
-import { deriveAESKeyFromECDH, decryptMessage } from "../utils/crypto";
+import { deriveAESKeyFromECDH, decryptMessage, verifyMessage } from "../utils/crypto";
 
 // For reverting Base64 conversion from database fetching of ECDH & ECDAS public keys
 export function fromBase64(base64) {
@@ -30,7 +30,6 @@ const MainChatPage = ({
   userIsPremium,
   setUserIsPremium,
   userIsAdmin,
-  setUserIsAdmin,
   vaultKeys,
 }) => {
   // To track selected chat
@@ -105,7 +104,7 @@ const MainChatPage = ({
   useEffect(() => {
     if (!socketRef.current || !currentUserId) return;
 
-    // receive new chat message
+    // Websocket: Receive live message & perform decryption logic
     const handleReceiveMessage = async (msg) => {
       if (selectedChatId && msg.chat_id === selectedChatId) {
         try {
@@ -114,25 +113,55 @@ const MainChatPage = ({
             console.warn("Missing AES key for chat", msg.chat_id);
             return;
           }
+          
+          // console.log("msg.sender_id:", msg.sender_id);
+          // console.log("currentUserId:", currentUserId);
+          // console.log("vaultKeys.ecdsaPublicKey:", vaultKeys.ecdsaPublicKey);
+          
+          // WebSocket Receive: Digital Signature Verification
+          const peerECDSAKey =
+            msg.sender_id === currentUserId
+              ? vaultKeys.ecdsaPublicKey
+              : getPeerECDSAPub(msg.sender_id);
 
-        const iv = fromBase64(msg.iv);
-        const ciphertext = fromBase64(msg.content);
-        const decrypted = await decryptMessage(aesKey, ciphertext, iv);
+          if (!peerECDSAKey) {
+            console.warn("Missing ECDSA public key for sender", msg.sender_id);
+            return { ...msg, content: "[Missing sender public key]" };
+          }
 
-        const decryptedMsg = {
-          ...msg,
-          content: decrypted,
-        };
+          const dataToVerify = JSON.stringify({
+            ciphertext: msg.content,
+            iv: msg.iv,
+          });
 
-        setMessages((prev) => [...prev, decryptedMsg]);
+          const signatureArray = fromBase64(msg.signature);
+
+          const valid = await verifyMessage(peerECDSAKey, dataToVerify, signatureArray);
+
+          if (!valid) {
+            console.warn("Signature verification failed:", msg);
+            return { ...msg, content: "[Signature verification failed]" };
+          }
+        
+          // Digital Signature Verified -> Decrypt next
+          const iv = fromBase64(msg.iv);
+          const ciphertext = fromBase64(msg.content);
+          const decrypted = await decryptMessage(aesKey, ciphertext, iv);
+
+          const decryptedMsg = {
+            ...msg,
+            content: decrypted,
+          };
+
+          setMessages((prev) => [...prev, decryptedMsg]);
       } catch (err) {
         console.error("Live decryption failed:", err);
         setMessages((prev) => [...prev, { ...msg, content: "[Decryption failed]" }]);
       }
 
       loadChatList();
-    }
-  };
+      }
+    };
 
     socketRef.current.on("receive_message", handleReceiveMessage);
 
@@ -189,6 +218,7 @@ const MainChatPage = ({
       .finally(() => setLoadingChats(false));
   };
 
+  // To retrieve messages from DB & perform decryption logic
   const loadMessages = async () => {
     if (!selectedChatId) {
       setMessages([]);
@@ -211,7 +241,32 @@ const MainChatPage = ({
               msg.decryptedContent = "[Missing key]";
               return msg;
             }
+            
+            // Digital Signature Verification Check
+            const peerECDSAKey =
+              msg.sender_id === currentUserId
+                ? vaultKeys.ecdsaPublicKey
+                : getPeerECDSAPub(msg.sender_id);
 
+            if (!peerECDSAKey) {
+              console.warn("Missing ECDSA public key for sender", msg.sender_id);
+              return { ...msg, content: "[Missing sender public key]" };
+            }
+
+            const dataToVerify = JSON.stringify({
+              ciphertext: msg.content,
+              iv: msg.iv,
+            });
+
+            const signatureArray = fromBase64(msg.signature);
+
+            const valid = await verifyMessage(peerECDSAKey, dataToVerify, signatureArray);
+
+            if (!valid) {
+              return { ...msg, content: "[Signature verification failed]" };
+            }
+            
+            // Digital Signature Verified -> Decrypt next
             const ciphertext = fromBase64(msg.content);
             const iv = fromBase64(msg.iv);
 
