@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "../styles/ProfilePopUp.css";
-import { API_BASE } from '../utils/api';
+import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 const ProfilePopup = ({ onClose }) => {
@@ -8,31 +8,27 @@ const ProfilePopup = ({ onClose }) => {
   const [editMode, setEditMode] = useState(false);
   const [displayName, setDisplayName] = useState("");
 
-// Change Password states
-const [showChangePassword, setShowChangePassword] = useState(false);
-const [oldPassword, setOldPassword] = useState("");
-const [newPassword, setNewPassword] = useState("");
-const [confirmPassword, setConfirmPassword] = useState("");
-const [passwordError, setPasswordError] = useState("");
-const [confirmPasswordError, setConfirmPasswordError] = useState("");
-const [oldPasswordError, setOldPasswordError] = useState("");
-const [successMessage, setSuccessMessage] = useState("");
+  // Change Password states
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [oldPasswordError, setOldPasswordError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
-const pwRegex = /^.{8,64}$/;
+  const pwRegex = /^.{8,64}$/;
 
-function getNewPasswordError(newPassword, oldPassword) {
-  if (newPassword === oldPassword) {
-    return "New password cannot be the same as old password.";
+  function getNewPasswordError(newPassword, oldPassword) {
+    if (newPassword === oldPassword) {
+      return "New password cannot be the same as old password.";
+    }
+    if (!pwRegex.test(newPassword)) {
+      return <>Password must be at least 8 characters (max 64).</>;
+    }
+    return "";
   }
-  if (!pwRegex.test(newPassword)) {
-    return (
-      <>
-        Password must be at least 8 characters (max 64).
-      </>
-    );
-  }
-  return "";
-}
 
   useEffect(() => {
     /*
@@ -69,7 +65,6 @@ function getNewPasswordError(newPassword, oldPassword) {
         const user = await userRes.json();
         setUser(user);
         setDisplayName(user.display_name || "");
-
       } catch (error) {
         console.error("Failed to fetch user data:", error);
       }
@@ -77,7 +72,7 @@ function getNewPasswordError(newPassword, oldPassword) {
     fetchUser();
   }, []);
 
-    const handleEditSubmit = async (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!user) return;
     const res = await fetch(`${API_BASE}/user/${user.id}/display_name`, {
@@ -87,7 +82,7 @@ function getNewPasswordError(newPassword, oldPassword) {
     });
     const data = await res.json();
     if (data.success) {
-      setUser({ ...user, display_name: displayName});
+      setUser({ ...user, display_name: displayName });
       setEditMode(false);
     } else {
       alert("Failed to update profile.");
@@ -105,14 +100,17 @@ function getNewPasswordError(newPassword, oldPassword) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         //userId,
-        oldPassword: value
+        oldPassword: value,
       }),
     });
 
     const data = await response.json();
     if (data.success) {
       setOldPasswordError("Old password match");
-    } else if (data.message && data.message.toLowerCase().includes("old password")) {
+    } else if (
+      data.message &&
+      data.message.toLowerCase().includes("old password")
+    ) {
       setOldPasswordError("Old password does not match");
     }
   };
@@ -128,40 +126,44 @@ function getNewPasswordError(newPassword, oldPassword) {
     }
   };
 
-const handleNewPasswordBlur = (e) => {
-  const value = e.target.value;
-  setPasswordError(getNewPasswordError(value, oldPassword));
-};
+  const handleNewPasswordBlur = (e) => {
+    const value = e.target.value;
+    setPasswordError(getNewPasswordError(value, oldPassword));
+  };
 
   const handleNewPassword = (e) => {
-  const value = e.target.value;
-  setNewPassword(value);
+    const value = e.target.value;
+    setNewPassword(value);
 
-  // Also check confirm password if already entered
-  if (confirmPassword && value !== confirmPassword) {
-    setConfirmPasswordError("Passwords do not match");
-  } else if (confirmPassword) {
-    setConfirmPasswordError("Passwords match");
-  }
-};
+    // Also check confirm password if already entered
+    if (confirmPassword && value !== confirmPassword) {
+      setConfirmPasswordError("Passwords do not match");
+    } else if (confirmPassword) {
+      setConfirmPasswordError("Passwords match");
+    }
+  };
 
-const handleChangePassword = async (e) => {
-  e.preventDefault();
-  setPasswordError("");
-  setOldPasswordError("");
-  const error = getNewPasswordError(newPassword, oldPassword);
-  if (error) {
-    setPasswordError(error);
-    return;
-  }
-  if (newPassword !== confirmPassword) {
-    setPasswordError("New password and confirm password do not match.");
-    return;
-  }
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordError("");
+    setOldPasswordError("");
+    setSuccessMessage("");
+    const error = getNewPasswordError(newPassword, oldPassword);
+    if (error) {
+      setPasswordError(error);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New password and confirm password do not match.");
+      return;
+    }
 
     const userId = localStorage.getItem("userId");
+
+    // const userId = user.id;
     const response = await fetch(`${API_BASE}/user/change-password`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         userId,
@@ -189,37 +191,46 @@ const handleChangePassword = async (e) => {
     <div className="profile-popup">
       <h3>Profile</h3>
       {user ? (
-                editMode ? (
+        editMode ? (
           <form onSubmit={handleEditSubmit}>
             <label>
               Display Name:
               <input
                 type="text"
                 value={displayName}
-                onChange={e => setDisplayName(e.target.value)}
+                onChange={(e) => setDisplayName(e.target.value)}
               />
             </label>
             <br />
-                <div className="profile-btn-row">
-                  <button type="submit">Save</button>
-                  <button type="button" onClick={() => setEditMode(false)}>Cancel</button>
-    </div>
+            <div className="profile-btn-row">
+              <button type="submit">Save</button>
+              <button type="button" onClick={() => setEditMode(false)}>
+                Cancel
+              </button>
+            </div>
           </form>
-                  ) : showChangePassword ? (
+        ) : showChangePassword ? (
           <form onSubmit={handleChangePassword}>
             <label>
               Old Password:
               <input
                 type="password"
                 value={oldPassword}
-                onChange={e => setOldPassword(e.target.value)}
-                onBlur={e => checkOldPassword(e.target.value)}
+                onChange={(e) => setOldPassword(e.target.value)}
+                onBlur={(e) => checkOldPassword(e.target.value)}
                 required
               />
             </label>
             {oldPasswordError && (
               <div style={{ minHeight: "32px", fontSize: "0.9em" }}>
-                <span style={{ color: oldPasswordError === "Old password match" ? "green" : "red" }}>
+                <span
+                  style={{
+                    color:
+                      oldPasswordError === "Old password match"
+                        ? "green"
+                        : "red",
+                  }}
+                >
                   {oldPasswordError}
                 </span>
               </div>
@@ -234,45 +245,51 @@ const handleChangePassword = async (e) => {
                 onBlur={handleNewPasswordBlur}
                 onFocus={() => checkOldPassword(oldPassword)}
                 required
-                />
-                <div style={{ minHeight: "32px", fontSize: "0.9em" }}>
-                  {passwordError && (
-                    <span style={{ color: "red" }}>
-                      {passwordError}
-                    </span>
-                  )}
-                </div>
+              />
+              <div style={{ minHeight: "32px", fontSize: "0.9em" }}>
+                {passwordError && (
+                  <span style={{ color: "red" }}>{passwordError}</span>
+                )}
+              </div>
             </label>
             <br />
-              <label>
-                Confirm New Password:
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={e => checkConfirmPassword(e.target.value)}
-                  required
-                />
-                <div style={{ minHeight: "18px", fontSize: "0.9em" }}>
-                  {confirmPassword && (
-                    <span style={{
-                      color: confirmPasswordError === "Passwords match" ? "green" : "red"
-                    }}>
-                      {confirmPasswordError}
-                    </span>
-                  )}
-                </div>
-              </label>
+            <label>
+              Confirm New Password:
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => checkConfirmPassword(e.target.value)}
+                required
+              />
+              <div style={{ minHeight: "18px", fontSize: "0.9em" }}>
+                {confirmPassword && (
+                  <span
+                    style={{
+                      color:
+                        confirmPasswordError === "Passwords match"
+                          ? "green"
+                          : "red",
+                    }}
+                  >
+                    {confirmPasswordError}
+                  </span>
+                )}
+              </div>
+            </label>
             <br />
             <div className="profile-btn-row">
               <button type="submit">Change Password</button>
-              <button type="button" onClick={() => setShowChangePassword(false)}>
+              <button
+                type="button"
+                onClick={() => setShowChangePassword(false)}
+              >
                 Cancel
               </button>
             </div>
           </form>
-      ):(
-        <div>
-          {user.profile_image && (
+        ) : (
+          <div>
+            {user.profile_image && (
               <div className="profile-header-row">
                 <img
                   src={`data:image/jpeg;base64,${user.profile_image}`}
@@ -283,33 +300,48 @@ const handleChangePassword = async (e) => {
               </div>
             )}
 
+            <p>
+              <strong>Username:</strong> {user.username}
+            </p>
+            <p>
+              <strong>Date of Birth:</strong>{" "}
+              {user.dob ? user.dob.slice(0, 10) : ""}
+            </p>
+            <p>
+              <strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}
+            </p>
+            <p>
+              <strong>Gender:</strong> {user.gender}
+            </p>
+            <p>
+              <strong>Created At:</strong>{" "}
+              {user.created_at ? user.created_at.split("T")[0] : ""}
+            </p>
 
-          <p><strong>Username:</strong> {user.username}</p>
-          <p><strong>Date of Birth:</strong> {user.dob ? user.dob.slice(0, 10) : ""}</p>
-          <p><strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}</p>
-          <p><strong>Gender:</strong> {user.gender}</p>
-          <p><strong>Created At:</strong> {user.created_at ? user.created_at.split('T')[0] : ''}</p>
-           
-              {successMessage && (
-              <div className="success-message">
-                {successMessage}
-              </div>
+            {successMessage && (
+              <div className="success-message">{successMessage}</div>
             )}
-           
-           <div className="profile-btn-row">
-              <button className="firstPopUpButton" onClick={() => setEditMode(true)}>
+
+            <div className="profile-btn-row">
+              <button
+                className="firstPopUpButton"
+                onClick={() => setEditMode(true)}
+              >
                 Edit Profile
               </button>
-              <button className="firstPopUpButton" onClick={() => {
-                setShowChangePassword(true);
-                setSuccessMessage("");
-                setOldPassword("");
-                setNewPassword("");
-                setConfirmPassword("");
-                setOldPasswordError("");
-                setPasswordError("");
-                setConfirmPasswordError("");
-              }}>
+              <button
+                className="firstPopUpButton"
+                onClick={() => {
+                  setShowChangePassword(true);
+                  setSuccessMessage("");
+                  setOldPassword("");
+                  setNewPassword("");
+                  setConfirmPassword("");
+                  setOldPasswordError("");
+                  setPasswordError("");
+                  setConfirmPasswordError("");
+                }}
+              >
                 Change Password
               </button>
               <button className="firstPopUpButton" onClick={onClose}>
