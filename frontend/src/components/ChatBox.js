@@ -31,41 +31,11 @@ const ChatBox = ({
   const messagesEndRef = useRef(null);
   const [popupUserId, setPopupUserId] = useState(null); // For friend profile popup
   const isPremium = userIsPremium === 0 ? false : 1;
-  const [decryptedMessages, setDecryptedMessages] = useState([]);
 
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, selectedChatId]);
-
-  // useEffect(() => {
-  //   console.log("selectedFile updated:", selectedFile);
-  // }, [selectedFile]);
-
-  useEffect(() => {
-    const processMessages = async () => {
-      const aesKey = getAESKey(selectedChatId);
-      if (!aesKey) return;
-
-      const processed = await Promise.all(
-        messages.map(async (msg) => {
-          if (msg.content_type_id === 1) {
-            try {
-              const decrypted = await decryptMessage(aesKey, fromBase64(msg.content), fromBase64(msg.iv));
-              return { ...msg, content: decrypted };
-            } catch (err) {
-              console.error("Decryption failed:", err);
-              return { ...msg, content: "[Decryption failed]" };
-            }
-          }
-          return msg;
-        })
-      );
-      setDecryptedMessages(processed);
-    };
-
-    processMessages();
   }, [messages, selectedChatId]);
 
   const handleFileChange = (e) => {
@@ -135,8 +105,7 @@ const ChatBox = ({
               {selectedChatName} 👤
             </h2>
             <div className="messages">
-              { /* To view encrypted messages, use messages.map instead of decryptedMessages.map */ } 
-              {decryptedMessages.map((msg) => (
+              {messages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`message ${

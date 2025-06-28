@@ -106,14 +106,33 @@ const MainChatPage = ({
     if (!socketRef.current || !currentUserId) return;
 
     // receive new chat message
-    const handleReceiveMessage = (msg) => {
+    const handleReceiveMessage = async (msg) => {
       if (selectedChatId && msg.chat_id === selectedChatId) {
-        // React state update that adds a new message to the existing list of messages -> to support UI dynamic update
-        setMessages((prevMessages) => [...prevMessages, msg]);
+        try {
+          const aesKey = getAESKey(msg.chat_id);
+          if (!aesKey) {
+            console.warn("Missing AES key for chat", msg.chat_id);
+            return;
+          }
+
+        const iv = fromBase64(msg.iv);
+        const ciphertext = fromBase64(msg.content);
+        const decrypted = await decryptMessage(aesKey, ciphertext, iv);
+
+        const decryptedMsg = {
+          ...msg,
+          content: decrypted,
+        };
+
+        setMessages((prev) => [...prev, decryptedMsg]);
+      } catch (err) {
+        console.error("Live decryption failed:", err);
+        setMessages((prev) => [...prev, { ...msg, content: "[Decryption failed]" }]);
       }
 
       loadChatList();
-    };
+    }
+  };
 
     socketRef.current.on("receive_message", handleReceiveMessage);
 
@@ -193,13 +212,8 @@ const MainChatPage = ({
               return msg;
             }
 
-            console.log("Raw message content from DB:", msg.content);
-            console.log("Raw iv from DB:", msg.iv);
-
             const ciphertext = fromBase64(msg.content);
-
             const iv = fromBase64(msg.iv);
-            console.log("Base64 Translated IV: ", iv);
 
             const decrypted = await decryptMessage(aesKey, ciphertext, iv);
 
@@ -291,9 +305,11 @@ const MainChatPage = ({
       const aesKey = await deriveAESKeyFromECDH(vaultKeys.ecdhPrivateKey, peerECDHPubKey);
       // console.log(aesKey);
 
-      // Set extractable to true in crypto.js deriveAESKeyFromECDH function before testing
-      // const keyInfo = await crypto.subtle.exportKey("raw", aesKey);
-      // console.log("AES Key derived:", new Uint8Array(keyInfo));
+      // const rawECDH = await crypto.subtle.exportKey("pkcs8", vaultKeys.ecdhPrivateKey);
+      // console.log("[While entering chat] ECDH:", Array.from(new Uint8Array(rawECDH)));
+
+      // const rawAES = await crypto.subtle.exportKey("raw", aesKey);
+      // console.log("Derived AES for chat", chat_id, ":", Array.from(new Uint8Array(rawAES)));
 
       setAESKey(chat_id, aesKey);
       setPeerECDSAPub(peerId, peerECDSAPubKey);
