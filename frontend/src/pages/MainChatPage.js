@@ -17,12 +17,7 @@ import { useLocation } from "react-router-dom"; // for premium users
 import { API_BASE, WS_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { getAESKey, setAESKey, getPeerECDSAPub, setPeerECDSAPub } from "../utils/e2eeKeyStore";
-import { deriveAESKeyFromECDH, decryptMessage, verifyMessage } from "../utils/crypto";
-
-// For reverting Base64 conversion from database fetching of ECDH & ECDAS public keys
-export function fromBase64(base64) {
-  return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-}
+import { deriveAESKeyFromECDH, decryptMessage, verifyMessage, fromBase64 } from "../utils/crypto"; // fromBase64 for reverting Base64 conversion from database fetching of ECDH & ECDAS public keys
 
 const MainChatPage = ({
   currentUserId,

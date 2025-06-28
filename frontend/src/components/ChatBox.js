@@ -55,7 +55,7 @@ const ChatBox = ({
     // Step 2: Sign the encrypted payload
     const signedData = JSON.stringify({ ciphertext: ciphertext, iv: iv });
     const signature = await signMessage(vaultKeys.ecdsaPrivateKey, signedData);
-    const signatureB64 = toBase64(signature);
+    const signatureB64 = await toBase64(signature);
   
     const payload = {
       chat_id: selectedChatId,

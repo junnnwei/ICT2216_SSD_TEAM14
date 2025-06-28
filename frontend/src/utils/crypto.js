@@ -17,8 +17,22 @@ export function fromBase64(base64String) {
 }
 
 export function toBase64(uint8Array) {
-  return btoa(String.fromCharCode(...uint8Array));
+  if (uint8Array.length < 50000) {
+    return btoa(String.fromCharCode(...uint8Array));
+  }
+
+  return new Promise((resolve, reject) => {
+    const blob = new Blob([uint8Array]);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64 = reader.result.split(',')[1];
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
 }
+
 
 export async function deriveKeyPBKDF2(password, saltBase64) {
   const salt = base64ToArrayBuffer(saltBase64);
@@ -105,8 +119,8 @@ export async function encryptMessage(aesKey, plaintext) {
   );
 
   return {
-    iv: toBase64(iv),
-    ciphertext: toBase64(new Uint8Array(ciphertextBuffer)),
+    iv: await toBase64(iv),
+    ciphertext: await toBase64(new Uint8Array(ciphertextBuffer))
   };
 }
 
