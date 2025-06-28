@@ -13,14 +13,6 @@ const ChatList = ({ selectedChatId, chatList, onSelect }) => {
           onClick={() => onSelect(chat.chat_id)}
         >
           <div className="chat-name">{chat.chat_name}</div>
-          <div className="chat-last-message">
-            {chat.last_message_type === 2
-              ? "<image>"
-              : chat.last_message
-              ? he.decode(chat.last_message.length > 25 ? chat.last_message.slice(0, 25) + "..."
-              : chat.last_message)
-              : ""}  
-          </div>
         </div>
       ))}
     </div>

@@ -18,7 +18,9 @@ export function fromBase64(base64String) {
 
 export function toBase64(uint8Array) {
   if (uint8Array.length < 50000) {
-    return btoa(String.fromCharCode(...uint8Array));
+    return Promise.resolve(
+      btoa(String.fromCharCode(...uint8Array))
+    );
   }
 
   return new Promise((resolve, reject) => {

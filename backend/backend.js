@@ -38,6 +38,7 @@ const io = new Server(server, {
   cors: { origin: FRONTEND_BASE_URL },
   methods: ["GET", "POST"],
   credentials: true,
+  maxHttpBufferSize: 5e6, // 5MB
 });
 
 app.use(express.json({ limit: "10mb" }));
