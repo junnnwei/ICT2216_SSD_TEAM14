@@ -262,6 +262,12 @@ app.post("/chat/create", (req, res) => {
 });
 
 // Login functions -----------------------------------------------------------------------------------------
+ //account login attempts
+const lock_threshold = 2;
+//attempts made within minutes
+const lock_window = 5;
+//account remain locked in minutes
+const lock_duration = 60;
 
 // To login
 app.post("/login", async (req, res) => {
@@ -292,7 +298,7 @@ app.post("/login", async (req, res) => {
   }
  
   const { email, password, turnstileToken } = req.body;
-
+  
   // Cloudflare Turnstile Check
   if (!turnstileToken) {
     logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
@@ -327,23 +333,66 @@ app.post("/login", async (req, res) => {
 
   // After CAPTCHA Verification
   const query = "SELECT * FROM user WHERE email = ?";
-  db.query(query, [email], (err, results) => {
+  db.query(query, [email], async (err, results) => {
     if (err) return res.status(500).json({ message: "Server error." });
 
     // Error messages
     if (results.length === 0) {
+      logFailedAttempts(email, req.ip);
+      await accountlock_condition(email, user.id);
       logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
       return res.status(404).json({ message: "Invalid credentials." });
     }
 
     const user = results[0];
+    const expiry = new Date(user.lockout_expiry);
+    const minutesLeft = Math.ceil((expiry - new Date()) / 60000);
+
+     if (user.lockout_expiry && new Date(user.lockout_expiry) > new Date()) {
+      const durationText = minutesLeft >= 60
+    ? `${Math.floor(minutesLeft / 60)} hour(s)`
+    : `${minutesLeft} minute(s)`;
+      return res.status(403).json({
+        message: `Account locked. Please try again in ${durationText} (at ${expiry.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`,
+
+      });
+    }
 
     // Password checking against salted Bcrypt hash value
-    bcrypt.compare(password, user.password, (err, result) => {
+    bcrypt.compare(password, user.password, async (err, result) => {
       if (err || !result) {
+        logFailedAttempts(email, req.ip)
+        const recent_locked = await accountlock_condition(email, user.id)
+        
+        if (recent_locked) {
+        const lockQuery = "SELECT lockout_expiry FROM user WHERE email = ?";
+
+        db.query(lockQuery, [email], (lockErr, lockResults) => {
+        if (lockErr || lockResults.length === 0) {
+            return res.status(500).json({ message: "Account locked, but unable to retrieve expiry." });
+        }
+
+        const updatedExpiry = new Date(lockResults[0].lockout_expiry);
+        const updatedMinutesLeft = Math.ceil((updatedExpiry - new Date()) / 60000);
+
+        const durationText = updatedMinutesLeft >= 60
+          ? `${Math.floor(updatedMinutesLeft / 60)} hour(s)`
+          : `${updatedMinutesLeft} minute(s)`;
+
+        logger.warn("Login failed: Account has been locked", { ip: req.ip, email });
+        return res.status(403).json({
+            message: `Account locked. Please try again in ${durationText} (at ${updatedExpiry.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`,
+      });
+        });
+        return;
+      }
+        
         logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
         return res.status(401).json({ message: "Invalid credentials" });
       }
+
+      //if successful, remove old attempts
+      clearFailedAttempts(email);
 
       // Banned user check
       if (user.is_banned) {
@@ -414,6 +463,68 @@ app.post("/login", async (req, res) => {
     });
   });
 });
+
+// log failed attempts
+function logFailedAttempts(email, ip) {
+  const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
+  db.query(query, [email, ip], (err) => {
+    if (err) {
+      console.error("[LOG ERROR] Failed to record attempt:", err);
+    } else {
+      console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
+    }
+  });
+}
+
+// clear failed attempts
+function clearFailedAttempts(email) {
+  const query = "DELETE FROM login_attempts WHERE email = ?";
+        db.query(query, [email], (err) => {
+          if (err) {
+            console.error(`[CLEAR ERROR] Could not clear attempts for ${email}`, err);
+          } else {
+            console.log(`[CLEARED] Failed login attempts for ${email}`);
+          }
+        });
+}
+
+function accountlock_condition(email, uid = null ) {
+  return new Promise((resolve, reject) => {
+    const timeframeMinutes = lock_window;
+    const since = new Date(Date.now() - timeframeMinutes * 60 * 1000);
+    console.log(`[Timeframe Start] Checking attempts since: ${since}`);
+
+    const query = `
+      SELECT COUNT(*) AS failedCount 
+      FROM login_attempts 
+      WHERE email = ? AND attempt_time > (NOW() - INTERVAL ? MINUTE)
+    `;
+
+    db.query(query, [email, timeframeMinutes], (err, results) => {
+      if (err) return reject(err);
+      console.log(`[Lock Checker] Email: ${email}, Count: ${results[0].failedCount}`);
+
+      if (results[0].failedCount >= lock_threshold && uid) {
+
+       const lockout_expiry = new Date(Date.now() + lock_duration * 60 * 1000);
+     
+        db.query(
+          "UPDATE user SET lockout_expiry = ? WHERE id = ?",
+          [lockout_expiry, uid],
+          (err2) => {
+
+          if (err2) return reject(err2);
+          console.log(`[LOCK TRIGGERED] Locking ${email} for  ${lock_duration} minute(s)`);
+          logger.warn("Account has been locked due to failed attempts", { email, uid });
+          resolve(true);
+          
+        });
+      } else {
+        resolve(false);
+      }
+    });
+  });
+}
 
 // refresh JWT token once it expires
 app.post("/refresh-token", (req, res) => {
@@ -1645,6 +1756,12 @@ app.post("/user/change-password", authenticateToken, (req, res) => {
     }
 
     const user = results[0];
+
+  if (user.lockout_expiry && new Date(user.lockout_expiry) > new Date()) {
+  return res.status(403).json({
+    message: `Account locked. Please try again after ${new Date(user.lockout_expiry).toLocaleString()}`,
+  });
+}
 
     // Bcrypt Update: Next, compare Bcrypt hash values to check whether it matches
     bcrypt.compare(oldPassword, user.password, async (err, isMatch) => {

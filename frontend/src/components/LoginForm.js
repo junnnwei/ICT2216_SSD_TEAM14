@@ -65,6 +65,8 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
           setError("CAPTCHA Failed. Please try again.");
         } else if (data?.message === "Please verify your email before logging in.") {
           setError(<>Email pending verification. Didn't receive it?<br/><br/><Link to="/resend-verification" className="link-glow">Resend Verification</Link></>);
+         } else if (data?.message?.startsWith("Account locked")) {
+          setError(data.message);
         } else {
           setError("Login failed. Please try again.");
         }
