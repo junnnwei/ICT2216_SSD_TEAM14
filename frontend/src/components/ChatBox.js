@@ -4,12 +4,8 @@ import AttachPhotoPopup from "./AttachPhotoPopup";
 import { API_BASE } from '../utils/api';
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import he from "he";
-import { encryptMessage, signMessage} from "../utils/crypto";
+import { encryptMessage, signMessage, toBase64 } from "../utils/crypto";
 import { getAESKey } from "../utils/e2eeKeyStore";
-
-export function toBase64(uint8Array) {
-  return btoa(String.fromCharCode(...uint8Array));
-}
 
 const ChatBox = ({
   vaultKeys,
