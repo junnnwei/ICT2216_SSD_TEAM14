@@ -143,49 +143,64 @@ const ProfilePopup = ({ onClose }) => {
     }
   };
 
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    setPasswordError("");
-    setOldPasswordError("");
-    setSuccessMessage("");
-    const error = getNewPasswordError(newPassword, oldPassword);
-    if (error) {
-      setPasswordError(error);
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordError("New password and confirm password do not match.");
-      return;
-    }
+const handleChangePassword = async (e) => {
+  e.preventDefault();
+  setPasswordError("");
+  setOldPasswordError("");
+  setSuccessMessage("");
+  
+  const error = getNewPasswordError(newPassword, oldPassword);
+  if (error) {
+    setPasswordError(error);
+    return;
+  }
+  
+  if (newPassword !== confirmPassword) {
+    setPasswordError("New password and confirm password do not match.");
+    return;
+  }
 
-    const userId = localStorage.getItem("userId");
-
-    // const userId = user.id;
-    const response = await fetch(`${API_BASE}/user/change-password`, {
+  try {
+    console.log("Attempting password change..."); // Debug log
+    
+    const response = await fetchWithAuth(`${API_BASE}/user/change-password`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        userId,
         oldPassword,
         newPassword,
       }),
     });
+
+    console.log("Response status:", response.status); // Debug log
+    
     const data = await response.json();
-    if (data.success) {
+    console.log("Response data:", data); // Debug log
+    
+    if (response.ok && data.success) { // Check both response.ok AND data.success
       setSuccessMessage("Password changed successfully!");
       setShowChangePassword(false);
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } else {
-      if (data.message && data.message.toLowerCase().includes("old password")) {
-        setOldPasswordError(data.message);
+      // Handle different error types
+      if (data.message) {
+        if (data.message.toLowerCase().includes("old password")) {
+          setOldPasswordError(data.message);
+        } else {
+          setPasswordError(data.message);
+        }
       } else {
-        setPasswordError(data.message || "Failed to change password.");
+        setPasswordError("Failed to change password.");
       }
     }
-  };
+  } catch (error) {
+    console.error("Password change error:", error);
+    setPasswordError("Failed to change password. Please try again.");
+  }
+};
 
   return (
     <div className="profile-popup">
