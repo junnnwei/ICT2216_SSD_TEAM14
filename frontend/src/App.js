@@ -13,6 +13,7 @@ import ResendVerificationPage from "./pages/ResendVerificationPage";
 import VaultSetup from "./pages/VaultSetup";
 import VaultUnlock from "./components/VaultUnlock";
 import AdminLogsPage from "./pages/AdminLogsPage";
+import PaymentSuccess from "./components/PaymentSuccess";
 
 import {
   BrowserRouter as Router,
@@ -163,6 +164,7 @@ function App() {
         <Route path="/verifyemail" element={<VerifyEmailPage />} />
         <Route path="/vault-setup" element={<VaultSetup />} />
         <Route path="/vault-unlock" element={<VaultUnlock setVaultKeys={setVaultKeys} />} />
+        <Route path="/payment-success" element={<PaymentSuccess />} />
         
         <Route
           path="/resend-verification"

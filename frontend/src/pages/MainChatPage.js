@@ -55,19 +55,46 @@ const MainChatPage = ({
   const [aesReady, setAesReady] = useState(false);
   const chatIdRef = useRef(null);
 
-  //For premium users
-  const location = useLocation();
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    if (params.get("subscribed") === "1" && currentUserId) {
-      fetch(`${API_BASE}/user/${currentUserId}/is_premium`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_premium: 1 }),
-      }).then(() => setUserIsPremium(true));
-      setShowPremiumSuccess(true);
-    }
-  }, [location.search, currentUserId]);
+//For premium users
+const location = useLocation();
+useEffect(() => {
+  const params = new URLSearchParams(location.search);
+  
+  // Check for payment success and fetch updated user status
+  if (params.get("subscribed") === "1" && currentUserId) {
+    console.log("Payment success detected, fetching user data for:", currentUserId); // Debug
+    
+    // Fetch updated user data from database
+    fetch(`${API_BASE}/user/${currentUserId}`, {
+      method: "GET",
+      credentials: "include",
+    })
+    .then(response => {
+      console.log("Response status:", response.status); // Debug
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(userData => {
+      console.log("User data received:", userData); 
+      console.log("is_premium value:", userData.is_premium, typeof userData.is_premium); // Debug
+      
+      if (userData.is_premium === 1 || userData.is_premium === true) {
+        console.log("Setting premium status to true"); 
+        setUserIsPremium(true); 
+        setShowPremiumSuccess(true); 
+      } else {
+        console.log("User is not premium yet, is_premium value:", userData.is_premium); // Debug
+      }
+
+      window.history.replaceState({}, document.title, "/chat");
+    })
+    .catch(error => {
+      console.error('Failed to fetch user data:', error);
+    });
+  }
+}, [location.search, currentUserId, setUserIsPremium]);
 
   // Loading states
   const [loadingChats, setLoadingChats] = useState(true);

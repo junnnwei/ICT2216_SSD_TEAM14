@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { API_BASE } from "../utils/api";
 import { deriveKeyPBKDF2, decryptVault, fromBase64 } from "../utils/crypto";
@@ -9,6 +9,7 @@ const VaultUnlock = ({ setVaultKeys }) => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams(); 
 
   const handleUnlock = async (e) => {
     e.preventDefault();
@@ -79,7 +80,12 @@ const VaultUnlock = ({ setVaultKeys }) => {
       // console.log(importedECDSA);
       // console.log(importedECDSAPub);
 
-      navigate("/chat");
+      const subscribed = searchParams.get('subscribed');
+      if (subscribed === '1') {
+        navigate("/chat?subscribed=1");
+      } else {
+        navigate("/chat");
+      }
 
     } catch (err) {
       console.error("Vault unlock failed:", err);
