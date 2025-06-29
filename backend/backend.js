@@ -111,11 +111,10 @@ db.connect((err) => {
 });
 
 // Stripe Component: need to install stripe package (npm install stripe)
+console.log("Stripe Secret Key:", process.env.STRIPE_SECRET_KEY);
 const Stripe = require("stripe");
-const { Console, time } = require("console");
-const stripe = Stripe(
-  "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
-); // Replace with your real secret key
+const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
+
 
 // Profile Picture Component: read dir file
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
@@ -2068,7 +2067,7 @@ app.post("/create-checkout-session", async (req, res) => {
       payment_method_types: ["card"],
       line_items: [
         {
-          price: "price_1RRbth4KHyKmLPwyBzHcC1Vd", // Replace with your actual Stripe Price ID
+          price: "priceKey", // Replace with your actual Stripe Price ID
           quantity: 1,
         },
       ],
@@ -2083,6 +2082,7 @@ app.post("/create-checkout-session", async (req, res) => {
   }
 });
 */
+const priceKey = process.env.STRIPE_PRICE_KEY;
 app.post("/create-checkout-session", authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
@@ -2090,7 +2090,7 @@ app.post("/create-checkout-session", authenticateToken, async (req, res) => {
       payment_method_types: ["card"],
       line_items: [
         {
-          price: "price_1RRbth4KHyKmLPwyBzHcC1Vd", // Replace with your actual Stripe Price ID
+          price: priceKey, // Replace with your actual Stripe Price ID
           quantity: 1,
         },
       ],
