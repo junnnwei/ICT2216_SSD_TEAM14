@@ -1,4 +1,3 @@
-import logo from "./logo.svg";
 import { useState, useEffect } from "react";
 import "./App.css";
 import MainChatPage from "./pages/MainChatPage";
