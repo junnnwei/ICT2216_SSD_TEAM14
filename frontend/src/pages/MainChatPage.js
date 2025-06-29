@@ -60,17 +60,15 @@ const location = useLocation();
 useEffect(() => {
   const params = new URLSearchParams(location.search);
   
-  // Check for payment success and fetch updated user status
-  if (params.get("subscribed") === "1" && currentUserId) {
-    console.log("Payment success detected, fetching user data for:", currentUserId); // Debug
+  if (currentUserId) {
+    console.log("Fetching user premium status for:", currentUserId);
     
-    // Fetch updated user data from database
     fetch(`${API_BASE}/user/${currentUserId}`, {
       method: "GET",
       credentials: "include",
     })
     .then(response => {
-      console.log("Response status:", response.status); // Debug
+      console.log("Response status:", response.status);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -78,24 +76,31 @@ useEffect(() => {
     })
     .then(userData => {
       console.log("User data received:", userData); 
-      console.log("is_premium value:", userData.is_premium, typeof userData.is_premium); // Debug
+      console.log("is_premium value:", userData.is_premium, typeof userData.is_premium);
       
       if (userData.is_premium === 1 || userData.is_premium === true) {
         console.log("Setting premium status to true"); 
-        setUserIsPremium(true); 
-        setShowPremiumSuccess(true); 
+        setUserIsPremium(true);
+        
+        // Only show success popup if coming from payment
+        if (params.get("subscribed") === "1") {
+          setShowPremiumSuccess(true); 
+        }
       } else {
-        console.log("User is not premium yet, is_premium value:", userData.is_premium); // Debug
+        console.log("User is not premium yet, is_premium value:", userData.is_premium);
+        setUserIsPremium(false); 
       }
 
-      window.history.replaceState({}, document.title, "/chat");
+
+      if (params.get("subscribed") === "1") {
+        window.history.replaceState({}, document.title, "/chat");
+      }
     })
     .catch(error => {
       console.error('Failed to fetch user data:', error);
     });
   }
-}, [location.search, currentUserId, setUserIsPremium]);
-
+}, [currentUserId, setUserIsPremium]); 
   // Loading states
   const [loadingChats, setLoadingChats] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
