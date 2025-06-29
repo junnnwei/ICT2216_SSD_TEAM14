@@ -111,10 +111,12 @@ db.connect((err) => {
 });
 
 // Stripe Component: need to install stripe package (npm install stripe)
-console.log("Stripe Secret Key:", process.env.STRIPE_SECRET_KEY);
 const Stripe = require("stripe");
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
-
+// const { Console, time } = require("console");
+// const stripe = Stripe(
+//   "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
+// ); // Replace with your real secret key
 
 // Profile Picture Component: read dir file
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
@@ -2067,7 +2069,7 @@ app.post("/create-checkout-session", async (req, res) => {
       payment_method_types: ["card"],
       line_items: [
         {
-          price: "priceKey", // Replace with your actual Stripe Price ID
+          price: "price_1RRbth4KHyKmLPwyBzHcC1Vd", // Replace with your actual Stripe Price ID
           quantity: 1,
         },
       ],
@@ -2090,14 +2092,14 @@ app.post("/create-checkout-session", authenticateToken, async (req, res) => {
       payment_method_types: ["card"],
       line_items: [
         {
-          price: priceKey, // Replace with your actual Stripe Price ID
+          price: priceKey,
           quantity: 1,
         },
       ],
-      mode: "payment", // Use 'payment' for one-time, 'subscription' for recurring
-      success_url: `${FRONTEND_BASE_URL}/chat?subscribed=1`,
-      cancel_url: `${FRONTEND_BASE_URL}/cancel`,
-      metadata: { userId: userId },
+      mode: "payment",
+      success_url: `${FRONTEND_BASE_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${FRONTEND_BASE_URL}/vault-unlock`,
+      metadata: { userId: userId.toString() },
     });
 
     logger.info("Stripe checkout session created", {
@@ -2118,6 +2120,58 @@ app.post("/create-checkout-session", authenticateToken, async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+
+// Update your verify-payment endpoint (around line 2147)
+app.post("/verify-payment", authenticateToken, async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    const userId = req.user.id;
+
+    if (!sessionId) {
+      return res.status(400).json({ error: "Session ID is required" });
+    }
+
+    // Retrieve the session from Stripe
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+
+    // Check if payment was successful and matches the user
+    if (session.payment_status === 'paid' && session.metadata.userId === userId.toString()) {
+      // Update user's premium status in database
+      const updateQuery = "UPDATE user SET is_premium = TRUE WHERE id = ?";
+      db.query(updateQuery, [userId], (err, result) => {
+        if (err) {
+          console.error('Failed to update premium status:', err);
+          logger.error('Failed to update premium status after payment verification', {
+            error: err,
+            userId,
+            sessionId
+          });
+          return res.status(500).json({ error: "Failed to update premium status" });
+        }
+
+        logger.info('Premium status updated after payment verification', {
+          userId,
+          sessionId,
+          amount: session.amount_total
+        });
+
+        res.json({ success: true, message: "Premium status updated successfully" });
+      });
+    } else {
+      res.status(400).json({ error: "Payment not completed or invalid session" });
+    }
+
+  } catch (error) {
+    console.error('Payment verification failed:', error);
+    logger.error('Payment verification error', {
+      error: error.message,
+      userId: req.user?.id || 'unknown'
+    });
+    res.status(500).json({ error: "Payment verification failed" });
+  }
+});
+
 
 // Ban a user
 app.put("/user/:id/ban", (req, res) => {
