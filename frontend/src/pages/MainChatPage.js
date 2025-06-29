@@ -51,6 +51,10 @@ const MainChatPage = ({
 
   const [showPremiumSuccess, setShowPremiumSuccess] = useState(false);
 
+  // E2EE: Wait for AES key to be ready before rendering
+  const [aesReady, setAesReady] = useState(false);
+  const chatIdRef = useRef(null);
+
   //For premium users
   const location = useLocation();
   useEffect(() => {
@@ -215,7 +219,7 @@ const MainChatPage = ({
 
   // To retrieve messages from DB & perform decryption logic
   const loadMessages = async () => {
-    if (!selectedChatId) {
+    if (chatIdRef.current !== selectedChatId) {
       setMessages([]);
       return;
     }
@@ -298,8 +302,8 @@ const MainChatPage = ({
 
   // Fetch messages for selected chat
   useEffect(() => {
-    loadMessages();
-  }, [selectedChatId]);
+    if (aesReady && selectedChatId) loadMessages();
+  }, [aesReady, selectedChatId]);
 
   const closePopups = () => {
     setShowProfile(false);
@@ -318,7 +322,10 @@ const MainChatPage = ({
 
   const handleSelectChat = async (chat_id) => {
     const chat = chatList.find((c) => c.chat_id === chat_id);
-    setSelectedChatId(chat_id);
+    setAesReady(false);           // Reset readiness
+    setMessages([]);              // Clear old messages immediately
+    setSelectedChatId(chat_id);   // Mark the new selection
+    chatIdRef.current = chat_id;  // Track this chat for race detection
     setSelectedChatName(chat ? chat.chat_name : null);
     setSelectedChatType(chat.chat_type_id);
     setSelectedChatUserId(chat.user_id);
@@ -364,6 +371,8 @@ const MainChatPage = ({
       setAESKey(chat_id, aesKey);
       setPeerECDSAPub(peerId, peerECDSAPubKey);
     }
+
+    setAesReady(true);
   };
 
   return (
