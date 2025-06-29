@@ -3,7 +3,6 @@ import { useState, useEffect } from "react";
 import "./App.css";
 import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
-import TestPage from "./pages/TestPage";
 import LoginPage from "./pages/LoginPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -39,6 +38,8 @@ function App() {
   const [totpToken, setTotpToken] = useState(null);
   const [vaultKeys, setVaultKeys] = useState(null);
 
+  const API_BASE = process.env.REACT_APP_API_BASE;
+
   const isPublicRoute = (path) =>
     [
       "/login",
@@ -52,8 +53,7 @@ function App() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        // Change localhost to server-link in production
-        const res = await fetchWithAuth("http://localhost:5000/me", {
+        const res = await fetchWithAuth(`${API_BASE}/me`, {
           credentials: "include",
         });
 
@@ -159,7 +159,6 @@ function App() {
         </Route>
 
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/test" element={<TestPage />} />
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
         <Route path="/resetpassword" element={<ResetPasswordPage />} />
         <Route path="/verifyemail" element={<VerifyEmailPage />} />

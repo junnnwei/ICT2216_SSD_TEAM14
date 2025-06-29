@@ -31,6 +31,8 @@ const PORT = 5000;
 const FRONTEND_BASE_URL =
   process.env.FRONTEND_ORIGIN || "http://localhost:3000";
 
+const SECUREFLAG = process.env.SECURE;
+
 app.use(helmet());
 
 /* WebSocket IO */
@@ -131,7 +133,7 @@ app.use((err, req, res, next) => {
 
 /* No errors above, log that server is currently running */
 server.listen(5000, () => {
-  console.log(`Server running on port 5000`);
+  console.log(`Server running on port`, PORT);
 });
 
 // String Sanitization (Guard against XSS)
@@ -563,7 +565,7 @@ app.post("/refresh-token", (req, res) => {
 
     res.cookie("access_token", newAccessToken, {
       httpOnly: true,
-      secure: true,
+      secure: SECUREFLAG,
       sameSite: "Strict",
       maxAge: 60 * 1000,
     });
@@ -758,7 +760,7 @@ app.post("/totp/verify-login", authLimiter, (req, res) => {
 
         res.cookie("access_token", accessToken, {
           httpOnly: true,
-          secure: false,
+          secure: SECUREFLAG,
           sameSite: "Strict",
           maxAge: 60 * 1000,
         });
@@ -766,7 +768,7 @@ app.post("/totp/verify-login", authLimiter, (req, res) => {
         // Set refresh_token cookie: 7 days if rememberMe, else session cookie (no maxAge)
         const cookieOptions = {
           httpOnly: true,
-          secure: false,
+          secure: SECUREFLAG,
           sameSite: "Strict",
         };
         if (rememberMe) {
@@ -2232,12 +2234,12 @@ app.delete("/user/:id", (req, res) => {
 app.post("/logout", (req, res) => {
   res.clearCookie("access_token", {
     httpOnly: true,
-    secure: false, // Set to true in production
+    secure: SECUREFLAG,
     sameSite: "Strict",
   });
   res.clearCookie("refresh_token", {
     httpOnly: true,
-    secure: false, // Set to true in production
+    secure: SECUREFLAG,
     sameSite: "Strict",
   });
   res.json({ message: "Logged out successfully" });
