@@ -24,7 +24,7 @@ const axios = require("axios");
 
 /* Initialize App */
 const app = express();
-app.set('trust proxy', 1);
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 const server = http.createServer(app);
 const PORT = 5000;
@@ -45,19 +45,18 @@ const io = new Server(server, {
 });
 
 // Rate Limiter
-const rateLimit = require('express-rate-limit');
+const rateLimit = require("express-rate-limit");
 
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, 
-  max: 10, 
+  windowMs: 15 * 60 * 1000,
+  max: 10,
   message: { message: "Too many attempts, please try again later." },
   handler: (req, res, next, options) => {
     console.warn(`Rate limit exceeded for IP: ${req.ip}`);
     logger.warn(`Rate limit exceeded for IP: ${req.ip}`);
     res.status(options.statusCode).json(options.message);
-  }
+  },
 });
-
 
 app.use(express.json({ limit: "10mb" }));
 
@@ -190,10 +189,26 @@ app.get("/", (req, res) => {
 // Chat functions -----------------------------------------------------------------------------------------
 // To send message regardless of content type
 app.post("/sendMessage", (req, res) => {
-  let { chat_id, sender_id, content, content_type_id, timestamp, iv, signature } = req.body;
+  let {
+    chat_id,
+    sender_id,
+    content,
+    content_type_id,
+    timestamp,
+    iv,
+    signature,
+  } = req.body;
 
   // Validate required fields
-  if (!chat_id || !sender_id || !content || !content_type_id || !timestamp || !iv || !signature) {
+  if (
+    !chat_id ||
+    !sender_id ||
+    !content ||
+    !content_type_id ||
+    !timestamp ||
+    !iv ||
+    !signature
+  ) {
     return res.status(400).send({ error: "Missing fields." });
   }
 
@@ -281,7 +296,7 @@ app.post("/chat/create", (req, res) => {
 });
 
 // Login functions -----------------------------------------------------------------------------------------
- //account login attempts
+//account login attempts
 const lock_threshold = 2;
 //attempts made within minutes
 const lock_window = 5;
@@ -290,34 +305,39 @@ const lock_duration = 60;
 
 // To login
 app.post("/login", authLimiter, async (req, res) => {
-  
   // If valid refresh_token exists, short-circuit login
   if (req.cookies.refresh_token) {
     try {
-      const decoded = jwt.verify(req.cookies.refresh_token, process.env.JWT_REFRESH_SECRET);
+      const decoded = jwt.verify(
+        req.cookies.refresh_token,
+        process.env.JWT_REFRESH_SECRET
+      );
 
       // Optional: Query DB to check if user is banned or unverified
-      db.query("SELECT is_banned, is_verified FROM user WHERE id = ?", [decoded.id], (err, results) => {
-        if (err || results.length === 0) {
-          return res.status(403).json({ message: "Unauthorized access." });
-        }
+      db.query(
+        "SELECT is_banned, is_verified FROM user WHERE id = ?",
+        [decoded.id],
+        (err, results) => {
+          if (err || results.length === 0) {
+            return res.status(403).json({ message: "Unauthorized access." });
+          }
 
-        const user = results[0];
-        if (user.is_banned || !user.is_verified) {
-          return res.status(403).json({ message: "Account not permitted." });
-        }
+          const user = results[0];
+          if (user.is_banned || !user.is_verified) {
+            return res.status(403).json({ message: "Account not permitted." });
+          }
 
-        return res.status(200).json({ alreadyAuthenticated: true });
-      });
+          return res.status(200).json({ alreadyAuthenticated: true });
+        }
+      );
       return; // prevent further login processing
-
     } catch (err) {
       // Token is invalid or expired – fall through to full login flow
     }
   }
- 
+
   const { email, password, turnstileToken } = req.body;
-  
+
   // Cloudflare Turnstile Check
   if (!turnstileToken) {
     logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
@@ -367,45 +387,61 @@ app.post("/login", authLimiter, async (req, res) => {
     const expiry = new Date(user.lockout_expiry);
     const minutesLeft = Math.ceil((expiry - new Date()) / 60000);
 
-     if (user.lockout_expiry && new Date(user.lockout_expiry) > new Date()) {
-      const durationText = minutesLeft >= 60
-    ? `${Math.floor(minutesLeft / 60)} hour(s)`
-    : `${minutesLeft} minute(s)`;
+    if (user.lockout_expiry && new Date(user.lockout_expiry) > new Date()) {
+      const durationText =
+        minutesLeft >= 60
+          ? `${Math.floor(minutesLeft / 60)} hour(s)`
+          : `${minutesLeft} minute(s)`;
       return res.status(403).json({
-        message: `Account locked. Please try again in ${durationText} (at ${expiry.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`,
-
+        message: `Account locked. Please try again in ${durationText} (at ${expiry.toLocaleTimeString(
+          [],
+          { hour: "2-digit", minute: "2-digit" }
+        )}).`,
       });
     }
 
     // Password checking against salted Bcrypt hash value
     bcrypt.compare(password, user.password, async (err, result) => {
       if (err || !result) {
-        logFailedAttempts(email, req.ip)
-        const recent_locked = await accountlock_condition(email, user.id)
-        
-        if (recent_locked) {
-        const lockQuery = "SELECT lockout_expiry FROM user WHERE email = ?";
+        logFailedAttempts(email, req.ip);
+        const recent_locked = await accountlock_condition(email, user.id);
 
-        db.query(lockQuery, [email], (lockErr, lockResults) => {
-        if (lockErr || lockResults.length === 0) {
-            return res.status(500).json({ message: "Account locked, but unable to retrieve expiry." });
+        if (recent_locked) {
+          const lockQuery = "SELECT lockout_expiry FROM user WHERE email = ?";
+
+          db.query(lockQuery, [email], (lockErr, lockResults) => {
+            if (lockErr || lockResults.length === 0) {
+              return res
+                .status(500)
+                .json({
+                  message: "Account locked, but unable to retrieve expiry.",
+                });
+            }
+
+            const updatedExpiry = new Date(lockResults[0].lockout_expiry);
+            const updatedMinutesLeft = Math.ceil(
+              (updatedExpiry - new Date()) / 60000
+            );
+
+            const durationText =
+              updatedMinutesLeft >= 60
+                ? `${Math.floor(updatedMinutesLeft / 60)} hour(s)`
+                : `${updatedMinutesLeft} minute(s)`;
+
+            logger.warn("Login failed: Account has been locked", {
+              ip: req.ip,
+              email,
+            });
+            return res.status(403).json({
+              message: `Account locked. Please try again in ${durationText} (at ${updatedExpiry.toLocaleTimeString(
+                [],
+                { hour: "2-digit", minute: "2-digit" }
+              )}).`,
+            });
+          });
+          return;
         }
 
-        const updatedExpiry = new Date(lockResults[0].lockout_expiry);
-        const updatedMinutesLeft = Math.ceil((updatedExpiry - new Date()) / 60000);
-
-        const durationText = updatedMinutesLeft >= 60
-          ? `${Math.floor(updatedMinutesLeft / 60)} hour(s)`
-          : `${updatedMinutesLeft} minute(s)`;
-
-        logger.warn("Login failed: Account has been locked", { ip: req.ip, email });
-        return res.status(403).json({
-            message: `Account locked. Please try again in ${durationText} (at ${updatedExpiry.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`,
-      });
-        });
-        return;
-      }
-        
         logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
         return res.status(401).json({ message: "Invalid credentials" });
       }
@@ -498,16 +534,16 @@ function logFailedAttempts(email, ip) {
 // clear failed attempts
 function clearFailedAttempts(email) {
   const query = "DELETE FROM login_attempts WHERE email = ?";
-        db.query(query, [email], (err) => {
-          if (err) {
-            console.error(`[CLEAR ERROR] Could not clear attempts for ${email}`, err);
-          } else {
-            console.log(`[CLEARED] Failed login attempts for ${email}`);
-          }
-        });
+  db.query(query, [email], (err) => {
+    if (err) {
+      console.error(`[CLEAR ERROR] Could not clear attempts for ${email}`, err);
+    } else {
+      console.log(`[CLEARED] Failed login attempts for ${email}`);
+    }
+  });
 }
 
-function accountlock_condition(email, uid = null ) {
+function accountlock_condition(email, uid = null) {
   return new Promise((resolve, reject) => {
     const timeframeMinutes = lock_window;
     const since = new Date(Date.now() - timeframeMinutes * 60 * 1000);
@@ -521,23 +557,28 @@ function accountlock_condition(email, uid = null ) {
 
     db.query(query, [email, timeframeMinutes], (err, results) => {
       if (err) return reject(err);
-      console.log(`[Lock Checker] Email: ${email}, Count: ${results[0].failedCount}`);
+      console.log(
+        `[Lock Checker] Email: ${email}, Count: ${results[0].failedCount}`
+      );
 
       if (results[0].failedCount >= lock_threshold && uid) {
+        const lockout_expiry = new Date(Date.now() + lock_duration * 60 * 1000);
 
-       const lockout_expiry = new Date(Date.now() + lock_duration * 60 * 1000);
-     
         db.query(
           "UPDATE user SET lockout_expiry = ? WHERE id = ?",
           [lockout_expiry, uid],
           (err2) => {
-
-          if (err2) return reject(err2);
-          console.log(`[LOCK TRIGGERED] Locking ${email} for  ${lock_duration} minute(s)`);
-          logger.warn("Account has been locked due to failed attempts", { email, uid });
-          resolve(true);
-          
-        });
+            if (err2) return reject(err2);
+            console.log(
+              `[LOCK TRIGGERED] Locking ${email} for  ${lock_duration} minute(s)`
+            );
+            logger.warn("Account has been locked due to failed attempts", {
+              email,
+              uid,
+            });
+            resolve(true);
+          }
+        );
       } else {
         resolve(false);
       }
@@ -792,7 +833,6 @@ app.post("/totp/verify-login", authLimiter, (req, res) => {
 
 // Check: Vault Blob Exist/Non-Existent
 app.get("/vault/exists", authenticateToken, (req, res) => {
-
   if (!req.user) {
     console.error("req.user missing!");
     return res.status(401).json({ message: "Unauthorized" });
@@ -801,16 +841,19 @@ app.get("/vault/exists", authenticateToken, (req, res) => {
   try {
     const userId = req.user.id;
 
-    db.query("SELECT vault_blob FROM user WHERE id = ?", [userId], (err, results) => {
-      if (err) {
-        return res.status(500).json({ message: "Internal server error" });
+    db.query(
+      "SELECT vault_blob FROM user WHERE id = ?",
+      [userId],
+      (err, results) => {
+        if (err) {
+          return res.status(500).json({ message: "Internal server error" });
+        }
+
+        const exists = results.length > 0 && results[0].vault_blob !== null;
+
+        res.json({ exists });
       }
-
-      const exists = results.length > 0 && results[0].vault_blob !== null;
-
-      res.json({ exists });
-    });
-
+    );
   } catch (error) {
     console.error("Error checking vault existence:", error);
     res.status(500).json({ message: "Internal server error" });
@@ -821,10 +864,12 @@ app.get("/vault/exists", authenticateToken, (req, res) => {
 app.post("/vault/save", authenticateToken, (req, res) => {
   try {
     const userId = req.user.id;
-    const { ciphertext, iv, salt, kdf, version, ecdh_public, ecdsa_public } = req.body;
+    const { ciphertext, iv, salt, kdf, version, ecdh_public, ecdsa_public } =
+      req.body;
 
     // Helper: Validate Base64 string
-    const isBase64 = (str) => typeof str === "string" && /^[A-Za-z0-9+/=]+$/.test(str);
+    const isBase64 = (str) =>
+      typeof str === "string" && /^[A-Za-z0-9+/=]+$/.test(str);
 
     const vaultBlob = JSON.stringify({ ciphertext, salt, iv, kdf, version });
 
@@ -839,7 +884,9 @@ app.post("/vault/save", authenticateToken, (req, res) => {
       version === 1;
 
     if (!isValidVaultBlob()) {
-      return res.status(400).json({ message: "Invalid or malformed vault blob." });
+      return res
+        .status(400)
+        .json({ message: "Invalid or malformed vault blob." });
     }
 
     // Save vault blob as JSON
@@ -852,7 +899,8 @@ app.post("/vault/save", authenticateToken, (req, res) => {
         }
 
         res.json({ message: "Vault saved successfully." });
-    });
+      }
+    );
   } catch (error) {
     console.error("Error saving vault:", error);
     res.status(500).json({ message: "Internal server error." });
@@ -861,7 +909,6 @@ app.post("/vault/save", authenticateToken, (req, res) => {
 
 // GET Endpoint: Retrieve stored JSON containing encrypted private keys ran via PBKDF2 + Base64 in DB
 app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
-
   if (!req.user) {
     return res.status(401).json({ message: "Unauthorized" });
   }
@@ -886,7 +933,9 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
         // console.log(blob);
         return res.json(blob); // Send full blob (ciphertext, salt, iv, kdf, version)
       } catch (parseError) {
-        return res.status(500).json({ message: "Malformed vault blob in database." });
+        return res
+          .status(500)
+          .json({ message: "Malformed vault blob in database." });
       }
     }
   );
@@ -902,11 +951,15 @@ app.get("/vault/self-public-key", authenticateToken, (req, res) => {
     (err, results) => {
       if (err) {
         console.error("DB error fetching self-public-key:", err);
-        return res.status(500).json({ error: "Database error fetching public key" });
+        return res
+          .status(500)
+          .json({ error: "Database error fetching public key" });
       }
 
       if (results.length === 0 || !results[0].ecdsa_public) {
-        return res.status(404).json({ error: "Missing ECDSA public key for current user" });
+        return res
+          .status(404)
+          .json({ error: "Missing ECDSA public key for current user" });
       }
 
       res.json({ ecdsaPublicKeyBase64: results[0].ecdsa_public });
@@ -914,32 +967,31 @@ app.get("/vault/self-public-key", authenticateToken, (req, res) => {
   );
 });
 
-
-
 // GET Endpoint: Obtain target user's ECDH & ECDAS Public Keys
 app.get("/user/:id/pubkeys", (req, res) => {
   const userId = req.params.id;
 
   db.query(
-  `SELECT ecdh_public, ecdsa_public FROM user WHERE id = ?`,
-  [userId],
-  (err, results) => {
-    if (err) {
-      console.error("Error fetching public keys:", err);
-      return res.status(500).json({ error: "Internal server error" });
+    `SELECT ecdh_public, ecdsa_public FROM user WHERE id = ?`,
+    [userId],
+    (err, results) => {
+      if (err) {
+        console.error("Error fetching public keys:", err);
+        return res.status(500).json({ error: "Internal server error" });
+      }
+
+      if (results.length === 0) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const user = results[0];
+
+      res.json({
+        ecdh: user.ecdh_public,
+        ecdsa: user.ecdsa_public,
+      });
     }
-
-    if (results.length === 0) {
-      return res.status(404).json({ error: "User not found" });
-    }
-
-    const user = results[0];
-
-    res.json({
-      ecdh: user.ecdh_public,
-      ecdsa: user.ecdsa_public,
-    });
-  });
+  );
 });
 
 // Helper: for cookie info
@@ -1776,11 +1828,13 @@ app.post("/user/change-password", authenticateToken, (req, res) => {
 
     const user = results[0];
 
-  if (user.lockout_expiry && new Date(user.lockout_expiry) > new Date()) {
-  return res.status(403).json({
-    message: `Account locked. Please try again after ${new Date(user.lockout_expiry).toLocaleString()}`,
-  });
-}
+    if (user.lockout_expiry && new Date(user.lockout_expiry) > new Date()) {
+      return res.status(403).json({
+        message: `Account locked. Please try again after ${new Date(
+          user.lockout_expiry
+        ).toLocaleString()}`,
+      });
+    }
 
     // Bcrypt Update: Next, compare Bcrypt hash values to check whether it matches
     bcrypt.compare(oldPassword, user.password, async (err, isMatch) => {
@@ -1873,35 +1927,52 @@ app.post("/friend_requests", (req, res) => {
       .send("You cannot send a friend request to yourself.");
   }
 
-  // Check if a friend request already exists
-  const checkQuery = `
+  // Check if sender and receiver are already friends
+  const friendCheckQuery = `
+    SELECT * FROM friend
+    WHERE (user1_id = ? AND user2_id = ?)
+       OR (user1_id = ? AND user2_id = ?)
+  `;
+  db.query(
+    friendCheckQuery,
+    [sender_id, receiver_id, receiver_id, sender_id],
+    (err, friendResults) => {
+      if (err) return res.status(500).send(err);
+      if (friendResults.length > 0) {
+        return res.status(400).send("You are already friends.");
+      }
+
+      // Check if a friend request already exists
+      const checkQuery = `
     SELECT * FROM friend_request
     WHERE (sender_id = ? AND receiver_id = ?)
        OR (sender_id = ? AND receiver_id = ?)
   `;
-  db.query(
-    checkQuery,
-    [sender_id, receiver_id, receiver_id, sender_id],
-    (err, results) => {
-      if (err) return res.status(500).send(err);
-      if (results.length > 0) {
-        return res.status(400).send("Friend request already exists.");
-      }
+      db.query(
+        checkQuery,
+        [sender_id, receiver_id, receiver_id, sender_id],
+        (err, results) => {
+          if (err) return res.status(500).send(err);
+          if (results.length > 0) {
+            return res.status(400).send("Friend request already exists.");
+          }
 
-      const query = `
+          const query = `
     INSERT INTO friend_request (sender_id, receiver_id, requested_at)
     VALUES (?, ?, NOW())
   `;
-      db.query(query, [sender_id, receiver_id], (err, result) => {
-        if (err) return res.status(500).send(err);
-        res.send({ id: result.insertId });
-        io.emit("friend_request", { user_id: receiver_id });
-        logger.info("Friend request sent", {
-          senderId: sender_id,
-          receiverId: receiver_id,
-          ip: req.ip,
-        });
-      });
+          db.query(query, [sender_id, receiver_id], (err, result) => {
+            if (err) return res.status(500).send(err);
+            res.send({ id: result.insertId });
+            io.emit("friend_request", { user_id: receiver_id });
+            logger.info("Friend request sent", {
+              senderId: sender_id,
+              receiverId: receiver_id,
+              ip: req.ip,
+            });
+          });
+        }
+      );
     }
   );
 });
@@ -2121,7 +2192,6 @@ app.post("/create-checkout-session", authenticateToken, async (req, res) => {
   }
 });
 
-
 // Update your verify-payment endpoint (around line 2147)
 app.post("/verify-payment", authenticateToken, async (req, res) => {
   try {
@@ -2136,42 +2206,53 @@ app.post("/verify-payment", authenticateToken, async (req, res) => {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
     // Check if payment was successful and matches the user
-    if (session.payment_status === 'paid' && session.metadata.userId === userId.toString()) {
+    if (
+      session.payment_status === "paid" &&
+      session.metadata.userId === userId.toString()
+    ) {
       // Update user's premium status in database
       const updateQuery = "UPDATE user SET is_premium = TRUE WHERE id = ?";
       db.query(updateQuery, [userId], (err, result) => {
         if (err) {
-          console.error('Failed to update premium status:', err);
-          logger.error('Failed to update premium status after payment verification', {
-            error: err,
-            userId,
-            sessionId
-          });
-          return res.status(500).json({ error: "Failed to update premium status" });
+          console.error("Failed to update premium status:", err);
+          logger.error(
+            "Failed to update premium status after payment verification",
+            {
+              error: err,
+              userId,
+              sessionId,
+            }
+          );
+          return res
+            .status(500)
+            .json({ error: "Failed to update premium status" });
         }
 
-        logger.info('Premium status updated after payment verification', {
+        logger.info("Premium status updated after payment verification", {
           userId,
           sessionId,
-          amount: session.amount_total
+          amount: session.amount_total,
         });
 
-        res.json({ success: true, message: "Premium status updated successfully" });
+        res.json({
+          success: true,
+          message: "Premium status updated successfully",
+        });
       });
     } else {
-      res.status(400).json({ error: "Payment not completed or invalid session" });
+      res
+        .status(400)
+        .json({ error: "Payment not completed or invalid session" });
     }
-
   } catch (error) {
-    console.error('Payment verification failed:', error);
-    logger.error('Payment verification error', {
+    console.error("Payment verification failed:", error);
+    logger.error("Payment verification error", {
       error: error.message,
-      userId: req.user?.id || 'unknown'
+      userId: req.user?.id || "unknown",
     });
     res.status(500).json({ error: "Payment verification failed" });
   }
 });
-
 
 // Ban a user
 app.put("/user/:id/ban", (req, res) => {
@@ -2199,7 +2280,6 @@ app.put("/user/:id/ban", (req, res) => {
     });
   });
 });
-
 
 // Unban a user
 app.put("/user/:id/unban", (req, res) => {
@@ -2306,7 +2386,9 @@ app.get("/admin/logs", (req, res) => {
   db.query(query, (err, results) => {
     if (err) {
       console.error("Failed to fetch logs from DB:", err);
-      return res.status(500).json({ error: "Failed to fetch logs from database." });
+      return res
+        .status(500)
+        .json({ error: "Failed to fetch logs from database." });
     }
 
     res.json({ logs: results });

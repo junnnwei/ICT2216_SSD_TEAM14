@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { API_BASE } from '../utils/api';
+import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 const AddFriend = ({ currentUserId, onClose }) => {
@@ -8,13 +8,29 @@ const AddFriend = ({ currentUserId, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [friends, setFriends] = useState([]);
+  const [incomingRequests, setIncomingRequests] = useState([]);
 
   // See pending friend requests
+  // const fetchPendingRequests = async () => {
+  //   const res = await fetchWithAuth(
+  //     `${API_BASE}/friend_requests_sent/${currentUserId}`
+  //   );
+  //   return await res.json();
+  // };
+
   const fetchPendingRequests = async () => {
-    const res = await fetchWithAuth(
+    const sentRes = await fetchWithAuth(
       `${API_BASE}/friend_requests_sent/${currentUserId}`
     );
-    return await res.json();
+    const sent = await sentRes.json();
+
+    const receivedRes = await fetchWithAuth(
+      `${API_BASE}/friend_requests/${currentUserId}`
+    );
+    const receivedData = await receivedRes.json();
+    const received = receivedData.map((r) => r.sender_id);
+
+    return { sent, received };
   };
 
   // Get friends
@@ -37,10 +53,11 @@ const AddFriend = ({ currentUserId, onClose }) => {
       ]);
 
       const users = await searchRes.json();
-      const pendingRequests = pending;
+      // const pendingRequests = pending;
       const friendIds = friendList;
 
-      setPendingRequests(pendingRequests);
+      // setPendingRequests(pendingRequests);
+      setIncomingRequests(pending.received);
       setFriends(friendIds);
 
       // Remove current user
@@ -132,6 +149,8 @@ const AddFriend = ({ currentUserId, onClose }) => {
               >
                 Cancel Request
               </button>
+            ) : incomingRequests.includes(user.id) ? (
+              <span className="friend-status">Requested You</span>
             ) : (
               <button
                 className="add-btn"
