@@ -165,9 +165,16 @@ const ChatBox = ({
               {showAttachPhoto && (
                 <AttachPhotoPopup
                   selectedFile={selectedFile}
-                  handleUpload={() => {
-                    handleSendMessage(selectedFile, 2);
-                    setShowAttachPhoto(false);
+                  handleUpload={ async () => {
+                    try {
+                      if (!selectedFile) return;
+
+                      await handleSendMessage(selectedFile, 2);
+                      setSelectedFile(null);
+                      setShowAttachPhoto(false);
+                    } catch (err) {
+                      setSelectedFile(null);
+                    }
                   }}
                   handleFileChange={handleFileChange}
                   onClose={() => {
