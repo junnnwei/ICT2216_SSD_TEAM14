@@ -31,8 +31,10 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
 
   //submit
   const handleSubmit = async (e) => {
+    setError("");
     e.preventDefault();
     setSubmitted(true);
+    
 
     try {
       const response = await fetch(`${API_BASE}/login`, {

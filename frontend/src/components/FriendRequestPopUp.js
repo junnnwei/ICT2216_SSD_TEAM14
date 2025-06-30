@@ -50,7 +50,7 @@ const FriendRequestPopUp = ({
         prev.filter((request) => request.sender_id !== sender_id)
       );
       if (onUpdateFriendRequestCount) onUpdateFriendRequestCount();
-      window.location.reload();
+      //window.location.reload();
     } catch (error) {
       alert("Failed to accept request");
     } finally {

@@ -40,7 +40,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
     });
 
     onClose();
-    window.location.reload();
+    //window.location.reload();
   };
 
   // removing a friend
