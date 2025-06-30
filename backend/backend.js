@@ -2246,30 +2246,7 @@ app.get("/users/search", (req, res) => {
   });
 });
 
-// Stripe payment route
-/*
-app.post("/create-checkout-session", async (req, res) => {
-  try {
-    const { userId } = req.body;
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price: "price_1RRbth4KHyKmLPwyBzHcC1Vd", // Replace with your actual Stripe Price ID
-          quantity: 1,
-        },
-      ],
-      mode: "payment", // Use 'payment' for one-time, 'subscription' for recurring
-      success_url: `${FRONTEND_BASE_URL}/chat?subscribed=1`,
-      cancel_url: `${FRONTEND_BASE_URL}/cancel`,
-      metadata: { userId: userId },
-    });
-    res.json({ url: session.url });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-*/
+// Stripe payment functions ---------------------------------------------------------------------------------
 const priceKey = process.env.STRIPE_PRICE_KEY;
 app.post("/create-checkout-session", authenticateToken, async (req, res) => {
   try {
