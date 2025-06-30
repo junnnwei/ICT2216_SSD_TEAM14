@@ -112,7 +112,7 @@ db.connect((err) => {
     return;
   }
   console.log("Connected to database.");
-  logger.info("Connected to database.");
+  // logger.info("Connected to database.");
 });
 
 
@@ -156,25 +156,25 @@ function sanitizeText(input) {
 // WebSocket Portion
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
-  logger.info("User connected", { socketId: socket.id });
+  // logger.info("User connected", { socketId: socket.id });
 
   socket.on("join_chat", (chatId) => {
-    logger.info("User joined chat", { socketId: socket.id, chatId });
+    // logger.info("User joined chat", { socketId: socket.id, chatId });
     socket.join(`chat_${chatId}`);
   });
 
   socket.on("send_message", (data) => {
-    logger.info("Message sent", {
-      socketId: socket.id,
-      chatId: data.chat_id,
-      senderId: data.sender_id,
-    });
+    // logger.info("Message sent", {
+    //   socketId: socket.id,
+    //   chatId: data.chat_id,
+    //   senderId: data.sender_id,
+    // });
     io.to(`chat_${data.chat_id}`).emit("receive_message", data);
   });
 
   socket.on("disconnect", () => {
     console.log("User disconnected:", socket.id);
-    logger.info("User disconnected", { socketId: socket.id });
+    // logger.info("User disconnected", { socketId: socket.id });
   });
 });
 
