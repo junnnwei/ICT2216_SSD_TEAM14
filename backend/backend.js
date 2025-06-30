@@ -26,7 +26,7 @@ const axios = require("axios");
 
 /* Initialize App */
 const app = express();
-app.set("trust proxy", 1);
+app.set("trust proxy", "loopback"); 
 app.disable("x-powered-by");
 const server = http.createServer(app);
 const PORT = 5000;
@@ -36,7 +36,6 @@ const FRONTEND_BASE_URL =
 const SECUREFLAG = process.env.SECURE;
 
 app.use(helmet());
-app.set('trust proxy', true);
 
 /* WebSocket IO */
 const io = new Server(server, {
