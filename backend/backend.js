@@ -14,6 +14,8 @@ const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
 const speakeasy = require("speakeasy");
 const logger = require("./logger");
+const { v4: uuidv4 } = require("uuid");
+const redis = require("./redis");
 
 // Bcrypt Dependency + Configuration
 const bcrypt = require("bcrypt");
@@ -34,6 +36,7 @@ const FRONTEND_BASE_URL =
 const SECUREFLAG = process.env.SECURE;
 
 app.use(helmet());
+app.set('trust proxy', true);
 
 /* WebSocket IO */
 const io = new Server(server, {
@@ -68,6 +71,10 @@ app.use(
 );
 
 app.use(cookieParser());
+
+
+// regis for token validation
+
 
 // app.use((req, res, next) => {
 //   // Skip logging for known noisy or unimportant routes
@@ -108,6 +115,7 @@ db.connect((err) => {
   console.log("Connected to database.");
   logger.info("Connected to database.");
 });
+
 
 // Stripe Component: need to install stripe package (npm install stripe)
 const Stripe = require("stripe");
@@ -185,6 +193,13 @@ const transporter = nodemailer.createTransport({
 app.get("/", (req, res) => {
   res.json({ message: "Welcome to the backend!" });
 });
+
+// Utility function to normalize IP addresses for development
+// This is useful for local development where IPv6 localhost (::1) needs to be treated as 127.0.0.1
+const normalizeIp = (ip) => {
+  if (ip === "::1") return "127.0.0.1";
+  return ip;
+};
 
 // Chat functions -----------------------------------------------------------------------------------------
 // To send message regardless of content type
@@ -586,35 +601,119 @@ function accountlock_condition(email, uid = null) {
   });
 }
 
-// refresh JWT token once it expires
-app.post("/refresh-token", (req, res) => {
+app.post("/refresh-token", async (req, res) => {
   const refreshToken = req.cookies.refresh_token;
-  if (!refreshToken) return res.sendStatus(401);
+  const userIP = req.ip || req.headers["x-forwarded-for"] || req.connection.remoteAddress;
 
-  jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET, (err, user) => {
-    if (err) return res.sendStatus(403); // Invalid refresh token
+  // For deployment, use req.headers["x-forwarded-for"] or req.connection.remoteAddress
+  // Normalize IPv6 localhost to IPv4 for development
+  const userIp = normalizeIp(req.ip);
+  console.log("Refresh token called");
+  if (!refreshToken) {
+    console.warn("No refresh token cookie");
+    return res.sendStatus(401);
+  }
 
-    const newAccessToken = jwt.sign(
-      {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        isPremium: user.isPremium,
-      },
-      process.env.JWT_ACCESSE_SECRET,
-      { expiresIn: "1m" }
-    );
+  jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET, async (err, decoded) => {
+    if (err || !decoded.jti) {
+      console.warn("JWT invalid or expired:", err?.message);
+      return res.sendStatus(403); // Invalid or malformed token
+    }
 
-    res.cookie("access_token", newAccessToken, {
-      httpOnly: true,
-      secure: SECUREFLAG,
-      sameSite: "Strict",
-      maxAge: 60 * 1000,
-    });
+    if (decoded.ip !== userIp) {
+      console.warn(`IP mismatch: expected ${decoded.ip}, got ${userIp}`);
+      return res.status(403).json({ message: "Invalid session or IP mismatch." });
+    }
+    console.log("JWT decoded:", decoded);
+    const oldJti = decoded.jti;
+    const userId = decoded.id;
 
-    res.json({ message: "Access token refreshed" });
+    try {
+      // Step 1: Check old token validity in Redis
+      const storedValue = await redis.get(`refresh:${oldJti}`);
+      if (!storedValue) {
+        console.warn("No matching JTI in Redis for:", oldJti);
+        return res.sendStatus(403);
+      }
+
+      const { userId: storedUserId, rememberMe } = JSON.parse(storedValue);
+      console.log("Redis returned:", storedUserId, "RememberMe:", rememberMe);
+      if (parseInt(storedUserId) !== userId) {
+        console.warn("Redis userId mismatch");
+        return res.sendStatus(403);
+      }
+
+      // Step 2: Invalidate old token
+      await redis.del(`refresh:${oldJti}`);
+
+      // Step 3: Generate new refresh token
+      const newJti = uuidv4();
+      const newRefreshTokenExpirySeconds = rememberMe ? 7 * 24 * 60 * 60 : 60 * 60; // 7 days or 1 hour
+
+      const newRefreshToken = jwt.sign(
+        {
+          id: decoded.id,
+          email: decoded.email,
+          role: decoded.role,
+          isPremium: decoded.isPremium,
+          jti: newJti,
+          rememberMe, // Optional but helpful
+          ip: userIp,
+        },
+        process.env.JWT_REFRESH_SECRET,
+        { expiresIn: newRefreshTokenExpirySeconds },
+      );
+
+      // Step 4: Store new refresh token with metadata
+      await redis.set(
+        `refresh:${newJti}`,
+        JSON.stringify({ userId, rememberMe }),
+        { EX: newRefreshTokenExpirySeconds }
+      );
+
+      // Step 5: Generate new access token
+      const newAccessToken = jwt.sign(
+        {
+          id: decoded.id,
+          email: decoded.email,
+          role: decoded.role,
+          isPremium: decoded.isPremium,
+        },
+        process.env.JWT_ACCESSE_SECRET,
+        { expiresIn: "1m" } // 1 minute access token
+      );
+
+      // Step 6: Set new cookies
+      res.cookie("access_token", newAccessToken, {
+        httpOnly: true,
+        secure: SECUREFLAG,
+        sameSite: "Strict",
+        maxAge: 60 * 1000,
+      });
+
+      const cookieOptions = {
+        httpOnly: true,
+        secure: SECUREFLAG,
+        sameSite: "Strict",
+        path: "/",
+      };
+
+      if (rememberMe) {
+        cookieOptions.maxAge = newRefreshTokenExpirySeconds * 1000;
+      }
+
+      res.cookie("refresh_token", newRefreshToken, cookieOptions);
+
+      res.json({ message: "Access token refreshed" });
+      console.log("Access token refreshed & cookies updated");
+
+    } catch (error) {
+      console.error("Error during refresh-token:", error);
+      res.sendStatus(500);
+    }
   });
 });
+
 
 /* Feature: TOTP Setup */
 // Helper to validate temporary setup token (used during TOTP setup flow)
@@ -729,32 +828,29 @@ app.post("/totp/verify", authLimiter, authenticateSetupToken, (req, res) => {
 app.post("/totp/verify-login", authLimiter, (req, res) => {
   const authHeader = req.headers.authorization;
   const token = authHeader && authHeader.split(" ")[1];
-  const userToken = req.body.token; // TOTP 6-digit code
+  const userToken = req.body.token;
 
+  const userIP = req.ip; // for deployment req.headers["x-forwarded-for"] || req.connection.remoteAddress;
+  const userIp = normalizeIp(userIP);
   if (!token || !userToken) {
     return res.status(400).json({ message: "Missing TOTP token or code." });
   }
 
   if (!/^\d{6}$/.test(userToken)) {
-    return res
-      .status(400)
-      .json({ message: "Invalid TOTP format. Must be a 6-digit number." });
+    return res.status(400).json({ message: "Invalid TOTP format. Must be a 6-digit number." });
   }
 
   jwt.verify(token, process.env.JWT_SETUP_SECRET, (err, decoded) => {
     if (err || decoded.purpose !== "totp_login") {
-      return res
-        .status(403)
-        .json({ message: "Invalid or expired TOTP login token." });
+      return res.status(403).json({ message: "Invalid or expired TOTP login token." });
     }
-
+    console.log("JWT verified"); 
     const userId = decoded.id;
 
-    // Fetch user's secret from DB
     db.query(
       "SELECT totp_secret, user_role_id, is_premium, is_banned FROM user WHERE id = ?",
       [userId],
-      (err, results) => {
+      async (err, results) => {
         if (err || results.length === 0) {
           return res.status(500).json({ message: "User lookup failed." });
         }
@@ -768,62 +864,82 @@ app.post("/totp/verify-login", authLimiter, (req, res) => {
           token: userToken,
           window: 1,
         });
-
+        console.log("Verifying TOTP code for user ID:", userId);
         if (!isValid) {
           return res.status(401).json({ message: "Invalid TOTP code." });
         }
+        console.log("TOTP code verified successfully");
+        try {
+          // Create tokens
+          const accessToken = jwt.sign(
+            {
+              id: userId,
+              email: decoded.email,
+              role: user.user_role_id,
+              isPremium: user.is_premium,
+              isBanned: user.is_banned,
+            },
+            process.env.JWT_ACCESSE_SECRET,
+            { expiresIn: "1m" }
+          );
 
-        // TOTP verified, issue real JWTs
-        const accessToken = jwt.sign(
-          {
+          const rememberMe = decoded.rememberMe;
+          const jti = uuidv4();
+          const refreshTokenExpirySeconds = rememberMe ? 7 * 24 * 60 * 60 : 60 * 60; // 7 days or 1 hour
+
+          const refreshToken = jwt.sign(
+            {
+              id: userId,
+              email: decoded.email,
+              role: user.user_role_id,
+              isPremium: user.is_premium,
+              isBanned: user.is_banned,
+              jti,
+              rememberMe,
+              ip: userIp,
+            },
+            process.env.JWT_REFRESH_SECRET,
+            { expiresIn: refreshTokenExpirySeconds }
+          );
+          // Store refresh token in Redis
+          await redis.set(`refresh:${jti}`, JSON.stringify({ userId, rememberMe, userIp }), { EX: refreshTokenExpirySeconds });
+          console.log("Refresh token stored in Redis with JTI:", jti);
+          console.log("User IP:", userIp);
+
+          // Set cookies
+          res.cookie("access_token", accessToken, {
+            httpOnly: true,
+            secure: SECUREFLAG,
+            sameSite: "Strict",
+            maxAge: 60 * 1000,
+          });
+
+          const cookieOptions = {
+            httpOnly: true,
+            secure: SECUREFLAG,
+            sameSite: "Strict",
+            path: "/",
+          };
+
+          if (rememberMe) {
+            cookieOptions.maxAge = refreshTokenExpirySeconds * 1000;
+          }
+
+          res.cookie("refresh_token", refreshToken, cookieOptions);
+
+          // Final response
+          res.json({
             id: userId,
-            email: decoded.email,
-            role: user.user_role_id,
             isPremium: user.is_premium,
-            isBanned: user.is_banned,
-          },
-          process.env.JWT_ACCESSE_SECRET,
-          { expiresIn: "1m" }
-        );
-
-        const rememberMe = decoded.rememberMe;
-
-        const refreshToken = jwt.sign(
-          {
-            id: userId,
-            email: decoded.email,
             role: user.user_role_id,
-            isPremium: user.is_premium,
-            isBanned: user.is_banned,
-          },
-          process.env.JWT_REFRESH_SECRET,
-          rememberMe ? { expiresIn: "7d" } : {} // 7 days if rememberMe, else 10 seconds
-        );
+            message: "2FA login successful",
+          });
+          console.log("Cookies set, sending response");
 
-        res.cookie("access_token", accessToken, {
-          httpOnly: true,
-          secure: SECUREFLAG,
-          sameSite: "Strict",
-          maxAge: 60 * 1000,
-        });
-
-        // Set refresh_token cookie: 7 days if rememberMe, else session cookie (no maxAge)
-        const cookieOptions = {
-          httpOnly: true,
-          secure: SECUREFLAG,
-          sameSite: "Strict",
-        };
-        if (rememberMe) {
-          cookieOptions.maxAge = 7 * 24 * 60 * 60 * 1000;
+        } catch (err) {
+          console.error("Redis or token error:", err);
+          res.status(500).json({ message: "Server error during login." });
         }
-        res.cookie("refresh_token", refreshToken, cookieOptions);
-
-        res.json({
-          id: userId,
-          isPremium: user.is_premium,
-          role: user.user_role_id,
-          message: "2FA login successful",
-        });
       }
     );
   });
