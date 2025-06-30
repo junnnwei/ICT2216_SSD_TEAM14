@@ -310,11 +310,8 @@ app.post("/chat/create", (req, res) => {
 });
 
 // Login functions -----------------------------------------------------------------------------------------
-//account login attempts
-const lock_threshold = 2;
-//attempts made within minutes
+const lock_threshold = 5;
 const lock_window = 5;
-//account remain locked in minutes
 const lock_duration = 60;
 
 // To login
@@ -407,9 +404,7 @@ app.post("/login", authLimiter, async (req, res) => {
           ? `${Math.floor(minutesLeft / 60)} hour(s)`
           : `${minutesLeft} minute(s)`;
       return res.status(403).json({
-        message: `Account locked. Please try again in ${durationText} (at ${expiry.toLocaleTimeString(
-          [],
-          { hour: "2-digit", minute: "2-digit" }
+      message: `Account locked. Please try again in ${durationText} (at ${expiry.toLocaleTimeString([],{ hour: "2-digit", minute: "2-digit" }
         )}).`,
       });
     }
@@ -776,6 +771,7 @@ app.get("/totp/status", authenticateSetupToken, (req, res) => {
 
 /* TOTP Verification - First Time Setup */
 app.post("/totp/verify", authLimiter, authenticateSetupToken, (req, res) => {
+  
   const { token } = req.body;
   const userId = req.user.id;
 
@@ -823,6 +819,10 @@ app.post("/totp/verify", authLimiter, authenticateSetupToken, (req, res) => {
   );
 });
 
+  const totp_lock_threshold = 3;
+  const totp_lock_window = 5;
+  const totp_lock_duration = 60;
+
 /* Feature: TOTP Code Verification */
 app.post("/totp/verify-login", authLimiter, (req, res) => {
   const authHeader = req.headers.authorization;
@@ -831,8 +831,10 @@ app.post("/totp/verify-login", authLimiter, (req, res) => {
 
   const userIP = req.ip; // for deployment req.headers["x-forwarded-for"] || req.connection.remoteAddress;
   const userIp = normalizeIp(userIP);
+
+
   if (!token || !userToken) {
-    return res.status(400).json({ message: "Missing TOTP token or code." });
+    return res.status(400).json({ message: "Missing TOTP token." });
   }
 
   if (!/^\d{6}$/.test(userToken)) {
@@ -844,7 +846,29 @@ app.post("/totp/verify-login", authLimiter, (req, res) => {
       return res.status(403).json({ message: "Invalid or expired TOTP login token." });
     }
     console.log("JWT verified"); 
+
     const userId = decoded.id;
+
+    // verify user is locked out from TOTP 
+    db.query(
+      "SELECT totp_lockout_expiry FROM user WHERE id = ?",
+      [userId],
+      async (lockErr, lockResults) => {
+        if (lockErr || lockResults.length === 0) {
+          return res.status(500).json({ message: "User lookup failed." });
+        }
+
+        const totplockExpiry = lockResults[0].totp_lockout_expiry;
+
+        if (totplockExpiry && new Date(totplockExpiry) > new Date()) {
+          const totpminutesLeft = Math.ceil((new Date(totplockExpiry) - new Date()) / 60000);
+          const totpdurationText = totpminutesLeft >= 60
+            ? `${Math.floor(totpminutesLeft / 60)} hour(s)`
+            : `${totpminutesLeft} minute(s)`;
+          return res.status(403).json({
+              message: `Account locked. Too many TOTP failures. Try again in ${totpdurationText} (at ${new Date(totplockExpiry).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}).`,
+          });
+        }
 
     db.query(
       "SELECT totp_secret, user_role_id, is_premium, is_banned FROM user WHERE id = ?",
@@ -865,84 +889,164 @@ app.post("/totp/verify-login", authLimiter, (req, res) => {
         });
         console.log("Verifying TOTP code for user ID:", userId);
         if (!isValid) {
-          return res.status(401).json({ message: "Invalid TOTP code." });
-        }
-        console.log("TOTP code verified successfully");
-        try {
-          // Create tokens
-          const accessToken = jwt.sign(
-            {
-              id: userId,
-              email: decoded.email,
-              role: user.user_role_id,
-              isPremium: user.is_premium,
-              isBanned: user.is_banned,
-            },
-            process.env.JWT_ACCESSE_SECRET,
-            { expiresIn: "1m" }
-          );
 
-          const rememberMe = decoded.rememberMe;
-          const jti = uuidv4();
-          const refreshTokenExpirySeconds = rememberMe ? 7 * 24 * 60 * 60 : 60 * 60; // 7 days or 1 hour
+          // Log totp failed attempts
+          logTotpFailedAttempt(userId, userIp);
 
-          const refreshToken = jwt.sign(
-            {
-              id: userId,
-              email: decoded.email,
-              role: user.user_role_id,
-              isPremium: user.is_premium,
-              isBanned: user.is_banned,
-              jti,
-              rememberMe,
-              ip: userIp,
-            },
-            process.env.JWT_REFRESH_SECRET,
-            { expiresIn: refreshTokenExpirySeconds }
-          );
-          // Store refresh token in Redis
-          await redis.set(`refresh:${jti}`, JSON.stringify({ userId, rememberMe, userIp }), { EX: refreshTokenExpirySeconds });
-          console.log("Refresh token stored in Redis with JTI:", jti);
-          console.log("User IP:", userIp);
+          // lock the account
+          try {
+            const locked = await totpAccountLockCondition(userId);
+            if (locked) {
+              //invalid existing tokens from prior session if any
+              res.clearCookie("access_token");
+              res.clearCookie("refresh_token");
 
-          // Set cookies
-          res.cookie("access_token", accessToken, {
-            httpOnly: true,
-            secure: SECUREFLAG,
-            sameSite: "Strict",
-            maxAge: 60 * 1000,
-          });
+              return res.status(403).json({
+                message: `Too many failed TOTP attempts. Account temporarily locked.`,
+              });
+            }
 
-          const cookieOptions = {
-            httpOnly: true,
-            secure: SECUREFLAG,
-            sameSite: "Strict",
-            path: "/",
-          };
-
-          if (rememberMe) {
-            cookieOptions.maxAge = refreshTokenExpirySeconds * 1000;
+          } catch (lockCheckErr) {
+            console.error("[TOTP Lock Check Error]", lockCheckErr);
+            return res.status(500).json({ message: "Server error." });
           }
 
-          res.cookie("refresh_token", refreshToken, cookieOptions);
+          return res.status(401).json({ message: "Invalid TOTP code." });
+         }
+        
+          clearTotpFailedAttempts(userId);
+          console.log("TOTP code verified successfully");
+          
+          try {
+              // Create tokens
+              const accessToken = jwt.sign(
+                {
+                  id: userId,
+                  email: decoded.email,
+                  role: user.user_role_id,
+                  isPremium: user.is_premium,
+                  isBanned: user.is_banned,
+                },
+                process.env.JWT_ACCESSE_SECRET,
+                { expiresIn: "1m" }
+              );
 
-          // Final response
-          res.json({
-            id: userId,
-            isPremium: user.is_premium,
-            role: user.user_role_id,
-            message: "2FA login successful",
-          });
-          console.log("Cookies set, sending response");
+              const rememberMe = decoded.rememberMe;
+              const jti = uuidv4();
+              const refreshTokenExpirySeconds = rememberMe ? 7 * 24 * 60 * 60 : 60 * 60; // 7 days or 1 hour
 
-        } catch (err) {
-          console.error("Redis or token error:", err);
-          res.status(500).json({ message: "Server error during login." });
-        }
+              const refreshToken = jwt.sign(
+                {
+                  id: userId,
+                  email: decoded.email,
+                  role: user.user_role_id,
+                  isPremium: user.is_premium,
+                  isBanned: user.is_banned,
+                  jti,
+                  rememberMe,
+                  ip: userIp,
+                },
+                process.env.JWT_REFRESH_SECRET,
+                { expiresIn: refreshTokenExpirySeconds }
+              );
+              // Store refresh token in Redis
+              await redis.set(`refresh:${jti}`, JSON.stringify({ userId, rememberMe, userIp }), { EX: refreshTokenExpirySeconds });
+              console.log("Refresh token stored in Redis with JTI:", jti);
+              console.log("User IP:", userIp);
+
+              // Set cookies
+              res.cookie("access_token", accessToken, {
+                httpOnly: true,
+                secure: SECUREFLAG,
+                sameSite: "Strict",
+                maxAge: 60 * 1000,
+              });
+
+              const cookieOptions = {
+                httpOnly: true,
+                secure: SECUREFLAG,
+                sameSite: "Strict",
+                path: "/",
+              };
+
+              if (rememberMe) {
+                cookieOptions.maxAge = refreshTokenExpirySeconds * 1000;
+              }
+
+              res.cookie("refresh_token", refreshToken, cookieOptions);
+
+              // Final response
+              res.json({
+                id: userId,
+                isPremium: user.is_premium,
+                role: user.user_role_id,
+                message: "2FA login successful",
+              });
+              console.log("Cookies set, sending response");
+
+              } catch (err) {
+                console.error("Redis or token error:", err);
+                res.status(500).json({ message: "Server error during login." });
+              }
+          }
+        );
       }
     );
   });
 });
+
+// Log failed TOTP attempts
+function logTotpFailedAttempt(userId, ip) {
+  const query = "INSERT INTO totp_attempts (user_id, ip) VALUES (?, ?)";
+  db.query(query, [userId, ip], (err) => {
+    if (err) console.error("[TOTP LOG ERROR] Failed to record attempt:", err);
+    else console.log(`[TOTP LOGGED FAIL] UserID ${userId} from IP ${ip}`);
+  });
+}
+
+// Clear failed TOTP attempts after success
+function clearTotpFailedAttempts(userId) {
+  const query = "DELETE FROM totp_attempts WHERE user_id = ?";
+  db.query(query, [userId], (err) => {
+    if (err) console.error(`[TOTP CLEAR ERROR] Could not clear attempts for user ${userId}`, err);
+    else console.log(`[TOTP CLEARED] Failed totp attempts for user ${userId}`);
+  });
+}
+
+// Verify if TOTP lock is necessary
+function totpAccountLockCondition(userId) {
+  return new Promise((resolve, reject) => {
+    const timeframeMinutes = totp_lock_window;
+    const since = new Date(Date.now() - timeframeMinutes * 60 * 1000);
+    console.log(`[TOTP Lock Check] Checking attempts since: ${since}`);
+
+    const query = `
+      SELECT COUNT(*) AS failedCount
+      FROM totp_attempts
+      WHERE user_id = ? AND attempt_time > (NOW() - INTERVAL ? MINUTE)
+    `;
+
+    db.query(query, [userId, timeframeMinutes], (err, results) => {
+      if (err) return reject(err);
+      console.log(`[TOTP Lock Check] UserID: ${userId}, Count: ${results[0].failedCount}`);
+
+      if (results[0].failedCount >= totp_lock_threshold) {
+        const lockout_expiry = new Date(Date.now() + totp_lock_duration * 60 * 1000);
+        db.query(
+          "UPDATE user SET totp_lockout_expiry = ? WHERE id = ?",
+          [lockout_expiry, userId],
+          (err2) => {
+            if (err2) return reject(err2);
+            console.log(`[TOTP LOCK TRIGGER] Locking UserID ${userId} for ${totp_lock_duration} minutes`);
+            resolve(true);
+          }
+        );
+      } else {
+        resolve(false);
+      }
+    });
+  });
+}
 
 /* Feature: Vault Passcode */
 

@@ -54,8 +54,16 @@ const TOTPVerify = ({
       }
 
     } catch (err) {
-      setError("Invalid code. Please try again.");
+          const responseMessage = err.response?.data?.message || "Invalid token. Please try again.";
+      if (responseMessage.startsWith("Account locked")) {
+        setError(responseMessage);
+      } else if (responseMessage === "Invalid TOTP token." || responseMessage === "Invalid token. Please try again.") {
+        setError("Invalid token. Please try again.");
+      } else {
+        setError("Verification failed. Please try again.");
+      }
     }
+      
   };
 
   return (
