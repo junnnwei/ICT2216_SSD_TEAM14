@@ -58,7 +58,7 @@ const FriendRequestPopUp = ({
     }
   };
 
-  // reject friend request
+  // Reject friend request
   const handleRejectRequest = async (sender_id) => {
     try {
       setLoading(true);
@@ -72,6 +72,7 @@ const FriendRequestPopUp = ({
       setFriendRequests((prev) =>
         prev.filter((request) => request.sender_id !== sender_id)
       );
+      if (onUpdateFriendRequestCount) onUpdateFriendRequestCount();
     } catch (error) {
       alert("Failed to reject request");
     } finally {
