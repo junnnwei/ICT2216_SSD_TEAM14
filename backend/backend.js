@@ -447,10 +447,7 @@ app.post("/login", authLimiter, async (req, res) => {
               email,
             });
             return res.status(403).json({
-              message: `Account locked. Please try again in ${durationText} (at ${updatedExpiry.toLocaleTimeString(
-                [],
-                { hour: "2-digit", minute: "2-digit" }
-              )}).`,
+              message: `Account locked. Please try again in ${durationText} (at ${updatedExpiry.toLocaleTimeString([],{ hour: "2-digit", minute: "2-digit" })}).`,
             });
           });
           return;
@@ -552,7 +549,7 @@ function clearFailedAttempts(email) {
     if (err) {
       console.error(`[CLEAR ERROR] Could not clear attempts for ${email}`, err);
     } else {
-      console.log(`[CLEARED] Failed login attempts for ${email}`);
+      console.log(`[CLEARED] Reset failed login attempts for ${email}`);
     }
   });
 }
@@ -572,7 +569,7 @@ function accountlock_condition(email, uid = null) {
     db.query(query, [email, timeframeMinutes], (err, results) => {
       if (err) return reject(err);
       console.log(
-        `[Lock Checker] Email: ${email}, Count: ${results[0].failedCount}`
+        `[Login Lock Check] Email: ${email}, Count: ${results[0].failedCount}`
       );
 
       if (results[0].failedCount >= lock_threshold && uid) {
@@ -584,12 +581,8 @@ function accountlock_condition(email, uid = null) {
           (err2) => {
             if (err2) return reject(err2);
             console.log(
-              `[LOCK TRIGGERED] Locking ${email} for  ${lock_duration} minute(s)`
-            );
-            logger.warn("Account has been locked due to failed attempts", {
-              email,
-              uid,
-            });
+              `[Login LOCK TRIGGERED] Locking ${email} for  ${lock_duration} minute(s)`);
+            logger.warn("Account has been locked due to failed attempts", {email,uid,});
             resolve(true);
           }
         );
@@ -1024,7 +1017,7 @@ function clearTotpFailedAttempts(userId) {
   const query = "DELETE FROM totp_attempts WHERE user_id = ?";
   db.query(query, [userId], (err) => {
     if (err) console.error(`[TOTP CLEAR ERROR] Could not clear attempts for user ${userId}`, err);
-    else console.log(`[TOTP CLEARED] Failed totp attempts for user ${userId}`);
+    else console.log(`[TOTP CLEARED] Reset failed totp attempts for user ${userId}`);
   });
 }
 
@@ -1052,7 +1045,7 @@ function totpAccountLockCondition(userId) {
           [lockout_expiry, userId],
           (err2) => {
             if (err2) return reject(err2);
-            console.log(`[TOTP LOCK TRIGGER] Locking UserID ${userId} for ${totp_lock_duration} minutes`);
+            console.log(`[TOTP LOCK TRIGGERED] Locking user ID ${userId} for ${totp_lock_duration} minutes`);
             resolve(true);
           }
         );
