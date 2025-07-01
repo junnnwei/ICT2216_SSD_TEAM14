@@ -464,3 +464,41 @@ html, body {
   color: #fff;
   border-color: #fff;
 }
+
+/*Disable chat*/
+/* Chat disabled styles for unfriended users */
+.chat-disabled-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background-color: #151515;
+  border-top: 1px solid #222;
+  color: #888;
+  flex-shrink: 0;
+}
+
+.chat-disabled-container p {
+  margin: 8px 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.chat-disabled-container p:first-child {
+  font-weight: 600;
+  color: #ff6b6b;
+  font-size: 15px;
+}
+
+.checking-friendship {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  background-color: #151515;
+  border-top: 1px solid #222;
+  color: #888;
+  font-style: italic;
+  flex-shrink: 0;
+}

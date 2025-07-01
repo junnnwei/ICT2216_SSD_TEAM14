@@ -6,6 +6,7 @@ import { fetchWithAuth } from "../utils/fetchWithAuth";
 import he from "he";
 import { encryptMessage, signMessage, toBase64 } from "../utils/crypto";
 import { getAESKey } from "../utils/e2eeKeyStore";
+import "../styles/MainChatPage.css";
 
 const ChatBox = ({
   vaultKeys,
@@ -27,11 +28,40 @@ const ChatBox = ({
   const messagesEndRef = useRef(null);
   const [popupUserId, setPopupUserId] = useState(null); // For friend profile popup
 
+  const [isFriend, setIsFriend] = useState(true); // Add friendship status
+
+
+  
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, selectedChatId]);
+
+  // Check friendship status whenever selectedChatUserId changes
+  useEffect(() => {
+    const checkFriendshipStatus = async () => {
+      if (!selectedChatUserId || selectedChatUserId === currentUserId) {
+        setIsFriend(true);
+        return;
+      }
+
+      try {
+        const res = await fetchWithAuth(`${API_BASE}/friends/${currentUserId}`);
+        const friends = await res.json();
+        const friendExists = friends.some(friend => friend.friend_id === selectedChatUserId);
+        setIsFriend(friendExists);
+      } catch (error) {
+        console.error("Failed to check friendship status", error);
+        setIsFriend(false);
+      }
+
+    };
+
+    if (selectedChatUserId) {
+      checkFriendshipStatus();
+    }
+  }, [selectedChatUserId, currentUserId]);
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -43,6 +73,13 @@ const ChatBox = ({
   };
 
   const handleSendMessage = async (content, messageType) => {
+
+    // Check friendship status before sending
+    if (!isFriend) {
+      alert("You need to be friends to send messages.");
+      return;
+    }
+
     if (!content.trim()) return; // do nothing if message is empty
 
     const aesKey = getAESKey(selectedChatId);
@@ -150,54 +187,62 @@ const ChatBox = ({
               ))}
               <div ref={messagesEndRef} />
             </div>
-            <div className="message-input-container">
-              {userIsPremium && (
-                <button
-                  className="attach-button"
-                  style={{ marginRight: "8px" }}
-                  title="Attach file"
-                  type="button"
-                  onClick={() => setShowAttachPhoto(true)}
-                >
-                  📎
-                </button>
-              )}
-              <textarea
-                type="text"
-                className="message-input"
-                placeholder="Type a message..."
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                rows={1}
-              />
-              <button
-                className="send-button"
-                onClick={() => handleSendMessage(newMessage, 1)}
-              >
-                Send
-              </button>
-
-              {showAttachPhoto && (
-                <AttachPhotoPopup
-                  selectedFile={selectedFile}
-                  handleUpload={ async () => {
-                    try {
-                      if (!selectedFile) return;
-
-                      await handleSendMessage(selectedFile, 2);
-                      setSelectedFile(null);
-                      setShowAttachPhoto(false);
-                    } catch (err) {
-                      setSelectedFile(null);
-                    }
-                  }}
-                  handleFileChange={handleFileChange}
-                  onClose={() => {
-                    setShowAttachPhoto(false);
-                  }}
+             
+            { isFriend ? (
+              <div className="message-input-container">
+                {userIsPremium && (
+                  <button
+                    className="attach-button"
+                    style={{ marginRight: "8px" }}
+                    title="Attach file"
+                    type="button"
+                    onClick={() => setShowAttachPhoto(true)}
+                  >
+                    📎
+                  </button>
+                )}
+                <textarea
+                  type="text"
+                  className="message-input"
+                  placeholder="Type a message..."
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  rows={1}
                 />
-              )}
-            </div>
+                <button
+                  className="send-button"
+                  onClick={() => handleSendMessage(newMessage, 1)}
+                >
+                  Send
+                </button>
+
+                {showAttachPhoto && (
+                  <AttachPhotoPopup
+                    selectedFile={selectedFile}
+                    handleUpload={ async () => {
+                      try {
+                        if (!selectedFile) return;
+
+                        await handleSendMessage(selectedFile, 2);
+                        setSelectedFile(null);
+                        setShowAttachPhoto(false);
+                      } catch (err) {
+                        setSelectedFile(null);
+                      }
+                    }}
+                    handleFileChange={handleFileChange}
+                    onClose={() => {
+                      setShowAttachPhoto(false);
+                    }}
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="chat-disabled-container">
+                <p>You are no longer friends with this user.</p>
+                <p>Add them as a friend to continue chatting.</p>
+              </div>
+            )}
           </>
         ) : (
           <div>Please choose a chat</div>
