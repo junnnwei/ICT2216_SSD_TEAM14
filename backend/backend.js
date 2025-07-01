@@ -2578,13 +2578,13 @@ app.delete("/user/:id", (req, res) => {
 
 // logout function to clear cookies
 app.post("/logout", (req, res) => {
-    logger.info(
-      req.user?.role === 1 ? "Admin logged out" : "User logged out",
-      {
-        userId: req.user?.id || "unknown",
-        ip: req.ip,
-      }
-    );
+    // logger.info(
+    //   req.user?.role === 1 ? "Admin logged out" : "User logged out",
+    //   {
+    //     userId: req.user?.id || "unknown",
+    //     ip: req.ip,
+    //   }
+    // );
   res.clearCookie("access_token", {
     httpOnly: true,
     secure: SECUREFLAG,
