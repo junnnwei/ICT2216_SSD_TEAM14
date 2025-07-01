@@ -2340,6 +2340,8 @@ app.post("/user/check-password", (req, res) => {
 
 // Send friend request
 app.post("/friend_requests", (req, res) => {
+  console.log("✅ POST /friend_requests hit"); // ✅ Always prints
+  console.log("Request body:", req.body);      // ✅ Show full payload
   const { sender_id, receiver_id } = req.body;
 
   // Check if sender and receiver are the same
@@ -2359,6 +2361,7 @@ app.post("/friend_requests", (req, res) => {
     friendCheckQuery,
     [sender_id, receiver_id, receiver_id, sender_id],
     (err, friendResults) => {
+      console.log("Step 2: Not already friends");
       if (err) return res.status(500).send(err);
       if (friendResults.length > 0) {
         return res.status(400).send("You are already friends.");
@@ -2374,6 +2377,7 @@ app.post("/friend_requests", (req, res) => {
         checkQuery,
         [sender_id, receiver_id, receiver_id, sender_id],
         (err, results) => {
+          console.log("Step 3: No existing request, proceeding to insert");
           if (err) return res.status(500).send(err);
           if (results.length > 0) {
             return res.status(400).send("Friend request already exists.");
@@ -2383,17 +2387,34 @@ app.post("/friend_requests", (req, res) => {
     INSERT INTO friend_request (sender_id, receiver_id, requested_at)
     VALUES (?, ?, NOW())
   `;
-          db.query(query, [sender_id, receiver_id], (err, result) => {
+          db.query(query, [sender_id, receiver_id], (err, insertResult) => {
             if (err) return res.status(500).send(err);
-            res.send({ id: result.insertId });
-            io.emit("friend_request", { user_id: receiver_id });
-            logger.info("Friend request sent", {
-              senderId: req.user.id,
-              senderEmail: req.user.email,
-              receiverId: receiver_id,
-              ip: req.ip,
+
+            const senderId = req.user?.id || sender_id;
+            const getEmailQuery = "SELECT email FROM user WHERE id = ?";
+
+            db.query(getEmailQuery, [senderId], (err2, result2) => {
+              const senderEmail = result2?.[0]?.email || "unknown";
+
+              const getReceiverEmailQuery = "SELECT email FROM user WHERE id = ?";
+              db.query(getReceiverEmailQuery, [receiver_id], (err3, result3) => {
+                const receiverEmail = result3?.[0]?.email || "unknown";
+
+                const logMessage = `Friend request sent to ${receiverEmail}`;
+
+                logger.info(logMessage, {
+                  userId: senderId,
+                  email: senderEmail,
+                  ip: req.ip,
+                });
+
+                res.send({ id: insertResult.insertId });
+              });
             });
           });
+
+
+
         }
       );
     }
@@ -2415,35 +2436,50 @@ app.get("/friend_requests/:userId", (req, res) => {
   });
 });
 
-// Accept friend request
 app.post("/acceptFriend", (req, res) => {
   const { user1_id, user2_id } = req.body;
+
   const query = `
     INSERT INTO friend (user1_id, user2_id, created_at)
     VALUES (?, ?, NOW())
   `;
+
   db.query(query, [user1_id, user2_id], (err, result) => {
     if (err) return res.status(500).send(err);
 
-    // Remove the friend request after accepting
     const deleteQuery = `
       DELETE FROM friend_request
       WHERE (sender_id = ? AND receiver_id = ?)
          OR (sender_id = ? AND receiver_id = ?)
     `;
+
     db.query(deleteQuery, [user1_id, user2_id, user2_id, user1_id], (err2) => {
       if (err2) return res.status(500).send(err2);
-      res.send({ success: true });
-      logger.info("Friend request accepted", {
-        acceptedById: req.user.id,
-        acceptedByEmail: req.user.email,
-        user1Id: user1_id,
-        user2Id: user2_id,
-        ip: req.ip,
+
+      const acceptedById = req.user?.id || user1_id;
+      const getEmailQuery = "SELECT email FROM user WHERE id = ?";
+      const getReceiverEmailQuery = "SELECT email FROM user WHERE id = ?";
+
+      db.query(getEmailQuery, [acceptedById], (err3, result3) => {
+        const acceptedByEmail = result3?.[0]?.email || "unknown";
+
+        db.query(getReceiverEmailQuery, [user2_id], (err4, result4) => {
+          const otherUserEmail = result4?.[0]?.email || "unknown";
+          const msg = `Friend request from ${otherUserEmail} accepted`;
+
+          logger.info(msg, {
+            userId: acceptedById,
+            email: acceptedByEmail,
+            ip: req.ip,
+          });
+
+          res.send({ success: true });
+        });
       });
     });
   });
 });
+
 
 // Remove friend
 app.post("/removeFriend", (req, res) => {
@@ -2470,36 +2506,39 @@ app.post("/removeFriend", (req, res) => {
 });
 
 // cancel friend request
-app.post("/cancelFriendRequest", (req, res) => {
+app.post("/cancel_friend_request", (req, res) => {
   const { sender_id, receiver_id } = req.body;
+
   const query = `
     DELETE FROM friend_request
-    WHERE sender_id = ? AND receiver_id = ?
+    WHERE (sender_id = ? AND receiver_id = ?)
+      OR (sender_id = ? AND receiver_id = ?)
   `;
-  db.query(query, [sender_id, receiver_id], (err, result) => {
-    if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("Friend request cancelled", {
-        senderId: req.user.id,
-        senderEmail: req.user.email,
-        receiverId: receiver_id,
-        ip: req.ip,
-      })
-  });
-});
 
-// Get friend requests for a user
-app.get("/friend_requests/:userId", (req, res) => {
-  const { userId } = req.params;
-  const query = `
-    SELECT fr.sender_id, u.display_name AS sender_name
-    FROM friend_request fr
-    JOIN user u ON fr.sender_id = u.id
-    WHERE fr.receiver_id = ?
-  `;
-  db.query(query, [userId], (err, results) => {
+
+  db.query(query, [sender_id, receiver_id, receiver_id, sender_id], (err, result)  => {
     if (err) return res.status(500).send(err);
-    res.json(results);
+
+    const senderId = req.user?.id || sender_id;
+    const getSenderEmailQuery = "SELECT email FROM user WHERE id = ?";
+    const getReceiverEmailQuery = "SELECT email FROM user WHERE id = ?";
+
+    db.query(getSenderEmailQuery, [senderId], (err2, result2) => {
+      const senderEmail = result2?.[0]?.email || "unknown";
+
+      db.query(getReceiverEmailQuery, [receiver_id], (err3, result3) => {
+        const receiverEmail = result3?.[0]?.email || "unknown";
+        const msg = `Friend request to ${receiverEmail} cancelled`;
+
+        logger.info(msg, {
+          userId: senderId,
+          email: senderEmail,
+          ip: req.ip,
+        });
+
+        res.send({ success: true });
+      });
+    });
   });
 });
 
