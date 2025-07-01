@@ -67,15 +67,31 @@ const ChatBox = ({
     };
 
     try {
-      await fetchWithAuth(`${API_BASE}/sendMessage`, {
+      // Database Payload Validation
+      const res = await fetchWithAuth(`${API_BASE}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (socketRef && socketRef.current) {
-        socketRef.current.emit("send_message", payload);
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        console.error("Server rejected message:", errorData.message || "Unknown error");
+        alert(`Server rejected message: ${errorData.error || errorData.message || "Unknown error"}`);
+        return;
       }
 
+      // WebSocket Payload Validation
+      if (socketRef && socketRef.current) {
+        socketRef.current.emit("send_message", payload, (response) => {
+          if (response?.error) {
+            alert(`WebSocket Reject: ${response.error}`);
+            return;
+          }
+        });
+      }
+
+      // Temporary: for debugging & screenshotting into report
       console.log("Sending to server:", {
         ciphertext,
         iv

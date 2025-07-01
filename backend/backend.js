@@ -35,6 +35,9 @@ const FRONTEND_BASE_URL =
 
 const SECUREFLAG = process.env.SECURE;
 
+// 1 Jul 25: WebSocket currently increased to 5MB max limit of CIPHERTEXT (blown up ~66% from base plaintext), this limit is required to not break WebSocket and DB Storage
+const MAX_ALLOWED_CONTENT_LENGTH = 450000;
+
 app.use(helmet());
 
 app.use(
@@ -176,12 +179,29 @@ io.on("connection", (socket) => {
     socket.join(`chat_${chatId}`);
   });
 
-  socket.on("send_message", (data) => {
+  socket.on("send_message", (data, callback) => {
     // logger.info("Message sent", {
     //   socketId: socket.id,
     //   chatId: data.chat_id,
     //   senderId: data.sender_id,
     // });
+
+    if (
+      !data.chat_id ||
+      !data.sender_id ||
+      !data.content ||
+      !data.content_type_id ||
+      !data.timestamp ||
+      !data.iv ||
+      !data.signature
+      ) {
+      return callback({ error: "Missing message metadata fields." });
+    }
+
+    if (data.content.length > MAX_ALLOWED_CONTENT_LENGTH) {
+      return callback({ error: "Message too long (WebSocket)." });
+    }
+
     io.to(`chat_${data.chat_id}`).emit("receive_message", data);
   });
 
@@ -236,7 +256,14 @@ app.post("/sendMessage", (req, res) => {
     !iv ||
     !signature
   ) {
-    return res.status(400).send({ error: "Missing fields." });
+    return res.status(400).send({ error: "Missing message metadata fields." });
+  }
+
+  // console.log(content.length);
+
+  // Validate: Ciphertext length (since it is E2EE, client only sends ciphertext, so we can only check ciphertext length)
+  if (content.length > MAX_ALLOWED_CONTENT_LENGTH) {
+    return res.status(400).send({ error: "Message is too long." });
   }
 
   // Sanitize text content if it's a text message (type 1)
