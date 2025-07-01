@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import logoutIcon from "../assets/log-out.svg";
@@ -15,7 +15,16 @@ const AdminLogsPage = ({ setUserId }) => {
   const [sortBy, setSortBy] = React.useState("timestamp");
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
+  const [pageWindowStart, setPageWindowStart] = useState(1);
+  const visiblePageCount = 10;
 
+  useEffect(() => {
+    if (currentPage < pageWindowStart) {
+      setPageWindowStart(currentPage);
+    } else if (currentPage >= pageWindowStart + visiblePageCount) {
+      setPageWindowStart(currentPage - visiblePageCount + 1);
+    }
+  }, [currentPage]);
 
 
   const toggleSortOrder = (column) => {
@@ -234,17 +243,41 @@ const AdminLogsPage = ({ setUserId }) => {
 
       {/* Pagination */}
       <div className="pagination">
-        {Array.from({ length: totalPages }, (_, index) => (
+        {/* Left Arrow */}
+        {pageWindowStart > 1 && (
           <button
-            key={index + 1}
-            onClick={() => setCurrentPage(index + 1)}
-            className={`pagination-button ${
-              currentPage === index + 1 ? "active" : ""
-            }`}
+            onClick={() => setPageWindowStart((prev) => Math.max(prev - 1, 1))}
+            className="pagination-button"
           >
-            {index + 1}
+            &lt;
           </button>
-        ))}
+        )}
+
+        {/* Page Buttons */}
+        {Array.from({ length: Math.min(visiblePageCount, totalPages - pageWindowStart + 1) }, (_, index) => {
+          const pageNum = pageWindowStart + index;
+          return (
+            <button
+              key={pageNum}
+              onClick={() => setCurrentPage(pageNum)}
+              className={`pagination-button ${currentPage === pageNum ? "active" : ""}`}
+            >
+              {pageNum}
+            </button>
+          );
+        })}
+
+        {/* Right Arrow */}
+        {pageWindowStart + visiblePageCount - 1 < totalPages && (
+          <button
+            onClick={() =>
+              setPageWindowStart((prev) => Math.min(prev + 1, totalPages - visiblePageCount + 1))
+            }
+            className="pagination-button"
+          >
+            &gt;
+          </button>
+        )}
       </div>
     </div>
   );
