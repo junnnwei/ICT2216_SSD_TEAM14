@@ -403,6 +403,11 @@ app.post("/login", authLimiter, async (req, res) => {
         minutesLeft >= 60
           ? `${Math.floor(minutesLeft / 60)} hour(s)`
           : `${minutesLeft} minute(s)`;
+          logger.warn("Login blocked: account currently locked", {
+            email,
+            ip: req.ip,
+            expiresAt: user.lockout_expiry,
+          });
       return res.status(403).json({
       message: `Account locked. Please try again in ${durationText} (at ${expiry.toLocaleTimeString([],{ hour: "2-digit", minute: "2-digit" }
         )}).`,
@@ -953,6 +958,16 @@ app.post("/totp/verify-login", authLimiter, (req, res) => {
               await redis.set(`refresh:${jti}`, JSON.stringify({ userId, rememberMe, userIp }), { EX: refreshTokenExpirySeconds });
               console.log("Refresh token stored in Redis with JTI:", jti);
               console.log("User IP:", userIp);
+              logger.info(
+                user.user_role_id === 1
+                  ? "Admin logged in successfully"
+                  : "User logged in successfully",
+                {
+                  userId,
+                  email: decoded.email,
+                  ip: userIp,
+                }
+              );
 
               // Set cookies
               res.cookie("access_token", accessToken, {
@@ -1116,7 +1131,7 @@ app.post("/vault/save", authenticateToken, (req, res) => {
         if (err) {
           return res.status(500).json({ message: "Internal server error." });
         }
-
+        logger.info("Vault saved", { userId, ip: req.ip });
         res.json({ message: "Vault saved successfully." });
       }
     );
@@ -1149,6 +1164,7 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
 
       try {
         const blob = results[0].vault_blob;
+        logger.info("Vault blob retrieved", { userId, ip: req.ip });
         // console.log(blob);
         return res.json(blob); // Send full blob (ciphertext, salt, iv, kdf, version)
       } catch (parseError) {
@@ -1577,6 +1593,7 @@ app.post("/resetpassword", authLimiter, async (req, res) => {
             record.password_hash
           );
           if (reused) {
+            logger.warn("Password reset rejected due to reuse", { userId, ip: req.ip });
             return res.status(400).json({
               message:
                 "This password was recently used. Please enter a new password that hasn't been used in the last 5 changes.",
@@ -1641,6 +1658,7 @@ app.get("/verifytoken", (req, res) => {
   const token = req.query.token;
 
   if (!token) {
+    logger.warn("Token verification failed: missing token", { ip: req.ip });
     return res.status(400).json({ valid: false, message: "Missing token." });
   }
 
@@ -1648,10 +1666,12 @@ app.get("/verifytoken", (req, res) => {
     jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     if (err.name === "TokenExpiredError") {
+      logger.warn("Token verification failed: expired token", { token, ip: req.ip });
       return res
         .status(401)
         .json({ valid: false, message: "Token had expired." });
     }
+    logger.warn("Token verification failed: invalid token", { token, ip: req.ip });
     return res.status(401).json({ valid: false, message: "Invalid token." });
   }
   // check token validity in the DB
@@ -1672,6 +1692,7 @@ app.get("/verifytoken", (req, res) => {
     }
 
     if (results.length === 0) {
+      logger.warn("Token verification failed: used or expired in DB", { token, ip: req.ip });
       return res.status(400).json({
         valid: false,
         message: "Token had already been used or expired.",
@@ -2074,6 +2095,7 @@ app.post("/user/change-password", authenticateToken, (req, res) => {
       // Breach Detection: HIBP
       const breachCount = await pwnedPassword(newPassword);
       if (breachCount > 0) {
+        logger.warn("Password change failed: breached password", { userId, ip: req.ip });
         return res.status(400).json({
           message:
             "This password has appeared in a data breach. Please choose a different one.",
@@ -2094,6 +2116,7 @@ app.post("/user/change-password", authenticateToken, (req, res) => {
             return res
               .status(500)
               .json({ success: false, message: "Failed to update password." });
+          logger.info("Password changed successfully", { userId, ip: req.ip });
           res.json({ success: true });
         });
       });
@@ -2562,6 +2585,13 @@ app.delete("/user/:id", (req, res) => {
 
 // logout function to clear cookies
 app.post("/logout", (req, res) => {
+    logger.info(
+      req.user?.role === 1 ? "Admin logged out" : "User logged out",
+      {
+        userId: req.user?.id || "unknown",
+        ip: req.ip,
+      }
+    );
   res.clearCookie("access_token", {
     httpOnly: true,
     secure: SECUREFLAG,
