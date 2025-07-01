@@ -198,7 +198,7 @@ useEffect(() => {
     socketRef.current.on("receive_message", handleReceiveMessage);
 
     const handleFriendRequest = (data) => {
-      if (data.receiver_id === currentUserId) {
+      if (data.user_id === currentUserId) {
         setFriendRequestCount((prevCount) => prevCount + 1);
       }
     };
