@@ -1154,9 +1154,20 @@ app.post("/vault/save", authenticateToken, (req, res) => {
       version === 1;
 
     if (!isValidVaultBlob()) {
-      return res
-        .status(400)
-        .json({ message: "Invalid or malformed vault blob." });
+      db.query("SELECT email FROM user WHERE id = ?", [userId], (err, result) => {
+        const userEmail = result?.[0]?.email || "unknown";
+
+        logger.warn("Invalid or malformed vault blob", {
+          userId,
+          email: userEmail,
+          ip: req.ip,
+        });
+
+        return res
+          .status(400)
+          .json({ message: "Invalid or malformed vault blob." });
+      });
+      return;
     }
 
     // Save vault blob as JSON
@@ -1167,8 +1178,19 @@ app.post("/vault/save", authenticateToken, (req, res) => {
         if (err) {
           return res.status(500).json({ message: "Internal server error." });
         }
-        logger.info("Vault saved", { userId, ip: req.ip });
-        res.json({ message: "Vault saved successfully." });
+         // Get user email for logging
+        db.query("SELECT email FROM user WHERE id = ?", [userId], (err2, result2) => {
+          const userEmail = result2?.[0]?.email || "unknown";
+
+          logger.info("Vault saved", {
+            userId,
+            email: userEmail,
+            ip: req.ip,
+          });
+
+          res.json({ message: "Vault saved successfully." });
+
+        });
       }
     );
   } catch (error) {
@@ -1654,18 +1676,21 @@ app.post("/resend-verification", authLimiter, (req, res) => {
       transporter.sendMail(mailOptions, (error, info) => {
         if (error) {
           logger.error("Error sending verification email (resend)", {
-            error,
-            to: email,
+            userId: user.id,
+            email: email,
             ip: req.ip,
+            error,
           });
+
           return res.status(500).send("Server error.");
         }
 
         logger.info("Verification email resent successfully", {
-          to: email,
-          response: info.response,
+          userId: user.id,
+          email: email,
           ip: req.ip,
         });
+
         res.send("Verification email resent. Please check your inbox.");
         console.log("Resent verification: ", info.response);
       });
@@ -2138,8 +2163,8 @@ app.post("/register", authLimiter, async (req, res) => {
               }
               console.log("Verification email sent:", info.response);
               logger.info("Verification email sent (registration)", {
-                to: email,
-                response: info.response,
+                email,
+                username,
                 ip: req.ip,
               });
               res.send({
@@ -2296,7 +2321,11 @@ app.post("/user/change-password", authenticateToken, (req, res) => {
             return res
               .status(500)
               .json({ success: false, message: "Failed to update password." });
-          logger.info("Password changed successfully", { userId, ip: req.ip });
+          logger.info("Password changed successfully", {
+            userId,
+            email: user.email || "unknown",
+            ip: req.ip,
+          });
           res.json({ success: true });
         });
       });
@@ -2493,17 +2522,33 @@ app.post("/removeFriend", (req, res) => {
 
   db.query(query, [user1_id, user2_id, user2_id, user1_id], (err, result) => {
     if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("Friendship removed", {
-      removedById: req.user.id,
-      removedByEmail: req.user.email,
-      user1Id: user1_id,
-      user2Id: user2_id,
-      ip: req.ip,
+
+    const removerId = req.user?.id || user1_id;
+    const otherId = removerId === user1_id ? user2_id : user1_id;
+
+    const getRemoverEmailQuery = "SELECT email FROM user WHERE id = ?";
+    const getOtherEmailQuery = "SELECT email FROM user WHERE id = ?";
+
+    db.query(getRemoverEmailQuery, [removerId], (err2, result2) => {
+      const removerEmail = result2?.[0]?.email || "unknown";
+
+      db.query(getOtherEmailQuery, [otherId], (err3, result3) => {
+        const otherEmail = result3?.[0]?.email || "unknown";
+        const msg = `${otherEmail} removed as Friend`;
+
+        logger.info(msg, {
+          userId: removerId,
+          email: removerEmail,
+          ip: req.ip,
+        });
+
+        res.send({ success: true });
+        console.log(`Friendship removed between ${user1_id} and ${user2_id}`);
+      });
     });
-    console.log(`Friendship removed between ${user1_id} and ${user2_id}`);
   });
 });
+
 
 // cancel friend request
 app.post("/cancel_friend_request", (req, res) => {
