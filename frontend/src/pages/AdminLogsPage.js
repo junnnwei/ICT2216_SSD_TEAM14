@@ -13,6 +13,9 @@ const AdminLogsPage = ({ setUserId }) => {
   const [selectedLevel, setSelectedLevel] = React.useState("ALL");
   const [sortOrder, setSortOrder] = React.useState("desc");
   const [sortBy, setSortBy] = React.useState("timestamp");
+  const [startDate, setStartDate] = React.useState("");
+  const [endDate, setEndDate] = React.useState("");
+
 
 
   const toggleSortOrder = (column) => {
@@ -44,7 +47,12 @@ const AdminLogsPage = ({ setUserId }) => {
   React.useEffect(() => {
     const fetchLogs = async () => {
       try {
-        const res = await fetch(`${API_BASE}/admin/logs`);
+        const queryParams = new URLSearchParams();
+        if (startDate) queryParams.append("startDate", startDate);
+        if (endDate) queryParams.append("endDate", endDate);
+
+        const res = await fetch(`${API_BASE}/admin/logs?${queryParams.toString()}`);
+
         const data = await res.json();
         if (res.ok) {
           setLogs(data.logs || []);
@@ -59,10 +67,14 @@ const AdminLogsPage = ({ setUserId }) => {
     };
 
     fetchLogs();
-  }, []);
+  }, [startDate, endDate]);
 
   const filteredLogs = logs
     .filter((log) => {
+      const logDate = new Date(log.timestamp);
+      const matchesDate =
+        (!startDate || logDate >= new Date(startDate)) &&
+        (!endDate || logDate <= new Date(endDate + "T23:59:59"));
       const matchesSearch =
         log.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         log.timestamp?.includes(searchTerm);
@@ -70,7 +82,7 @@ const AdminLogsPage = ({ setUserId }) => {
       const matchesLevel =
         selectedLevel === "ALL" || log.level?.toUpperCase() === selectedLevel;
 
-      return matchesSearch && matchesLevel;
+      return matchesDate && matchesSearch && matchesLevel;
     })
     .sort((a, b) => {
       const valA = sortBy === "timestamp" ? new Date(a.timestamp) : a.level?.toLowerCase();
@@ -122,6 +134,18 @@ const AdminLogsPage = ({ setUserId }) => {
           className="admin-search-bar"
         />
       </form>
+          
+      <div className="date-filter">
+        <label>
+          Start Date:
+          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+        </label>
+        <label>
+          End Date:
+          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+        </label>
+      </div>
+
 
       <div className="admin-filter-group">
         <label htmlFor="log-level-filter" className="admin-filter-label">

@@ -27,7 +27,10 @@ const customFormat = winston.format.printf(({ level, message, timestamp, ...meta
                VALUES (?, ?, ?, ?, ?, ?, ?)`;
 
 db.query(query, [
-  new Date(timestamp).toISOString().slice(0, 19).replace("T", " "),
+  new Date().toLocaleString("sv-SE", {
+  timeZone: "Asia/Singapore",
+  hour12: false
+}).replace("T", " "),
   level,
   message,
   userId,

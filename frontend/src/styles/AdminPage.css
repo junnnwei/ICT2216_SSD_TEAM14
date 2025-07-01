@@ -336,3 +336,27 @@
 .admin-table td:nth-child(6) {
   width: 250px; /* Socket ID */
 }
+
+.date-filter {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.date-filter label {
+  font-size: 14px;
+  color: #ccc;
+}
+
+.date-filter input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  z-index: 1;
+}
+
+.date-filter input[type="date"] {
+  position: relative;
+  background-image: url("data:image/svg+xml;utf8,<svg fill='%23ff2f70' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 10h2v2H7v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-8 4h2v2H7v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2zM7 6h2v2H7V6zm10 0h-2v2h2V6z'/><path d='M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-1.99.9-1.99 2L3 20c0 1.1.89 2 1.99 2H19c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.2rem;
+}
