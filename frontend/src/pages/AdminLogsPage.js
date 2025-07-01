@@ -26,6 +26,15 @@ const AdminLogsPage = ({ setUserId }) => {
     }
   }, [currentPage]);
 
+  // Helper to sanitize log text to prevent XSS
+  const sanitizeText = (text) =>
+    text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+
 
   const toggleSortOrder = (column) => {
     if (sortBy === column) {
@@ -110,6 +119,41 @@ const AdminLogsPage = ({ setUserId }) => {
     currentPage * logsPerPage
   );
 
+  const handleExport = () => {
+    const headers = ["ID", "Timestamp", "Level", "Message", "IP", "Email"];
+    const rows = filteredLogs.map((log) => [
+      log.id,
+      log.timestamp,
+      log.level,
+      log.message?.replace(/\n/g, " ") || "",
+      log.ip || "",
+      log.email || "",
+    ]);
+
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers, ...rows]
+        .map((row) =>
+          row
+            .map((field) =>
+              typeof field === "string" && field.includes(",")
+                ? `"${field}"`
+                : field
+            )
+            .join(",")
+        )
+        .join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "filtered_logs.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+
   return (
     <div className="admin-page">
       {/* Top Tabs */}
@@ -137,9 +181,11 @@ const AdminLogsPage = ({ setUserId }) => {
           placeholder="Search logs by message"
           value={searchTerm}
           onChange={(e) => {
-            setSearchTerm(e.target.value);
+            const value = e.target.value.slice(0, 100); // limit to 100 chars
+            setSearchTerm(value);
             setCurrentPage(1);
           }}
+          maxLength={100} // also limits input length in browser
           className="admin-search-bar"
         />
       </form>
@@ -148,76 +194,98 @@ const AdminLogsPage = ({ setUserId }) => {
         className="filter-row"
         style={{
           display: "flex",
-          gap: "20px",
-          alignItems: "flex-start",
+          justifyContent: "space-between",
+          alignItems: "flex-end",
           flexWrap: "wrap",
+          gap: "20px",
           marginBottom: "20px",
         }}
       >
-        {/* Start Date */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-          <label style={{ fontSize: "14px", fontWeight: "500" }}>Start Date:</label>
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            style={{
-              padding: "10px",
-              borderRadius: "8px",
-              backgroundColor: "#1c1c1c",
-              color: "white",
-              border: "1px solid #333",
-              minWidth: "200px",
-            }}
-          />
+        {/* Left group: Date and severity filters */}
+        <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
+          {/* Start Date */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+            <label style={{ fontSize: "14px", fontWeight: "500" }}>Start Date:</label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              style={{
+                padding: "10px",
+                borderRadius: "8px",
+                backgroundColor: "#1c1c1c",
+                color: "white",
+                border: "1px solid #333",
+                minWidth: "200px",
+              }}
+            />
+          </div>
+
+          {/* End Date */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+            <label style={{ fontSize: "14px", fontWeight: "500" }}>End Date:</label>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              style={{
+                padding: "10px",
+                borderRadius: "8px",
+                backgroundColor: "#1c1c1c",
+                color: "white",
+                border: "1px solid #333",
+                minWidth: "200px",
+              }}
+            />
+          </div>
+
+          {/* Severity Filter */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+            <label htmlFor="log-level-filter" style={{ fontSize: "14px", fontWeight: "500" }}>
+              Filter by Severity:
+            </label>
+            <select
+              id="log-level-filter"
+              className="admin-filter-select"
+              style={{
+                padding: "10px",
+                borderRadius: "8px",
+                backgroundColor: "#1c1c1c",
+                color: "white",
+                border: "1px solid #333",
+                minWidth: "200px",
+              }}
+              value={selectedLevel}
+              onChange={(e) => {
+                setSelectedLevel(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="ALL">All</option>
+              <option value="INFO">Info</option>
+              <option value="WARN">Warn</option>
+              <option value="ERROR">Error</option>
+            </select>
+          </div>
         </div>
 
-        {/* End Date */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-          <label style={{ fontSize: "14px", fontWeight: "500" }}>End Date:</label>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            style={{
-              padding: "10px",
-              borderRadius: "8px",
-              backgroundColor: "#1c1c1c",
-              color: "white",
-              border: "1px solid #333",
-              minWidth: "200px",
-            }}
-          />
-        </div>
-
-        {/* Severity Filter */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-          <label htmlFor="log-level-filter" style={{ fontSize: "14px", fontWeight: "500" }}>
-            Filter by Severity:
-          </label>
-          <select
-            id="log-level-filter"
-            className="admin-filter-select"
-            style={{
-              padding: "10px",
-              borderRadius: "8px",
-              backgroundColor: "#1c1c1c",
-              color: "white",
-              border: "1px solid #333",
-              minWidth: "200px",
-            }}
-            value={selectedLevel}
-            onChange={(e) => {
-              setSelectedLevel(e.target.value);
-              setCurrentPage(1);
-            }}
-          >
-            <option value="ALL">All</option>
-            <option value="INFO">Info</option>
-            <option value="WARN">Warn</option>
-            <option value="ERROR">Error</option>
-          </select>
-        </div>
+        {/* Right side: Export button */}
+        <button
+          onClick={handleExport}
+          style={{
+            height: "42px",
+            padding: "0 16px",
+            borderRadius: "8px",
+            backgroundColor: "#ff2e74",
+            color: "white",
+            fontWeight: "600",
+            border: "none",
+            cursor: "pointer",
+            marginBottom: "23px"
+          }}
+        >
+          Export Logs
+        </button>
       </div>
 
       {/* Log Table */}
@@ -269,7 +337,7 @@ const AdminLogsPage = ({ setUserId }) => {
                   <td style={{ color: levelColor }}>
                     {log.level ? log.level.toUpperCase() : "INFO"}
                   </td>
-                  <td>{log.message || "No message"}</td>
+                  <td>{sanitizeText(log.message || "No message")}</td>
                   <td>{log.ip_address || "-"}</td>
                   <td>{log.email || "-"}</td>
                 </tr>
