@@ -144,37 +144,81 @@ const AdminLogsPage = ({ setUserId }) => {
         />
       </form>
           
-      <div className="date-filter">
-        <label>
-          Start Date:
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-        </label>
-        <label>
-          End Date:
-          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-        </label>
-      </div>
+      <div
+        className="filter-row"
+        style={{
+          display: "flex",
+          gap: "20px",
+          alignItems: "flex-start",
+          flexWrap: "wrap",
+          marginBottom: "20px",
+        }}
+      >
+        {/* Start Date */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+          <label style={{ fontSize: "14px", fontWeight: "500" }}>Start Date:</label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            style={{
+              padding: "10px",
+              borderRadius: "8px",
+              backgroundColor: "#1c1c1c",
+              color: "white",
+              border: "1px solid #333",
+              minWidth: "200px",
+            }}
+          />
+        </div>
 
+        {/* End Date */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+          <label style={{ fontSize: "14px", fontWeight: "500" }}>End Date:</label>
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            style={{
+              padding: "10px",
+              borderRadius: "8px",
+              backgroundColor: "#1c1c1c",
+              color: "white",
+              border: "1px solid #333",
+              minWidth: "200px",
+            }}
+          />
+        </div>
 
-      <div className="admin-filter-group">
-        <label htmlFor="log-level-filter" className="admin-filter-label">
+        {/* Severity Filter */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+          <label htmlFor="log-level-filter" style={{ fontSize: "14px", fontWeight: "500" }}>
             Filter by Severity:
-        </label>
-        <select
+          </label>
+          <select
             id="log-level-filter"
             className="admin-filter-select"
+            style={{
+              padding: "10px",
+              borderRadius: "8px",
+              backgroundColor: "#1c1c1c",
+              color: "white",
+              border: "1px solid #333",
+              minWidth: "200px",
+            }}
             value={selectedLevel}
             onChange={(e) => {
-            setSelectedLevel(e.target.value);
-            setCurrentPage(1);
+              setSelectedLevel(e.target.value);
+              setCurrentPage(1);
             }}
-        >
+          >
             <option value="ALL">All</option>
             <option value="INFO">Info</option>
             <option value="WARN">Warn</option>
             <option value="ERROR">Error</option>
-        </select>
+          </select>
         </div>
+      </div>
 
       {/* Log Table */}
       {loading ? (
@@ -185,58 +229,53 @@ const AdminLogsPage = ({ setUserId }) => {
         <table className="admin-table">
           <thead>
             <tr>
-                <th onClick={() => toggleSortOrder("timestamp")} style={{ cursor: "pointer" }}>
-                  TIMESTAMP&nbsp;
-                  {sortBy === "timestamp" && (sortOrder === "asc" ? "▲" : "▼")}
-                </th>
-                <th onClick={() => toggleSortOrder("level")} style={{ cursor: "pointer" }}>
-                  Severity&nbsp;
-                  {sortBy === "level" && (sortOrder === "asc" ? "▲" : "▼")}
-                </th>
-                <th>Message</th>
-                <th>IP</th>
-                <th>Email</th>
-                <th>Socket ID</th>
+              <th>Log ID</th>
+              <th onClick={() => toggleSortOrder("timestamp")} style={{ cursor: "pointer" }}>
+                TIMESTAMP&nbsp;
+                {sortBy === "timestamp" && (sortOrder === "asc" ? "▲" : "▼")}
+              </th>
+              <th onClick={() => toggleSortOrder("level")} style={{ cursor: "pointer" }}>
+                Severity&nbsp;
+                {sortBy === "level" && (sortOrder === "asc" ? "▲" : "▼")}
+              </th>
+              <th>Message</th>
+              <th>IP</th>
+              <th>Email</th>
             </tr>
-            </thead>
-            <tbody>
+          </thead>
+          <tbody>
             {currentLogs.map((log, index) => {
-                console.log("log timestamp:", log.timestamp); // Debug log
+              const formattedTime = log.timestamp && !isNaN(Date.parse(log.timestamp))
+                ? new Date(log.timestamp).toLocaleString("en-SG", {
+                    year: "numeric",
+                    month: "short",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: false,
+                  })
+                : "Invalid Date";
 
-                const formattedTime =
-                log.timestamp && !isNaN(Date.parse(log.timestamp))
-                    ? new Date(log.timestamp).toLocaleString("en-SG", {
-                        year: "numeric",
-                        month: "short",
-                        day: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit",
-                        hour12: false,
-                    })
-                    : "Invalid Date";
+              const levelColor =
+                log.level === "error" ? "red" :
+                log.level === "warn" ? "orange" :
+                "#00ffaa";
 
-                const levelColor =
-                log.level === "error"
-                    ? "red"
-                    : log.level === "warn"
-                    ? "orange"
-                    : "#00ffaa";
-
-                return (
+              return (
                 <tr key={index}>
-                    <td>{formattedTime}</td>
-                    <td style={{ color: levelColor }}>
+                  <td>{log.id}</td>
+                  <td>{formattedTime}</td>
+                  <td style={{ color: levelColor }}>
                     {log.level ? log.level.toUpperCase() : "INFO"}
-                    </td>
-                    <td>{log.message || "No message"}</td>
-                    <td>{log.ip || "-"}</td>
-                    <td>{log.email || "-"}</td>
-                    <td>{log.socketId || "-"}</td>
+                  </td>
+                  <td>{log.message || "No message"}</td>
+                  <td>{log.ip_address || "-"}</td>
+                  <td>{log.email || "-"}</td>
                 </tr>
-                );
+              );
             })}
-            </tbody>
+          </tbody>
 
         </table>
       )}
