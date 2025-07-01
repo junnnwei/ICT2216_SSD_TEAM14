@@ -199,7 +199,7 @@ io.on("connection", (socket) => {
     }
 
     if (data.content.length > MAX_ALLOWED_CONTENT_LENGTH) {
-      return callback({ error: "Message too long (WebSocket)." });
+      return callback({ error: "Message too long." });
     }
 
     io.to(`chat_${data.chat_id}`).emit("receive_message", data);
