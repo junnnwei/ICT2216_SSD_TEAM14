@@ -20,3 +20,8 @@ export function setPeerECDSAPub(userId, key) {
 export function getPeerECDSAPub(userId) {
   return e2eeKeyStore.pubECDSAKeys[userId] || null;
 }
+
+export function clearE2EEKeystore() {
+  e2eeKeyStore.aesKeys = {};
+  e2eeKeyStore.pubECDSAKeys = {};
+}

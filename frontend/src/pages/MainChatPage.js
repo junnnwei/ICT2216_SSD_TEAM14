@@ -16,7 +16,7 @@ import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
 import { API_BASE, WS_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
-import { getAESKey, setAESKey, getPeerECDSAPub, setPeerECDSAPub } from "../utils/e2eeKeyStore";
+import { getAESKey, setAESKey, getPeerECDSAPub, setPeerECDSAPub, clearE2EEKeystore } from "../utils/e2eeKeyStore";
 import { deriveAESKeyFromECDH, decryptMessage, verifyMessage, fromBase64 } from "../utils/crypto"; // fromBase64 for reverting Base64 conversion from database fetching of ECDH & ECDAS public keys
 
 const MainChatPage = ({
@@ -26,6 +26,7 @@ const MainChatPage = ({
   setUserIsPremium,
   userIsAdmin,
   vaultKeys,
+  setVaultKeys,
 }) => {
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
@@ -354,6 +355,12 @@ useEffect(() => {
 
   const handleSelectChat = async (chat_id) => {
     const chat = chatList.find((c) => c.chat_id === chat_id);
+
+    // Already viewing this chat, no need to reload
+    if (chat_id === selectedChatId) {
+      return; 
+    }
+
     setAesReady(false);           // Reset readiness
     setMessages([]);              // Clear old messages immediately
     setSelectedChatId(chat_id);   // Mark the new selection
@@ -433,10 +440,13 @@ useEffect(() => {
                   method: "POST",
                   credentials: "include",
                 });
+
               } catch (err) {
                 console.error("Logout failed:", err);
               } finally {
                 setCurrentUserId(null);
+                clearE2EEKeystore();
+                setVaultKeys(null);
                 window.location.href = "/login";
               }
             }}

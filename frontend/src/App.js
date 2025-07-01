@@ -38,6 +38,11 @@ function App() {
   const [totpToken, setTotpToken] = useState(null);
   const [vaultKeys, setVaultKeys] = useState(null);
 
+  // To verify vault keys clearance:
+  // useEffect(() => {
+  //   console.log("vaultKeys updated:", vaultKeys);
+  // }, [vaultKeys]);
+
   const API_BASE = process.env.REACT_APP_API_BASE;
 
   const isPublicRoute = (path) =>
@@ -120,6 +125,71 @@ function App() {
     return <Outlet />;
   };
 
+  const VaultSetupGuard = ({ userId }) => {
+    const [isLoading, setIsLoading] = useState(true);
+    const [hasVault, setHasVault] = useState(null);
+
+    useEffect(() => {
+      const checkVault = async () => {
+        try {
+          const res = await fetchWithAuth(`${API_BASE}/vault/exists`, {
+            method: "GET",
+            credentials: "include",
+          });
+
+          const data = await res.json();
+          setHasVault(data.exists);
+        } catch (err) {
+          console.error("Vault check failed:", err);
+          setHasVault(true); // Default to "vault exists" for safety
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      if (userId) checkVault();
+      else setIsLoading(false);
+    }, [userId]);
+
+    if (isLoading) return <LoadingSpinner />;
+    if (!userId) return <Navigate to="/login" replace />;
+    if (hasVault) return <Navigate to="/vault-unlock" replace />;
+    return <Outlet />;
+  };
+
+  const VaultUnlockGuard = ({ userId }) => {
+    const [isLoading, setIsLoading] = useState(true);
+    const [hasVault, setHasVault] = useState(null);
+
+    useEffect(() => {
+      const checkVault = async () => {
+        try {
+          const res = await fetchWithAuth(`${API_BASE}/vault/exists`, {
+            credentials: "include",
+          });
+
+          const data = await res.json();
+          setHasVault(data.exists);
+        } catch (err) {
+          console.error("Vault check failed:", err);
+          setHasVault(false); // default to false if error
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      if (userId) checkVault();
+      else setIsLoading(false);
+    }, [userId]);
+
+    if (isLoading) return <LoadingSpinner />;
+    if (!userId) return <Navigate to="/login" replace />;
+    if (!hasVault) return <Navigate to="/vault-setup" replace />;
+    return <Outlet />;
+  };
+
+
+
   return (
     <Router>
       <Routes>
@@ -162,8 +232,6 @@ function App() {
         <Route path="/forgotpassword" element={<ForgotPasswordPage />} />
         <Route path="/resetpassword" element={<ResetPasswordPage />} />
         <Route path="/verifyemail" element={<VerifyEmailPage />} />
-        <Route path="/vault-setup" element={<VaultSetup />} />
-        <Route path="/vault-unlock" element={<VaultUnlock setVaultKeys={setVaultKeys} />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
         
         <Route
@@ -189,7 +257,14 @@ function App() {
           }
         />
 
-        {/* <Route element={<ProtectedRoute userId={userId} />}> */}
+        <Route element={<VaultSetupGuard userId={userId} />}>
+          <Route path="/vault-setup" element={<VaultSetup />} />
+        </Route>
+
+        <Route element={<VaultUnlockGuard userId={userId} />}>
+          <Route path="/vault-unlock" element={<VaultUnlock setVaultKeys={setVaultKeys} />} />
+        </Route>
+
         <Route element={<VaultGuardRoute userId={userId} vaultKeys={vaultKeys} />}>
           <Route
             path="/chat"
@@ -201,7 +276,8 @@ function App() {
                 setUserIsPremium={setUserIsPremium}
                 userIsAdmin={userIsAdmin}
                 setUserIsAdmin={setUserIsAdmin}
-                vaultKeys={vaultKeys} 
+                vaultKeys={vaultKeys}
+                setVaultKeys={setVaultKeys}
               />
             }
           />
