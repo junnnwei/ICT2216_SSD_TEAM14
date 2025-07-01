@@ -15,12 +15,26 @@ const VaultUnlock = ({ setVaultKeys }) => {
     e.preventDefault();
     setError("");
     setLoading(true);
+
     try {
       const res = await fetchWithAuth(`${API_BASE}/vault/retrieveBlob`, {
         method: "GET",
         credentials: "include",
       });
-      
+
+      if (!res.ok) {
+        const { message } = await res.json();
+
+        // If vault is locked
+        if (res.status === 403 && message.includes("Vault access locked")) {
+          alert(message); 
+          navigate("/login"); 
+          return;
+        }
+
+        throw new Error(message || "Failed to retrieve vault blob");
+      }
+
       const blob = await res.json(); // includes ciphertext, iv, salt, kdf, version
       const { ciphertext, iv, salt } = blob;
 
@@ -75,6 +89,16 @@ const VaultUnlock = ({ setVaultKeys }) => {
         ecdsaPrivateKey: importedECDSAPriv,
         ecdsaPublicKey: importedECDSAPub,
       });
+
+      // clear failed attempts and lockout
+      try {
+        await fetchWithAuth(`${API_BASE}/vault/clear-failed`, {
+          method: "POST",
+          credentials: "include",
+        });
+      } catch (unlockErr) {
+        console.warn("Vault unlocked but failed to clear lockout:", unlockErr);
+      }
       
       // console.log(importedECDH);
       // console.log(importedECDSA);
@@ -90,6 +114,28 @@ const VaultUnlock = ({ setVaultKeys }) => {
     } catch (err) {
       console.error("Vault unlock failed:", err);
       setError("Invalid password or corrupted vault.");
+    
+    // log vault failed attempts
+     try {
+        const logRes = await fetchWithAuth(`${API_BASE}/vault/log-failed`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (logRes.status === 403) {
+          const { message } = await logRes.json();
+          alert(message);
+          navigate("/login");
+          return;
+        }
+        if (!logRes.ok) {
+          console.warn(
+            "Failed to log vault unlock failed attempts:",
+            await logRes.text()
+          );
+        }
+      } catch (logErr) {
+        console.warn("Failed to log vault unlock failed attempts if any:", logErr);
+      }
 
     } finally {
       setLoading(false);

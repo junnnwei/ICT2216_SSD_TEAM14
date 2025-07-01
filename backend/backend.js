@@ -572,7 +572,7 @@ app.post("/login", authLimiter, async (req, res) => {
   });
 });
 
-// log failed attempts
+// Log login failed attempts
 function logFailedAttempts(email, ip) {
   const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
   db.query(query, [email, ip], (err) => {
@@ -584,7 +584,7 @@ function logFailedAttempts(email, ip) {
   });
 }
 
-// clear failed attempts
+// Clear login failed attempts
 function clearFailedAttempts(email) {
   const query = "DELETE FROM login_attempts WHERE email = ?";
   db.query(query, [email], (err) => {
@@ -1177,6 +1177,10 @@ app.post("/vault/save", authenticateToken, (req, res) => {
   }
 });
 
+const vault_lock_threshold = 3;
+const vault_lock_window = 5;
+const vault_lock_duration = 60; 
+
 // GET Endpoint: Retrieve stored JSON containing encrypted private keys ran via PBKDF2 + Base64 in DB
 app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
   if (!req.user) {
@@ -1184,6 +1188,25 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
   }
 
   const userId = req.user.id;
+  const queryUser = "SELECT vault_lockout_expiry FROM user WHERE id = ?";
+  
+  db.query(queryUser, [userId], async (err, results) => {
+    if (err || results.length === 0) {
+      return res.status(500).json({ message: "User lookup failed." });
+    }
+
+    const lockoutExpiry = results[0].vault_lockout_expiry;
+
+    if (lockoutExpiry && new Date(lockoutExpiry) > new Date()) {
+      const minutesLeft = Math.ceil((new Date(lockoutExpiry) - new Date()) / 60000);
+      const durationText =
+        minutesLeft >= 60
+          ? `${Math.floor(minutesLeft / 60)} hour(s)`
+          : `${minutesLeft} minute(s)`;
+      return res.status(403).json({
+        message: `Vault access locked. Try again in ${durationText} (at ${new Date(lockoutExpiry).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}).`,
+      });
+    }
 
   db.query(
     "SELECT vault_blob FROM user WHERE id = ? LIMIT 1",
@@ -1211,6 +1234,127 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
     }
   );
 });
+});
+
+// Log vault failed attempts 
+app.post("/vault/log-failed", authenticateToken, async (req, res) => {
+  const userId = req.user.id;
+  const ip = req.ip;
+
+  logVaultAttempt(userId, ip);
+
+  try {
+    const isLocked = await vaultLockCondition(userId);
+    if (isLocked) {
+      res.clearCookie("refresh_token");
+      res.clearCookie("access_token");
+
+      db.query(
+        "SELECT vault_lockout_expiry FROM user WHERE id = ?",
+        [userId],
+        (err, results) => {
+          if (err || results.length === 0) {
+              return res.status(403).json({
+              message: "Vault access locked due to multiple failed attempts.",
+            });
+          }
+
+          const lockoutExpiry = results[0].vault_lockout_expiry;
+          const minutesLeft = Math.ceil((new Date(lockoutExpiry) - new Date()) / 60000);
+          const durationText =
+            minutesLeft >= 60
+              ? `${Math.floor(minutesLeft / 60)} hour(s)`
+              : `${minutesLeft} minute(s)`;
+
+          return res.status(403).json({
+            message: `Vault access locked due to multiple failed attempts. Try again in ${durationText} (at ${new Date(lockoutExpiry).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}).`,
+          });
+        }
+      );
+      return;
+    }
+
+    return res.status(200).json({ message: "Attempt logged." });
+  } catch (err) {
+        console.error("[VAULT LOGGING ERROR]", err);
+    return res.status(500).json({ message: "Error logging failed attempt." });
+  }
+});
+
+// Clear vault failed attempts 
+app.post("/vault/clear-failed", authenticateToken, (req, res) => {
+  const userId = req.user.id;
+  const clearAttempts = "DELETE FROM vault_attempts WHERE user_id = ?";
+  const resetLockout = "UPDATE user SET vault_lockout_expiry = NULL WHERE id = ?";
+    
+    db.query(clearAttempts, [userId], (err1) => {
+      if (err1) {
+        console.error("[VAULT CLEAR ERROR]", err1);
+        return res.status(500).json({ message: "Failed to clear attempts." });
+      }
+
+    db.query(resetLockout, [userId], (err2) => {
+      if (err2) {
+        console.error("[VAULT UNLOCK ERROR]", err2);
+        return res.status(500).json({ message: "Failed to reset lockout." });
+      }
+
+      console.log(`[VAULT CLEARED] Reset vault failed attempts for user ID ${userId}`);
+      return res.status(200).json({ message: "Vault unlocked successfully." });
+    });
+  });
+});
+
+function logVaultAttempt(userId, ip) {
+  db.query(
+    "INSERT INTO vault_attempts (user_id, ip) VALUES (?, ?)",
+    [userId, ip],
+    (err) => {
+      if (err) {
+        console.error("[VAULT LOG ERROR]", err);
+
+      } else {
+        console.log(`[VAULT FAIL LOGGED] UserID ${userId} from IP ${ip}`);
+      }
+    }
+  );
+}
+
+function vaultLockCondition(userId) {
+  return new Promise((resolve, reject) => {
+    const timeframeMinutes = vault_lock_window; 
+    console.log(`[Vault Lock Check] Checking attempts in last ${timeframeMinutes} minutes for userId ${userId}`);
+
+    const query = `
+      SELECT COUNT(*) AS failedCount
+      FROM vault_attempts
+      WHERE user_id = ? AND attempt_time > (NOW() - INTERVAL ? MINUTE)
+    `;
+
+    db.query(query, [userId, timeframeMinutes], (err, results) => {
+      if (err) return reject(err);
+
+      const failedCount = results[0].failedCount;
+      console.log(`[VAULT CHECK] Failed attempts: ${failedCount}`);
+
+      if (failedCount >= vault_lock_threshold) {
+        const vault_lockout_expiry = new Date(Date.now() + vault_lock_duration * 60 * 1000);
+
+        db.query(
+          "UPDATE user SET vault_lockout_expiry = ? WHERE id = ?",
+          [vault_lockout_expiry, userId],
+          (err2) => {
+            if (err2) return reject(err2);
+            console.log(`[Vault LOCKED] UserId ${userId} locked until ${vault_lockout_expiry}`);
+            resolve(true);
+          }
+        );
+      } else {
+        resolve(false);
+      }
+    });
+  });
+}
 
 // GET Endpoint: Obtain self-ECDSA public key to perform verification on presentation layer for sent messages
 app.get("/vault/self-public-key", authenticateToken, (req, res) => {
