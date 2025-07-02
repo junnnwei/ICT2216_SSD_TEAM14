@@ -1,27 +1,27 @@
 /* Dependencies */
 require("dotenv").config();
 const express = require("express");
-nst http = require("http");
+const http = require("http");
 const mysql = require("mysql2");
-cons    cors = require("cors");
-cons    fs = require("fs");
-const   path = require("path");
-const {     Server } = require("socket.io");
-const no        mailer = require("nodemailer");
-const           wt = require("jsonwebtoken");
-            const { pwnedPassword } = require("hibp");
-nst cookieParser = require("cookie-parser");
-const he    lmet = require("helmet");
-const           peakeasy = require("speakeasy");
-            const logger = require("./logger");
-nst { v4: uuidv4 } = require("uuid");
-            const redis = require("./redis");
-nst cron = require("node-cron");
+const cors = require("cors");
+const fs = require("fs");
+const path = require("path");
+const { Server } = require("socket.io");
+const nodemailer = require("nodemailer");
+const jwt = require("jsonwebtoken");
+const { pwnedPassword } = require("hibp");
+const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
+const speakeasy = require("speakeasy");
+const logger = require("./logger");
+const { v4: uuidv4 } = require("uuid");
+const redis = require("./redis");
+const cron = require("node-cron");
     
 // Impor        controllers
-const           hController = require("./controllers/authController");
-cons         userController = require("./controllers/userController");
-co      t chatController = require("./controllers/chatController");
+const authController = require("./controllers/authController");
+const userController = require("./controllers/userController");
+const chatController = require("./controllers/chatController");
 const friendController = require("./controllers/friendController");
 const vaultController = require("./controllers/vaultController");
 const paymentController = require("./controllers/paymentController");
