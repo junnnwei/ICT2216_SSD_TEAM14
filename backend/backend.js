@@ -430,8 +430,8 @@ app.post("/login", authLimiter, async (req, res) => {
 
     // Error messages
     if (results.length === 0) {
-      logFailedAttempts(email, req.ip);
-      await accountlock_condition(email, user.id);
+      //invalid emails are still logged for obscurity for security purpose
+      await logFailedAttempts(email, req.ip);
       logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
       return res.status(404).json({ message: "Invalid credentials." });
     }
@@ -574,6 +574,7 @@ app.post("/login", authLimiter, async (req, res) => {
 
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
+  return new Promise((resolve, reject) => {
   const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
   db.query(query, [email, ip], (err) => {
     if (err) {
@@ -581,6 +582,7 @@ function logFailedAttempts(email, ip) {
     } else {
       console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
     }
+  });
   });
 }
 
@@ -1210,7 +1212,7 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
   }
 
   const userId = req.user.id;
-  const queryUser = "SELECT vault_lockout_expiry FROM user WHERE id = ?";
+  const queryUser = "SELECT vault_lockout_expiry, vault_blob FROM user WHERE id = ?";
   
   db.query(queryUser, [userId], async (err, results) => {
     if (err || results.length === 0) {
@@ -1230,18 +1232,18 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
       });
     }
 
-  db.query(
-    "SELECT vault_blob FROM user WHERE id = ? LIMIT 1",
-    [userId],
-    (err, results) => {
-      if (err) {
-        console.error("DB error during vault blob fetch:", err);
-        return res.status(500).json({ message: "Internal server error" });
-      }
+  // db.query(
+  //   "SELECT vault_blob FROM user WHERE id = ? LIMIT 1",
+  //   [userId],
+  //   (err, results) => {
+  //     if (err) {
+  //       console.error("DB error during vault blob fetch:", err);
+  //       return res.status(500).json({ message: "Internal server error" });
+  //     }
 
-      if (results.length === 0) {
-        return res.status(404).json({ message: "Vault not found" });
-      }
+  //     if (results.length === 0) {
+  //       return res.status(404).json({ message: "Vault not found" });
+  //     }
 
       try {
         const blob = results[0].vault_blob;
@@ -1256,7 +1258,7 @@ app.get("/vault/retrieveBlob", authenticateToken, (req, res) => {
     }
   );
 });
-});
+// });
 
 // Log vault failed attempts 
 app.post("/vault/log-failed", authenticateToken, async (req, res) => {
