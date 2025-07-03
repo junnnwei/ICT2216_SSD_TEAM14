@@ -1,4 +1,5 @@
 const db = require("../dbConnection");
+const { MAX_ALLOWED_CONTENT_LENGTH } = require("../config");
 
 exports.sendMessage = (req, res) => {
   let {
