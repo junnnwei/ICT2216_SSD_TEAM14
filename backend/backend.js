@@ -228,12 +228,6 @@ app.get("/", (req, res) => {
   res.json({ message: "Welcome to the backend!" });
 });
 
-// Utility function to normalize IP addresses for development
-// This is useful for local development where IPv6 localhost (::1) needs to be treated as 127.0.0.1
-const normalizeIp = (ip) => {
-  if (ip === "::1") return "127.0.0.1";
-  return ip;
-};
 
 
 

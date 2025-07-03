@@ -9,6 +9,13 @@ const totp_lock_threshold = 3;
 const totp_lock_window = 5;
 const totp_lock_duration = 60;
 
+// Utility function to normalize IP addresses for development
+// This is useful for local development where IPv6 localhost (::1) needs to be treated as 127.0.0.1
+const normalizeIp = (ip) => {
+  if (ip === "::1") return "127.0.0.1";
+  return ip;
+};
+
 // Verify if TOTP lock is necessary
 function totpAccountLockCondition(userId) {
   return new Promise((resolve, reject) => {

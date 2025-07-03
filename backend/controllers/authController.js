@@ -45,6 +45,14 @@ function clearFailedAttempts(email) {
   });
 }
 
+// Utility function to normalize IP addresses for development
+// This is useful for local development where IPv6 localhost (::1) needs to be treated as 127.0.0.1
+const normalizeIp = (ip) => {
+  if (ip === "::1") return "127.0.0.1";
+  return ip;
+};
+
+
 function accountlock_condition(email, uid = null) {
   return new Promise((resolve, reject) => {
     const timeframeMinutes = lock_window;
