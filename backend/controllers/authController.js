@@ -182,7 +182,7 @@ exports.login = async (req, res) => {
     // Error messages
     if (results.length === 0) {
       logFailedAttempts(email, req.ip);
-      await accountlock_condition(email, user.id);
+      // await accountlock_condition(email, user.id);
       logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
       return res.status(404).json({ message: "Invalid credentials." });
     }

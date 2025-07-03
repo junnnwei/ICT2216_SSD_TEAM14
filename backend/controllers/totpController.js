@@ -5,6 +5,7 @@ const { v4: uuidv4 } = require("uuid");
 const redis = require("../redis");
 const logger = require("../logger");
 
+const SECUREFLAG = process.env.SECURE;
 const totp_lock_threshold = 3;
 const totp_lock_window = 5;
 const totp_lock_duration = 60;
