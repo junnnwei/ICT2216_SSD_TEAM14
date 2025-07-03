@@ -5,7 +5,7 @@ const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const logger = require("../logger");
 
 const priceKey = process.env.STRIPE_PRICE_KEY;
-export.createCheckoutSession = async (req, res) => {
+exports.createCheckoutSession = async (req, res) => {
   try {
     const userId = req.user.id;
     const session = await stripe.checkout.sessions.create({
