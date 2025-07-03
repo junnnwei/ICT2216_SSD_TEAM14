@@ -289,7 +289,7 @@ app.post("/vault/clear-failed", authenticateToken, vaultController.clearFailedVa
 // GET Endpoint: Obtain self-ECDSA public key to perform verification on presentation layer for sent messages
 app.get("/vault/self-public-key", authenticateToken, vaultController.obtainSelfPublicKey);
 // GET Endpoint: Retrieve stored JSON containing encrypted private keys ran via PBKDF2 + Base64 in DB
-app.get("/vault/retrieveBlob", authenticateToken, );
+app.get("/vault/retrieveBlob", authenticateToken, vaultController.retrieveBlob);
 
 
 
