@@ -1,4 +1,4 @@
-const db = require("../backend").db;
+const db = require("../dbConnection");
 
 exports.sendMessage = (req, res) => {
   let {

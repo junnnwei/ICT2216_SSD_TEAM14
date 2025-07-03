@@ -1,5 +1,4 @@
-
-const db = require("../backend").db;
+const db = require("../dbConnection");
 const Stripe = require("stripe");
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const logger = require("../logger");
@@ -39,7 +38,7 @@ exports.createCheckoutSession = async (req, res) => {
 
     res.status(500).json({ error: error.message });
   }
-}
+};
 
 exports.verifyPayment = async (req, res) => {
   try {
@@ -100,7 +99,7 @@ exports.verifyPayment = async (req, res) => {
     });
     res.status(500).json({ error: "Payment verification failed" });
   }
-}
+};
 
 exports.purchaseFeature = (req, res) => {
   const { user_id, feature_id } = req.body;
@@ -112,4 +111,4 @@ exports.purchaseFeature = (req, res) => {
     if (err) return res.status(500).send(err);
     res.send({ id: result.insertId });
   });
-}
+};

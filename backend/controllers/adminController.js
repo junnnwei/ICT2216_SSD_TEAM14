@@ -1,4 +1,4 @@
-const db = require("../backend").db;
+const db = require("../dbConnection");
 
 exports.adminLog = (req, res) => {
   const { startDate, endDate } = req.query;

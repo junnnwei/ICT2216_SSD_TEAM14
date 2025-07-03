@@ -1,4 +1,4 @@
-const db = require("../backend").db;
+const db = require("../dbConnection");
 const logger = require("../logger");
 
 const vault_lock_threshold = 3;

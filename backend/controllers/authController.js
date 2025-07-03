@@ -1,10 +1,10 @@
+const db = require("../dbConnection");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const speakeasy = require("speakeasy");
 const { v4: uuidv4 } = require("uuid");
 const axios = require("axios");
 const { pwnedPassword } = require("hibp");
-const db = require("../backend").db;
 const redis = require("../redis");
 const logger = require("../logger");
 const fs = require("fs");
@@ -31,7 +31,7 @@ function logFailedAttempts(email, ip) {
       console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
     }
   });
-};
+}
 
 // Clear login failed attempts
 function clearFailedAttempts(email) {
@@ -51,7 +51,6 @@ const normalizeIp = (ip) => {
   if (ip === "::1") return "127.0.0.1";
   return ip;
 };
-
 
 function accountlock_condition(email, uid = null) {
   return new Promise((resolve, reject) => {
@@ -449,13 +448,13 @@ exports.refreshToken = async (req, res) => {
 };
 
 exports.logout = (req, res) => {
-    // logger.info(
-    //   req.user?.role === 1 ? "Admin logged out" : "User logged out",
-    //   {
-    //     userId: req.user?.id || "unknown",
-    //     ip: req.ip,
-    //   }
-    // );
+  // logger.info(
+  //   req.user?.role === 1 ? "Admin logged out" : "User logged out",
+  //   {
+  //     userId: req.user?.id || "unknown",
+  //     ip: req.ip,
+  //   }
+  // );
   res.clearCookie("access_token", {
     httpOnly: true,
     secure: SECUREFLAG,
@@ -468,7 +467,6 @@ exports.logout = (req, res) => {
   });
   res.json({ message: "Logged out successfully" });
 };
-
 
 exports.register = async (req, res) => {
   const {
@@ -699,7 +697,7 @@ exports.register = async (req, res) => {
       });
     });
   });
-}; 
+};
 
 exports.forgotPassword = (req, res) => {
   const { email } = req.body;
@@ -808,8 +806,7 @@ exports.forgotPassword = (req, res) => {
       });
     }
   });
-}; 
-
+};
 
 exports.resetPassword = async (req, res) => {
   const { token, newPassword, confirmPassword } = req.body;
@@ -910,7 +907,10 @@ exports.resetPassword = async (req, res) => {
             record.password_hash
           );
           if (reused) {
-            logger.warn("Password reset rejected due to reuse", { userId, ip: req.ip });
+            logger.warn("Password reset rejected due to reuse", {
+              userId,
+              ip: req.ip,
+            });
             return res.status(400).json({
               message:
                 "This password was recently used. Please enter a new password that hasn't been used in the last 5 changes.",
@@ -969,7 +969,7 @@ exports.resetPassword = async (req, res) => {
       });
     });
   });
-}; 
+};
 
 exports.verifyEmail = (req, res) => {
   const { token } = req.body;
@@ -1107,7 +1107,7 @@ exports.resendVerification = (req, res) => {
       });
     });
   });
-}
+};
 
 exports.verifyToken = (req, res) => {
   const token = req.query.token;
@@ -1121,12 +1121,18 @@ exports.verifyToken = (req, res) => {
     jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     if (err.name === "TokenExpiredError") {
-      logger.warn("Token verification failed: expired token", { token, ip: req.ip });
+      logger.warn("Token verification failed: expired token", {
+        token,
+        ip: req.ip,
+      });
       return res
         .status(401)
         .json({ valid: false, message: "Token had expired." });
     }
-    logger.warn("Token verification failed: invalid token", { token, ip: req.ip });
+    logger.warn("Token verification failed: invalid token", {
+      token,
+      ip: req.ip,
+    });
     return res.status(401).json({ valid: false, message: "Invalid token." });
   }
   // check token validity in the DB
@@ -1147,7 +1153,10 @@ exports.verifyToken = (req, res) => {
     }
 
     if (results.length === 0) {
-      logger.warn("Token verification failed: used or expired in DB", { token, ip: req.ip });
+      logger.warn("Token verification failed: used or expired in DB", {
+        token,
+        ip: req.ip,
+      });
       return res.status(400).json({
         valid: false,
         message: "Token had already been used or expired.",
@@ -1156,8 +1165,8 @@ exports.verifyToken = (req, res) => {
 
     return res.json({ valid: true });
   });
-}
+};
 
 exports.me = (req, res) => {
   res.json(req.user); // or enrich with DB data if needed
-}
+};

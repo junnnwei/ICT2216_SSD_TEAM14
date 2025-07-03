@@ -2,7 +2,6 @@
 require("dotenv").config();
 const express = require("express");
 const http = require("http");
-const mysql = require("mysql2");
 const cors = require("cors");
 const fs = require("fs");
 const path = require("path");
@@ -17,6 +16,7 @@ const logger = require("./logger");
 const { v4: uuidv4 } = require("uuid");
 const redis = require("./redis");
 const cron = require("node-cron");
+const db = require("./dbConnection");
     
 // Impor        controllers
 const authController = require("./controllers/authController");
@@ -125,24 +125,6 @@ app.use(cookieParser());
 //   next();
 // });
 
-/* Initialize Database Parameters */
-const db = mysql.createConnection({
-  user: process.env.DB_USER,
-  host: process.env.DB_HOST,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  port: process.env.DB_PORT,
-});
-
-db.connect((err) => {
-  if (err) {
-    console.error("Database connection failed:", err);
-    logger.error("Database connection failed", { error: err });
-    return;
-  }
-  console.log("Connected to database.");
-  // logger.info("Connected to database.");
-});
 
 
 // Stripe Component: need to install stripe package (npm install stripe)
@@ -436,3 +418,4 @@ cron.schedule("0 0 * * *", () => {
     }
   });
 });
+

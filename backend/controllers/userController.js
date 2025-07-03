@@ -1,4 +1,4 @@
-const db = require("../backend").db;
+const db = require("../dbConnection");
 const bcrypt = require("bcrypt");
 const { pwnedPassword } = require("hibp");
 const logger = require("../logger");

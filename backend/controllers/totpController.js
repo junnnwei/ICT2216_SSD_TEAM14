@@ -1,4 +1,4 @@
-const db = require("../backend").db;
+const db = require("../dbConnection");
 const speakeasy = require("speakeasy");
 const jwt = require("jsonwebtoken");
 const { v4: uuidv4 } = require("uuid");
