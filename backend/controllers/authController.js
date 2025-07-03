@@ -23,13 +23,15 @@ const lock_duration = 60;
 // Helper functions (move to utils if needed)
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
-  const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
-  db.query(query, [email, ip], (err) => {
-    if (err) {
-      console.error("[LOG ERROR] Failed to record attempt:", err);
-    } else {
-      console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
-    }
+  return new Promise((resolve, reject) => {
+    const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
+    db.query(query, [email, ip], (err) => {
+      if (err) {
+        console.error("[LOG ERROR] Failed to record attempt:", err);
+      } else {
+        console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
+      }
+    });
   });
 }
 
@@ -182,7 +184,8 @@ exports.login = async (req, res) => {
     // Error messages
     if (results.length === 0) {
       logFailedAttempts(email, req.ip);
-      // await accountlock_condition(email, user.id);
+      //invalid emails are still logged for obscurity for security purpose
+      await logFailedAttempts(email, req.ip);
       logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
       return res.status(404).json({ message: "Invalid credentials." });
     }

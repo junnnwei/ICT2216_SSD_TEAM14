@@ -272,7 +272,8 @@ exports.retrieveBlob = (req, res) => {
   }
 
   const userId = req.user.id;
-  const queryUser = "SELECT vault_lockout_expiry FROM user WHERE id = ?";
+  const queryUser =
+    "SELECT vault_lockout_expiry, vault_blob FROM user WHERE id = ?";
 
   db.query(queryUser, [userId], async (err, results) => {
     if (err || results.length === 0) {
@@ -296,18 +297,18 @@ exports.retrieveBlob = (req, res) => {
       });
     }
 
-    db.query(
-      "SELECT vault_blob FROM user WHERE id = ? LIMIT 1",
-      [userId],
-      (err, results) => {
-        if (err) {
-          console.error("DB error during vault blob fetch:", err);
-          return res.status(500).json({ message: "Internal server error" });
-        }
+    // db.query(
+    //   "SELECT vault_blob FROM user WHERE id = ? LIMIT 1",
+    //   [userId],
+    //   (err, results) => {
+    //     if (err) {
+    //       console.error("DB error during vault blob fetch:", err);
+    //       return res.status(500).json({ message: "Internal server error" });
+    //     }
 
-        if (results.length === 0) {
-          return res.status(404).json({ message: "Vault not found" });
-        }
+        // if (results.length === 0) {
+        //   return res.status(404).json({ message: "Vault not found" });
+        // }
 
         try {
           const blob = results[0].vault_blob;
@@ -321,5 +322,5 @@ exports.retrieveBlob = (req, res) => {
         }
       }
     );
-  });
+  // });
 };
