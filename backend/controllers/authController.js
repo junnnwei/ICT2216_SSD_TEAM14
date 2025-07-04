@@ -1,7 +1,6 @@
 const db = require("../dbConnection");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const speakeasy = require("speakeasy");
 const { v4: uuidv4 } = require("uuid");
 const axios = require("axios");
 const { pwnedPassword } = require("hibp");
@@ -22,15 +21,13 @@ const lock_duration = 60;
 // Helper functions (move to utils if needed)
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
-  return new Promise((resolve, reject) => {
-    const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
-    db.query(query, [email, ip], (err) => {
-      if (err) {
-        console.error("[LOG ERROR] Failed to record attempt:", err);
-      } else {
-        console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
-      }
-    });
+  const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
+  db.query(query, [email, ip], (err) => {
+    if (err) {
+      console.error("[LOG ERROR] Failed to record attempt:", err);
+    } else {
+      console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
+    }
   });
 }
 
@@ -182,7 +179,6 @@ exports.login = async (req, res) => {
 
     // Error messages
     if (results.length === 0) {
-      logFailedAttempts(email, req.ip);
       //invalid emails are still logged for obscurity for security purpose
       await logFailedAttempts(email, req.ip);
       logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
@@ -661,13 +657,13 @@ exports.register = async (req, res) => {
             // Email Verification
             const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${verificationToken}`;
             const mailOptions = {
-              from: '"SIT&Chat Verification" <no-reply@sitandchat.com>',
+              from: "SIT&Chat Email Verification",
               to: email,
               subject: "Verify Your SIT&Chat Account",
               html: `
                 <p>Welcome ${display_name},</p>
                 <p>Click the link below to verify your account: <a href="${verificationLink}">Verify Email</a></p>
-                <p>This link will expire in 30 minutes.</p><br>
+                <p>This link will expire in 30 minutes. Kindly ignore this if you did not request for it.</p><br>
                 <p>Best Regards,<br>SIT&Chat</p>
               `,
             };

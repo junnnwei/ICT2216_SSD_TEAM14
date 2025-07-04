@@ -4,6 +4,7 @@ const { pwnedPassword } = require("hibp");
 const logger = require("../logger");
 
 const ComplexPasswordRegex = /^.{8,64}$/;
+const saltRounds = 10;
 
 exports.getUserPublicKey = (req, res) => {
   const userId = req.params.id;

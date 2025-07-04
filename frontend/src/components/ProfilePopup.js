@@ -31,18 +31,6 @@ const ProfilePopup = ({ onClose }) => {
   }
 
   useEffect(() => {
-    /*
-    const userId = localStorage.getItem("userId");
-    if(userId) {
-      fetch(`${API_BASE}/user/${userId}`)
-        .then((res) => res.json())
-        .then ((data) => {
-          setUser(data);
-          setDisplayName(data.display_name || "");
-        })
-        .catch((err) => console.error("Failed to fetch user data", err));
-    }
-    */
     const fetchUser = async () => {
       try {
         const res = await fetchWithAuth(`${API_BASE}/me`, {
@@ -320,7 +308,7 @@ const handleChangePassword = async (e) => {
             </p>
             <p>
               <strong>Date of Birth:</strong>{" "}
-              {user.dob ? user.dob.slice(0, 10) : ""}
+              {user.dob ? new Date(user.dob).toLocaleDateString("en-CA") : ""}
             </p>
             <p>
               <strong>Premium:</strong> {user.is_premium ? "Yes" : "No"}
@@ -330,7 +318,7 @@ const handleChangePassword = async (e) => {
             </p>
             <p>
               <strong>Created At:</strong>{" "}
-              {user.created_at ? user.created_at.split("T")[0] : ""}
+              {user.created_at ? new Date(user.created_at).toLocaleDateString("en-CA") : ""}
             </p>
 
             {successMessage && (

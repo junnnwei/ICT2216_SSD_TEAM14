@@ -3,22 +3,15 @@ require("dotenv").config();
 const express = require("express");
 const http = require("http");
 const cors = require("cors");
-const fs = require("fs");
-const path = require("path");
 const { Server } = require("socket.io");
-const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
-const { pwnedPassword } = require("hibp");
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
-const speakeasy = require("speakeasy");
 const logger = require("./logger");
-const { v4: uuidv4 } = require("uuid");
-const redis = require("./redis");
 const cron = require("node-cron");
 const db = require("./dbConnection");
     
-// Impor        controllers
+// Import controllers
 const authController = require("./controllers/authController");
 const userController = require("./controllers/userController");
 const chatController = require("./controllers/chatController");
@@ -27,15 +20,6 @@ const vaultController = require("./controllers/vaultController");
 const paymentController = require("./controllers/paymentController");
 const adminController = require("./controllers/adminController");
 const totpController = require("./controllers/totpController");
-
-
-
-// Bcrypt Dependency + Configuration
-const bcrypt = require("bcrypt");
-const saltRounds = 10;
-
-// Cloudflare Turnstile
-const axios = require("axios");
 
 /* Initialize App */
 const app = express();
@@ -96,44 +80,6 @@ app.use(
 
 app.use(cookieParser());
 
-
-// regis for token validation
-
-
-// app.use((req, res, next) => {
-//   // Skip logging for known noisy or unimportant routes
-//   if (
-//     req.originalUrl === "/health" ||
-//     req.originalUrl.startsWith("/static") ||
-//     req.originalUrl === "/favicon.ico"
-//   ) {
-//     return next();
-//   }
-
-//   logger.info({
-//     message: "HTTP Request",
-//     method: req.method,
-//     url: req.originalUrl,
-//     userAgent: req.headers["user-agent"],
-//     ip: req.ip
-//   });
-
-//   next();
-// });
-
-
-
-// Stripe Component: need to install stripe package (npm install stripe)
-const Stripe = require("stripe");
-const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
-// const { Console, time } = require("console");
-// const stripe = Stripe(
-//   "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
-// ); // Replace with your real secret key
-
-// Profile Picture Component: read dir file
-const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
-
 // Global error handler for uncaught backend exceptions
 app.use((err, req, res, next) => {
   logger.error("Unhandled error occurred", {
@@ -171,12 +117,6 @@ io.on("connection", (socket) => {
   });
 
   socket.on("send_message", (data, callback) => {
-    // logger.info("Message sent", {
-    //   socketId: socket.id,
-    //   chatId: data.chat_id,
-    //   senderId: data.sender_id,
-    // });
-
     if (
       !data.chat_id ||
       !data.sender_id ||
@@ -205,9 +145,6 @@ io.on("connection", (socket) => {
 app.get("/", (req, res) => {
   res.json({ message: "Welcome to the backend!" });
 });
-
-
-
 
 
 // Auth Controller -----------------------------------------------------------------------------------------
@@ -296,7 +233,7 @@ app.post("/totp/setup", authenticateSetupToken, totpController.totpSetup);
 /* Obtain TOTP Status */
 app.get("/totp/status", authenticateSetupToken, totpController.totpStatus);
 /* TOTP Verification - First Time Setup */
-app.post("/totp/verify", authLimiter, authenticateSetupToken, totpController.totpVerify);
+app.post("/totp/verify", authenticateSetupToken, totpController.totpVerify);
 /* Feature: TOTP Code Verification */
 app.post("/totp/verify-login", authLimiter, totpController.totpVerifyLogin);
 
@@ -336,9 +273,6 @@ app.get("/user/:id/ban-status", userController.banStatus);
 // Delete user and associated data
 app.delete("/user/:id", userController.deleteUser);
 
-
-
-
 /* Feature: TOTP Setup */
 // Helper to validate temporary setup token (used during TOTP setup flow)
 function authenticateSetupToken(req, res, next) {
@@ -361,10 +295,6 @@ function authenticateSetupToken(req, res, next) {
   });
 }
 
-
-
-
-
 // more helper for cookie
 function authenticateToken(req, res, next) {
   const token = req.cookies.access_token;
@@ -376,13 +306,6 @@ function authenticateToken(req, res, next) {
     next();
   });
 }
-
-
-
-
-
-
-
 
 // Archive logs older than 90 days to app_logs_archive
 cron.schedule("0 0 * * *", () => {
