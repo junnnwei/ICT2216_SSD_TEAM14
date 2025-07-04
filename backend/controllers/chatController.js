@@ -29,7 +29,12 @@ exports.sendMessage = (req, res) => {
 
   // Validate: Ciphertext length (since it is E2EE, client only sends ciphertext, so we can only check ciphertext length)
   if (content.length > MAX_ALLOWED_CONTENT_LENGTH) {
-    return res.status(400).send({ error: "Message is too long." });
+    return res.status(400).send({ error: "Content ciphertext is too long." });
+  }
+
+  // Validate: TEXT only, capped at 65000 bytes
+  if (content_type_id === 1 && content.length > 65000) {
+    return res.status(400).json({ error: "Text message too large" });
   }
 
   // Sanitize text content if it's a text message (type 1)

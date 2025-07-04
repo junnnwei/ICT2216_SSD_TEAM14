@@ -4,7 +4,7 @@ import AttachPhotoPopup from "./AttachPhotoPopup";
 import { API_BASE } from '../utils/api';
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import he from "he";
-import { encryptMessage, signMessage, toBase64 } from "../utils/crypto";
+import { encryptMessage, signMessage, toBase64} from "../utils/crypto";
 import { getAESKey } from "../utils/e2eeKeyStore";
 import "../styles/MainChatPage.css";
 
@@ -85,8 +85,18 @@ const ChatBox = ({
     const aesKey = getAESKey(selectedChatId);
     const timestamp = Date.now().toString();
 
-    // Step 1: Encrypt message
-    const { ciphertext, iv } = await encryptMessage(aesKey, content);
+    let ciphertext, iv;
+
+    // Step 1: Encrypt message, additional check for TEXT only (see reasons at crypto.js)
+    try {
+      const encrypted = await encryptMessage(aesKey, content, messageType);
+      ciphertext = encrypted.ciphertext;
+      iv = encrypted.iv;
+
+    } catch (err) {
+      alert("Your message is too long. Please shorten it before sending.");
+      return;
+    }
 
     // Step 2: Sign the encrypted payload
     const signedData = JSON.stringify({ ciphertext: ciphertext, iv: iv });
@@ -113,8 +123,8 @@ const ChatBox = ({
 
       if (!res.ok) {
         const errorData = await res.json();
-        console.error("Server rejected message:", errorData.message || "Unknown error");
-        alert(`Server rejected message: ${errorData.error || errorData.message || "Unknown error"}`);
+        console.error("Server rejected message:", errorData.error || "Unknown error");
+        alert(`Server rejected message: ${errorData.error || "Unknown error"}`);
         return;
       }
 
@@ -131,7 +141,7 @@ const ChatBox = ({
       // Temporary: for debugging & screenshotting into report
       console.log("Sending to server:", {
         ciphertext,
-        iv
+        iv,
       });
 
       setNewMessage("");
@@ -208,6 +218,7 @@ const ChatBox = ({
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   rows={1}
+                  maxLength={45000}
                 />
                 <button
                   className="send-button"
