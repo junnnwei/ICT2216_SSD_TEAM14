@@ -190,7 +190,7 @@ const VaultSetup = () => {
             type="password"
             id="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value.replace(/\s/g, ""))}
             placeholder="Create a strong password"
             required
           />
@@ -201,7 +201,7 @@ const VaultSetup = () => {
             type="password"
             id="confirmPassword"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={(e) => setConfirmPassword(e.target.value.replace(/\s/g, ""))}
             placeholder="Repeat password"
             required
           />

@@ -157,7 +157,7 @@ function App() {
     return <Outlet />;
   };
 
-  const VaultUnlockGuard = ({ userId }) => {
+  const VaultUnlockGuard = ({ userId, userIsAdmin }) => {
     const [isLoading, setIsLoading] = useState(true);
     const [hasVault, setHasVault] = useState(null);
 
@@ -184,6 +184,7 @@ function App() {
 
     if (isLoading) return <LoadingSpinner />;
     if (!userId) return <Navigate to="/login" replace />;
+    if (userIsAdmin) return <Navigate to="/admin" replace />;
     if (!hasVault) return <Navigate to="/vault-setup" replace />;
     return <Outlet />;
   };
@@ -261,7 +262,7 @@ function App() {
           <Route path="/vault-setup" element={<VaultSetup />} />
         </Route>
 
-        <Route element={<VaultUnlockGuard userId={userId} />}>
+        <Route element={<VaultUnlockGuard userId={userId} userIsAdmin={userIsAdmin} />}>
           <Route path="/vault-unlock" element={<VaultUnlock setVaultKeys={setVaultKeys} />} />
         </Route>
 
