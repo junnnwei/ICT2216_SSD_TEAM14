@@ -22,15 +22,13 @@ const lock_duration = 60;
 // Helper functions (move to utils if needed)
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
-  return new Promise((resolve, reject) => {
-    const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
-    db.query(query, [email, ip], (err) => {
-      if (err) {
-        console.error("[LOG ERROR] Failed to record attempt:", err);
-      } else {
-        console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
-      }
-    });
+  const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
+  db.query(query, [email, ip], (err) => {
+    if (err) {
+      console.error("[LOG ERROR] Failed to record attempt:", err);
+    } else {
+      console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
+    }
   });
 }
 
