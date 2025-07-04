@@ -813,7 +813,7 @@ app.get("/totp/status", authenticateSetupToken, (req, res) => {
 });
 
 /* TOTP Verification - First Time Setup */
-app.post("/totp/verify", authLimiter, authenticateSetupToken, (req, res) => {
+app.post("/totp/verify", authenticateSetupToken, (req, res) => {
   
   const { token } = req.body;
   const userId = req.user.id;
