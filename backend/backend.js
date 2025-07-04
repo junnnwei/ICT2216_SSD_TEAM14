@@ -43,8 +43,7 @@ app.set("trust proxy", "loopback");
 app.disable("x-powered-by");
 const server = http.createServer(app);
 const PORT = 5000;
-const FRONTEND_BASE_URL =
-  process.env.FRONTEND_ORIGIN || "http://localhost:3000";
+const { FRONTEND_BASE_URL } = require("./config");
 
 const { MAX_ALLOWED_CONTENT_LENGTH } = require("./config");
 

@@ -11,8 +11,7 @@ const fs = require("fs");
 const nodemailer = require("nodemailer");
 
 const saltRounds = 10;
-const FRONTEND_BASE_URL =
-  process.env.FRONTEND_ORIGIN || "http://localhost:3000";
+const { FRONTEND_BASE_URL } = require("../config");
 const SECUREFLAG = process.env.SECURE;
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 const user_role_id = 2;

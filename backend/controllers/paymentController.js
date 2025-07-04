@@ -2,6 +2,7 @@ const db = require("../dbConnection");
 const Stripe = require("stripe");
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const logger = require("../logger");
+const { FRONTEND_BASE_URL } = require("../config");
 
 const priceKey = process.env.STRIPE_PRICE_KEY;
 exports.createCheckoutSession = async (req, res) => {
