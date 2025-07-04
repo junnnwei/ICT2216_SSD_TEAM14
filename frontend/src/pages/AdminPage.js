@@ -40,7 +40,8 @@ const AdminPage = ({
       const response = await fetch(`${API_BASE}/users`);
       if (!response.ok) throw new Error(`Failed to fetch users.`);
       const data = await response.json();
-      setUsers(data);
+      const filteredData = data.filter((user) => user.id !== userId);
+      setUsers(filteredData);
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -106,8 +107,12 @@ const AdminPage = ({
   return (
     <div className="admin-page">
       <div className="admin-tabs-full">
-        <Link to="/admin" className="admin-tab-full active">Dashboard</Link>
-        <Link to="/admin/logs" className="admin-tab-full">Logs</Link>
+        <Link to="/admin" className="admin-tab-full active">
+          Dashboard
+        </Link>
+        <Link to="/admin/logs" className="admin-tab-full">
+          Logs
+        </Link>
       </div>
       <div className="admin-header">
         <h1>Admin Dashboard</h1>
@@ -120,7 +125,7 @@ const AdminPage = ({
                 credentials: "include",
               });
             } catch (err) {
-                console.error("Logout failed:", err);
+              console.error("Logout failed:", err);
             } finally {
               setUserId(null);
               window.location.href = "/login";
