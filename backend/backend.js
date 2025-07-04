@@ -234,7 +234,7 @@ app.post("/totp/setup", authenticateSetupToken, totpController.totpSetup);
 /* Obtain TOTP Status */
 app.get("/totp/status", authenticateSetupToken, totpController.totpStatus);
 /* TOTP Verification - First Time Setup */
-app.post("/totp/verify", authLimiter, authenticateSetupToken, totpController.totpVerify);
+app.post("/totp/verify", authenticateSetupToken, totpController.totpVerify);
 /* Feature: TOTP Code Verification */
 app.post("/totp/verify-login", authLimiter, totpController.totpVerifyLogin);
 
@@ -274,9 +274,6 @@ app.get("/user/:id/ban-status", userController.banStatus);
 // Delete user and associated data
 app.delete("/user/:id", userController.deleteUser);
 
-
-
-
 /* Feature: TOTP Setup */
 // Helper to validate temporary setup token (used during TOTP setup flow)
 function authenticateSetupToken(req, res, next) {
@@ -299,10 +296,6 @@ function authenticateSetupToken(req, res, next) {
   });
 }
 
-
-
-
-
 // more helper for cookie
 function authenticateToken(req, res, next) {
   const token = req.cookies.access_token;
@@ -314,13 +307,6 @@ function authenticateToken(req, res, next) {
     next();
   });
 }
-
-
-
-
-
-
-
 
 // Archive logs older than 90 days to app_logs_archive
 cron.schedule("0 0 * * *", () => {
