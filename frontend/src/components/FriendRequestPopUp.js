@@ -62,7 +62,7 @@ const FriendRequestPopUp = ({
   const handleRejectRequest = async (sender_id) => {
     try {
       setLoading(true);
-      await fetchWithAuth(`${API_BASE}/cancelFriendRequest`, {
+      await fetchWithAuth(`${API_BASE}/cancel_friend_request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sender_id, receiver_id: currentUserId }),

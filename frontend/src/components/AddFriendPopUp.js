@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
@@ -39,6 +39,23 @@ const AddFriend = ({ currentUserId, onClose }) => {
     const data = await res.json();
     return data.map((f) => f.friend_id);
   };
+
+  useEffect(() => {
+    const preloadData = async () => {
+      try {
+        const pending = await fetchPendingRequests();
+        setPendingRequests(pending.sent);
+        setIncomingRequests(pending.received);
+
+        const friendList = await fetchFriends();
+        setFriends(friendList);
+      } catch (err) {
+        console.error("Failed to preload friend data:", err);
+      }
+    };
+
+    preloadData();
+  }, [currentUserId]);
 
   // Search for users
   const handleSearch = async () => {
@@ -83,8 +100,11 @@ const AddFriend = ({ currentUserId, onClose }) => {
           receiver_id,
         }),
       });
-      await fetchPendingRequests();
-      setPendingRequests((prev) => [...prev, receiver_id]);
+      // await fetchPendingRequests();
+      // setPendingRequests((prev) => [...prev, receiver_id]);
+      const pending = await fetchPendingRequests();
+      setPendingRequests(pending.sent);
+      setIncomingRequests(pending.received);
     } catch (error) {
       alert("Failed to send request");
     } finally {
@@ -104,7 +124,10 @@ const AddFriend = ({ currentUserId, onClose }) => {
           receiver_id,
         }),
       });
-      setPendingRequests((prev) => prev.filter((id) => id !== receiver_id));
+      // setPendingRequests((prev) => prev.filter((id) => id !== receiver_id));
+      const pending = await fetchPendingRequests();
+      setPendingRequests(pending.sent);
+      setIncomingRequests(pending.received);
     } catch (error) {
       alert("Failed to cancel request");
     } finally {
