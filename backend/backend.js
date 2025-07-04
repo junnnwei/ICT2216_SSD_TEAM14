@@ -67,6 +67,11 @@ const io = new Server(server, {
 // Rate Limiter
 const rateLimit = require("express-rate-limit");
 
+// Trigger SonarQube
+function testTrigger() {
+  return true;
+}
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
