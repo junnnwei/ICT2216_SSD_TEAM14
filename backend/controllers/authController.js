@@ -183,7 +183,6 @@ exports.login = async (req, res) => {
 
     // Error messages
     if (results.length === 0) {
-      logFailedAttempts(email, req.ip);
       //invalid emails are still logged for obscurity for security purpose
       await logFailedAttempts(email, req.ip);
       logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
