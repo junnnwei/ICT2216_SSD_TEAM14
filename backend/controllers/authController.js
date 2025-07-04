@@ -1,7 +1,6 @@
 const db = require("../dbConnection");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const speakeasy = require("speakeasy");
 const { v4: uuidv4 } = require("uuid");
 const axios = require("axios");
 const { pwnedPassword } = require("hibp");
