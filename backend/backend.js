@@ -2382,6 +2382,11 @@ app.post("/friend_requests", (req, res) => {
       .send("You cannot send a friend request to yourself.");
   }
 
+  io.to(`user_${receiver_id}`).emit("friend_request", {
+    user_id: receiver_id,
+    sender_id: sender_id,
+  });
+
   // Check if sender and receiver are already friends
   const friendCheckQuery = `
     SELECT * FROM friend
