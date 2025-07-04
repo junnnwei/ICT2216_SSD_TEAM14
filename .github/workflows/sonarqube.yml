@@ -20,7 +20,7 @@ jobs:
         with:
           args:
              -Dsonar.projectKey=SITAndChat
-             -Dsonar.sources=frontend, backend
+             -Dsonar.sources=frontend,backend
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
