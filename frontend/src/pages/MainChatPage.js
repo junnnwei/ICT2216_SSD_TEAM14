@@ -547,7 +547,6 @@ useEffect(() => {
             ) : (
               <button
                 onClick={async () => {
-                  //const userId = localStorage.getItem("userId");
                   const response = await fetchWithAuth(
                     `${API_BASE}/create-checkout-session`,
                     {
