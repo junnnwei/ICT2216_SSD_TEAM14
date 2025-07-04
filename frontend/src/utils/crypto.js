@@ -16,32 +16,32 @@ export function fromBase64(base64String) {
   return Uint8Array.from(atob(base64String), c => c.charCodeAt(0));
 }
 
-// export function toBase64(uint8Array) {
-//   return Promise.resolve(
-//     btoa(String.fromCharCode(...uint8Array))
-//   );
-// }
-
-const MAX_ALLOWED_CONTENT_LENGTH = 450000;
-
 export function toBase64(uint8Array) {
-  if (uint8Array.length < MAX_ALLOWED_CONTENT_LENGTH) {
-    return Promise.resolve(
-      btoa(String.fromCharCode(...uint8Array))
-    );
-  }
-
-  return new Promise((resolve, reject) => {
-    const blob = new Blob([uint8Array]);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result.split(',')[1];
-      resolve(base64);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
+  return Promise.resolve(
+    btoa(String.fromCharCode(...uint8Array))
+  );
 }
+
+// const MAX_ALLOWED_CONTENT_LENGTH = 450000;
+
+// export function toBase64(uint8Array) {
+//   if (uint8Array.length < MAX_ALLOWED_CONTENT_LENGTH) {
+//     return Promise.resolve(
+//       btoa(String.fromCharCode(...uint8Array))
+//     );
+//   }
+
+//   return new Promise((resolve, reject) => {
+//     const blob = new Blob([uint8Array]);
+//     const reader = new FileReader();
+//     reader.onloadend = () => {
+//       const base64 = reader.result.split(',')[1];
+//       resolve(base64);
+//     };
+//     reader.onerror = reject;
+//     reader.readAsDataURL(blob);
+//   });
+// }
 
 
 export async function deriveKeyPBKDF2(password, saltBase64) {
