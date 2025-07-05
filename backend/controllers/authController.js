@@ -21,13 +21,20 @@ const lock_duration = 60;
 // Helper functions (move to utils if needed)
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
-  const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
-  db.query(query, [email, ip], (err) => {
-    if (err) {
-      console.error("[LOG ERROR] Failed to record attempt:", err);
-    } else {
-      console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
-    }
+  if (process.env.NODE_ENV === 'test') {
+    // Ignore test environment
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
+    db.query(query, [email, ip], (err) => {
+      if (err) {
+        console.error("[LOG ERROR] Failed to record attempt:", err);
+      } else {
+        console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
+      }
+    });
   });
 }
 
@@ -140,36 +147,42 @@ exports.login = async (req, res) => {
 
   const { email, password, turnstileToken } = req.body;
 
-  // Cloudflare Turnstile Check
-  if (!turnstileToken) {
-    logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
-    return res.status(400).json({ message: "Missing CAPTCHA token." });
+  if (process.env.NODE_ENV === 'test') {
+    // Skip test environment
   }
 
-  try {
-    const captchaResponse = await axios.post(
-      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-      new URLSearchParams({
-        secret: process.env.TURNSTILE_SECRET_KEY,
-        response: turnstileToken,
-        remoteip: req.ip,
-      })
-    );
-
-    if (!captchaResponse.data.success) {
-      logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
-      return res.status(403).json({ message: "CAPTCHA verification failed." });
+  else {
+    // Cloudflare Turnstile Check
+    if (!turnstileToken) {
+      logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
+      return res.status(400).json({ message: "Missing CAPTCHA token." });
     }
-  } catch (err) {
-    console.error("CAPTCHA verification error:", err.message);
-    logger.error("CAPTCHA verification error", {
-      error: err.message,
-      stack: err.stack,
-      ip: req.ip,
-    });
-    return res
-      .status(500)
-      .json({ message: "Internal error during CAPTCHA verification." });
+
+    try {
+      const captchaResponse = await axios.post(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        new URLSearchParams({
+          secret: process.env.TURNSTILE_SECRET_KEY,
+          response: turnstileToken,
+          remoteip: req.ip,
+        })
+      );
+
+      if (!captchaResponse.data.success) {
+        logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
+        return res.status(403).json({ message: "CAPTCHA verification failed." });
+      }
+    } catch (err) {
+      console.error("CAPTCHA verification error:", err.message);
+      logger.error("CAPTCHA verification error", {
+        error: err.message,
+        stack: err.stack,
+        ip: req.ip,
+      });
+      return res
+        .status(500)
+        .json({ message: "Internal error during CAPTCHA verification." });
+    }
   }
 
   // After CAPTCHA Verification
@@ -477,40 +490,46 @@ exports.register = async (req, res) => {
     turnstileToken,
   } = req.body;
 
-  // Cloudflare Turnstile Check
-  if (!turnstileToken) {
-    logger.info("Registration failed: missing CAPTCHA token", {
-      email,
-      ip: req.ip,
-    });
-    return res.status(400).send("Missing CAPTCHA token.");
+  if (process.env.NODE_ENV === 'test') {
+    // Skip test environment
   }
 
-  try {
-    const captchaRes = await axios.post(
-      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-      new URLSearchParams({
-        secret: process.env.TURNSTILE_SECRET_KEY,
-        response: turnstileToken,
-        remoteip: req.ip,
-      })
-    );
-
-    if (!captchaRes.data.success) {
-      logger.info("Registration failed: CAPTCHA verification failed", {
+  else {
+    // Cloudflare Turnstile Check
+    if (!turnstileToken) {
+      logger.info("Registration failed: missing CAPTCHA token", {
         email,
         ip: req.ip,
       });
-      return res.status(403).send("CAPTCHA verification failed.");
+      return res.status(400).send("Missing CAPTCHA token.");
     }
-  } catch (err) {
-    console.error("Turnstile verification error:", err.message); // edit (jun) 9/6/25 6:23pm: replace with logging in the future
-    logger.error("Turnstile verification error", {
-      error: err.message,
-      stack: err.stack,
-      ip: req.ip,
-    });
-    return res.status(500).send("Internal CAPTCHA verification error.");
+
+    try {
+      const captchaRes = await axios.post(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        new URLSearchParams({
+          secret: process.env.TURNSTILE_SECRET_KEY,
+          response: turnstileToken,
+          remoteip: req.ip,
+        })
+      );
+
+      if (!captchaRes.data.success) {
+        logger.info("Registration failed: CAPTCHA verification failed", {
+          email,
+          ip: req.ip,
+        });
+        return res.status(403).send("CAPTCHA verification failed.");
+      }
+    } catch (err) {
+      console.error("Turnstile verification error:", err.message); // edit (jun) 9/6/25 6:23pm: replace with logging in the future
+      logger.error("Turnstile verification error", {
+        error: err.message,
+        stack: err.stack,
+        ip: req.ip,
+      });
+      return res.status(500).send("Internal CAPTCHA verification error.");
+    }
   }
 
   // Required fields
