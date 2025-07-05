@@ -1,13 +1,15 @@
 /* Dependencies */
 require("dotenv").config();
-const app = require("./app")
+const express = require("express");
 const http = require("http");
+const cors = require("cors");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
+const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
 const logger = require("./logger");
 const cron = require("node-cron");
 const db = require("./dbConnection");
-const rateLimit = require("express-rate-limit");
     
 // Import controllers
 const authController = require("./controllers/authController");
@@ -20,10 +22,29 @@ const adminController = require("./controllers/adminController");
 const totpController = require("./controllers/totpController");
 
 /* Initialize App */
+const app = express();
+app.set("trust proxy", "loopback"); 
+app.disable("x-powered-by");
 const server = http.createServer(app);
 const PORT = 5000;
 const { FRONTEND_BASE_URL } = require("./config");
+
 const { MAX_ALLOWED_CONTENT_LENGTH } = require("./config");
+
+app.use(helmet());
+
+app.use(
+  helmet.contentSecurityPolicy({
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "https:"],
+      imgSrc: ["'self'", "data:"],
+      objectSrc: ["'none'"],
+      upgradeInsecureRequests: [],
+    },
+  })
+);
 
 /* WebSocket IO */
 const io = new Server(server, {
@@ -35,6 +56,8 @@ const io = new Server(server, {
 });
 
 // Rate Limiter
+const rateLimit = require("express-rate-limit");
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
@@ -44,6 +67,28 @@ const authLimiter = rateLimit({
     logger.warn(`Rate limit exceeded for IP: ${req.ip}`);
     res.status(options.statusCode).json(options.message);
   },
+});
+
+app.use(express.json({ limit: "10mb" }));
+
+app.use(
+  cors({
+    origin: FRONTEND_BASE_URL,
+    credentials: true,
+  })
+);
+
+app.use(cookieParser());
+
+// Global error handler for uncaught backend exceptions
+app.use((err, req, res, next) => {
+  logger.error("Unhandled error occurred", {
+    error: err.message,
+    stack: err.stack,
+    path: req.originalUrl,
+    ip: req.ip,
+  });
+  res.status(500).send("Internal Server Error");
 });
 
 /* No errors above, log that server is currently running */
@@ -96,6 +141,11 @@ io.on("connection", (socket) => {
     // logger.info("User disconnected", { socketId: socket.id });
   });
 });
+
+app.get("/", (req, res) => {
+  res.json({ message: "Welcome to the backend!" });
+});
+
 
 // Auth Controller -----------------------------------------------------------------------------------------
 // To login
