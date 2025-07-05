@@ -1,10 +1,9 @@
-name: Login Automated Testing
+name: Automated Testing
 
 on:
   push:
     branches:
-      # - websocket-fix-deployment
-      - backend-controller-refactor
+      - websocket-fix-deployment
 
 jobs:
   Unit-Test:
@@ -62,6 +61,9 @@ jobs:
         working-directory: backend
         run: npm install
 
+      - name: Install root dependencies for running tests
+        run: npm install
+
       - name: Setup Redis Docker
         run: docker run -d -p 6379:6379 redis:7 redis-server --requirepass redispassword
       
@@ -88,7 +90,6 @@ jobs:
       - name: Start backend server
         working-directory: backend
         run: nohup node backend.js > backend.log 2>&1 &
-
+      
       - name: Run login tests
-        working-directory: backend
         run: npm run test
