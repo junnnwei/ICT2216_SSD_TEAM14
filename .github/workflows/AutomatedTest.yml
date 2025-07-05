@@ -100,5 +100,17 @@ jobs:
             sleep 2
           done
 
+      - name: Wait for backend /login to respond
+        run: |
+          for i in {1..20}; do
+            echo "Checking if /login is reachable..."
+            curl -X POST http://localhost:5000/login \
+              -H "Content-Type: application/json" \
+              -d '{"email":"2300000@sit.singaporetech.edu.sg","password":"any","turnstileToken":"BYPASS_TEST"}' \
+              --silent --show-error --fail && break
+            echo "Waiting for backend to be ready..."
+            sleep 2
+          done
+
       - name: Run login tests
         run: npm run test
