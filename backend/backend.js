@@ -1975,20 +1975,20 @@ app.post("/register", authLimiter, async (req, res) => {
     turnstileToken,
   } = req.body;
 
-  // Cloudflare Turnstile Check
-  if (!turnstileToken) {
-    logger.info("Registration failed: missing CAPTCHA token", {
-      email,
-      ip: req.ip,
-    });
-    return res.status(400).send("Missing CAPTCHA token.");
-  }
-
   if (process.env.NODE_ENV === 'test') {
     // Skip test environment
   }
 
   else {
+    // Cloudflare Turnstile Check
+    if (!turnstileToken) {
+      logger.info("Registration failed: missing CAPTCHA token", {
+        email,
+        ip: req.ip,
+      });
+      return res.status(400).send("Missing CAPTCHA token.");
+    }
+    
     try {
       const captchaRes = await axios.post(
         "https://challenges.cloudflare.com/turnstile/v0/siteverify",
