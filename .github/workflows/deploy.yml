@@ -20,7 +20,8 @@ jobs:
         ssh -o StrictHostKeyChecking=no -i key.pem ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
           set -e
           cd ~/ICT2216_SSD_TEAM14
-          git pull origin websocket-fix-deployment
+          git fetch origin websocket-fix-deployment
+          git reset --hard origin/websocket-fix-deployment
 
           cd frontend
           npm install

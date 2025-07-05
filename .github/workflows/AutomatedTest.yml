@@ -6,7 +6,7 @@ on:
       - websocket-fix-deployment
 
 jobs:
-  Unit Test:
+  Unit-Test:
     runs-on: ubuntu-latest
 
     services:
