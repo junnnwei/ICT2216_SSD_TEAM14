@@ -585,6 +585,11 @@ app.post("/login", authLimiter, async (req, res) => {
 
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
+  if (process.env.NODE_ENV === 'test') {
+    // Ignore test environment
+    return Promise.resolve();
+  }
+  
   return new Promise((resolve, reject) => {
     const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
     db.query(query, [email, ip], (err) => {
