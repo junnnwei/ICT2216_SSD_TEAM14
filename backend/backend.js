@@ -391,13 +391,17 @@ app.post("/login", authLimiter, async (req, res) => {
 
   const { email, password, turnstileToken } = req.body;
 
+  res.json({ message: turnstileToken });
+
   // Cloudflare Turnstile Check
   if (!turnstileToken) {
     logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
     return res.status(400).json({ message: "Missing CAPTCHA token." });
   }
 
-  return res.status(400).json({ message: turnstileToken });
+  if (turnstileToken === 'BYPASS_TEST') {
+    // Skip
+  }
 
   // try {
   //   const captchaResponse = await axios.post(

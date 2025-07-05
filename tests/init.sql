@@ -1,4 +1,4 @@
-CREATE TABLE users (
+CREATE TABLE user (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(50) NOT NULL UNIQUE,
   display_name VARCHAR(50),
@@ -24,7 +24,7 @@ CREATE TABLE users (
   vault_lockout_expiry DATETIME
 );
 
-INSERT INTO users (
+INSERT INTO user (
   username, display_name, email, password, dob, user_role_id,
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
