@@ -3005,6 +3005,3 @@ cron.schedule("0 0 * * *", () => {
     }
   });
 });
-
-// For unit testing: server connectivity
-module.exports = { app, server };
