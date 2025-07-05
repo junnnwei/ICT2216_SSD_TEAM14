@@ -1,10 +1,11 @@
 {
-  "name": "selenium-tests",
+  "name": "automated-tests",
   "version": "1.0.0",
   "scripts": {
     "test": "mocha tests/**/*.test.js"
   },
   "devDependencies": {
+    "axios": "^1.10.0",
     "chai": "^5.2.0",
     "chromedriver": "^138.0.1",
     "mocha": "^11.7.1",
