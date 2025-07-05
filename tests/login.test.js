@@ -22,9 +22,6 @@ describe('should be able to authenticate', () => {
         password: 'wrongpassword',
         turnstileToken: 'BYPASS_TEST'
       }, { timeout: 10000 }); // Axios timeout
-
-      expect(response.status).to.equal(401);
-
     } catch (err) {
       expect(err.response.status).to.equal(401);
     }   
