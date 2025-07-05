@@ -61,6 +61,9 @@ jobs:
         working-directory: backend
         run: npm install
 
+      - name: Install root dependencies for running tests
+        run: npm install
+
       - name: Setup Redis Docker
         run: docker run -d -p 6379:6379 redis:7 redis-server --requirepass redispassword
       
@@ -86,4 +89,7 @@ jobs:
 
       - name: Start backend server
         working-directory: backend
-        run: node backend.js
+        run: nohup node backend.js > backend.log 2>&1 &
+      
+      - name: Run login tests
+        run: npm run test
