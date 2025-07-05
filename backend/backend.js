@@ -1,20 +1,24 @@
 /* Dependencies */
 require("dotenv").config();
 const app = require("./app")
+const express = require("express");
 const http = require("http");
 const mysql = require("mysql2");
+const cors = require("cors");
 const fs = require("fs");
 const { Server } = require("socket.io");
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
 const { pwnedPassword } = require("hibp");
+const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
 const speakeasy = require("speakeasy");
 const logger = require("./logger");
 const { v4: uuidv4 } = require("uuid");
 const redis = require("./redis");
 const cron = require("node-cron");
 const rateLimit = require("express-rate-limit");
-const { FRONTEND_BASE_URL, MAX_ALLOWED_CONTENT_LENGTH } = require("./config");
+
 
 // Bcrypt Dependency + Configuration
 const bcrypt = require("bcrypt");
@@ -24,9 +28,32 @@ const saltRounds = 10;
 const axios = require("axios");
 
 /* Initialize App */
+app.set("trust proxy", "loopback"); 
+app.disable("x-powered-by");
 const server = http.createServer(app);
 const PORT = 5000;
+const FRONTEND_BASE_URL =
+  process.env.FRONTEND_ORIGIN || "http://localhost:3000";
+
 const SECUREFLAG = process.env.SECURE;
+
+// 1 Jul 25: WebSocket currently increased to 5MB max limit of CIPHERTEXT (blown up ~66% from base plaintext), this limit is required to not break WebSocket and DB Storage
+const MAX_ALLOWED_CONTENT_LENGTH = 450000;
+
+app.use(helmet());
+
+app.use(
+  helmet.contentSecurityPolicy({
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "https:"],
+      imgSrc: ["'self'", "data:"],
+      objectSrc: ["'none'"],
+      upgradeInsecureRequests: [],
+    },
+  })
+);
 
 /* WebSocket IO */
 const io = new Server(server, {
@@ -48,6 +75,17 @@ const authLimiter = rateLimit({
     res.status(options.statusCode).json(options.message);
   },
 });
+
+app.use(express.json({ limit: "10mb" }));
+
+app.use(
+  cors({
+    origin: FRONTEND_BASE_URL,
+    credentials: true,
+  })
+);
+
+app.use(cookieParser());
 
 /* Initialize Database Parameters */
 const db = mysql.createConnection({
@@ -79,6 +117,17 @@ const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
 // Profile Picture Component: read dir file
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
+
+// Global error handler for uncaught backend exceptions
+app.use((err, req, res, next) => {
+  logger.error("Unhandled error occurred", {
+    error: err.message,
+    stack: err.stack,
+    path: req.originalUrl,
+    ip: req.ip,
+  });
+  res.status(500).send("Internal Server Error");
+});
 
 /* No errors above, log that server is currently running */
 server.listen(5000, () => {
