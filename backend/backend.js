@@ -439,7 +439,7 @@ app.post("/login", authLimiter, async (req, res) => {
     // Error messages
     if (results.length === 0) {
       //invalid emails are still logged for obscurity for security purpose
-      await logFailedAttempts(email, req.ip);
+      // await logFailedAttempts(email, req.ip);
       // logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
       return res.status(401).json({ message: "Invalid credentials." });
     }
