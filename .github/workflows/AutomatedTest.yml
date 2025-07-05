@@ -30,7 +30,7 @@ jobs:
         ports:
           - 6379:6379
         options: >-
-          --requirepass redispassword
+          --entrypoint "redis-server --requirepass redispassword"
 
     steps:
       - name: Checkout code
@@ -41,8 +41,8 @@ jobs:
         with:
           node-version: 22
       
-      - name: Install MySQL client
-        run: sudo apt-get update && sudo apt-get install -y mysql-client
+      - name: Install MySQL client & Redis CLI
+        run: sudo apt-get update && sudo apt-get install -y mysql-client redis-tools
 
       - name: Create .env file for backend
         working-directory: backend
@@ -57,7 +57,7 @@ jobs:
           echo "REDIS_PASSWORD=redispassword" >> .env
           echo "SECURE=false" >> .env
           echo "STRIPE_SECRET_KEY=${{ secrets.STRIPE_SECRET_KEY }}" >> .env
-          echo "STRIPE_PRICE_KEY=${{ secrets.STRIPE_PRICE_KEY}}" >> .env
+          echo "STRIPE_PRICE_KEY=${{ secrets.STRIPE_PRICE_KEY }}" >> .env
           echo "JWT_ACCESSE_SECRET=${{ secrets.JWT_ACCESSE_SECRET }}" >> .env
           echo "JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}" >> .env
           echo "JWT_SETUP_SECRET=${{ secrets.JWT_SETUP_SECRET }}" >> .env
@@ -68,10 +68,18 @@ jobs:
         working-directory: backend
         run: npm install
       
+      - name: Wait for Redis to be ready
+        run: |
+          for i in {1..10}; do
+            redis-cli -h 127.0.0.1 -a redispassword ping && break
+            echo "Waiting for Redis..."
+            sleep 2
+          done
+
       - name: Wait for MySQL to be ready
         run: |
           for i in {1..30}; do
-            mysqladmin ping -h 127.0.0.1 -uadmin -psecurepass && break
+            mysqladmin ping -h 127.0.0.1 -uadmin -ppassword && break
             echo "Waiting for MySQL..."
             sleep 2
           done
