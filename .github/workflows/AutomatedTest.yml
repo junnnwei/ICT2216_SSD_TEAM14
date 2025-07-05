@@ -91,5 +91,13 @@ jobs:
         working-directory: backend
         run: nohup node backend.js > backend.log 2>&1 &
       
+      - name: Wait for backend to be ready
+        run: |
+          for i in {1..20}; do
+            curl -s http://localhost:5000/ && break
+            echo "Waiting for backend..."
+            sleep 2
+          done
+
       - name: Run login tests
         run: npm run test

@@ -11,7 +11,7 @@ describe('POST /login', () => {
       turnstileToken: 'BYPASS_TEST'
     });
 
-    expect(response.status).toBe(200);
+    expect(response.status).to.equal(200);
     expect(response.data).toHaveProperty('userId');
   });
 
