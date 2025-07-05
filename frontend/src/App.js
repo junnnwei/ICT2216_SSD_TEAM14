@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useRef, useCallback } from "react";
+import { useLocation } from "react-router-dom";
 import "./App.css";
 import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -37,6 +39,18 @@ function App() {
   const [setupToken, setSetupToken] = useState(null);
   const [totpToken, setTotpToken] = useState(null);
   const [vaultKeys, setVaultKeys] = useState(null);
+
+  // interaction tracking
+  const INACTIVITY_LIMIT = 15 * 60 * 1000; // 15 mins
+  const LOGOUT_GRACE_PERIOD = 5 * 60 * 1000; // 5 mins
+
+  const location = useLocation();
+  const isChatPage = location.pathname === "/chat";
+
+
+  const [showInactivityModal, setShowInactivityModal] = useState(false);
+  const inactivityTimerRef = useRef(null);
+  const logoutTimerRef = useRef(null);
 
   // To verify vault keys clearance:
   // useEffect(() => {
@@ -189,10 +203,80 @@ function App() {
     return <Outlet />;
   };
 
+  // USER INTERACTION TRACKING
+  const resetInactivityTimer = useCallback(() => {
+    console.log("Resetting inactivity timer"); 
+    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
+    if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
+    setShowInactivityModal(false);
+
+    inactivityTimerRef.current = setTimeout(() => {
+      setShowInactivityModal(true);
+      logoutTimerRef.current = setTimeout(() => {
+        autoLogout();
+      }, LOGOUT_GRACE_PERIOD);
+    }, INACTIVITY_LIMIT);
+  }, []);
+
+  const autoLogout = async () => {
+    try {
+      await axios.post(`${API_BASE}/logout`, {}, { withCredentials: true });
+      window.location.href = "/login"; // Or use `navigate("/login")` if inside Router context
+    } catch (err) {
+      console.error("Auto logout failed:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (!isChatPage) {
+      console.log("Not on /chat – skipping inactivity logic");
+      return;
+    }
+    console.log("Current path:", location.pathname);
+    console.log("Is chat page:", isChatPage);
+    const activityEvents = ["mousemove", "keydown", "click", "touchstart"];
+    const handleActivity = () => resetInactivityTimer();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        resetInactivityTimer();
+      }
+    };
+
+    const handleWindowFocus = () => resetInactivityTimer();
+
+    activityEvents.forEach((event) =>
+      window.addEventListener(event, handleActivity)
+    );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleWindowFocus);
+
+    resetInactivityTimer();
+
+    return () => {
+      activityEvents.forEach((event) =>
+        window.removeEventListener(event, handleActivity)
+      );
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleWindowFocus);
+      if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
+      if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
+    };
+  }, [resetInactivityTimer, isChatPage]);
+
 
 
   return (
-    <Router>
+  <>
+    {isChatPage && showInactivityModal && (
+      <div className="modal-overlay">
+        <div className="modal">
+          <p>You’ve been inactive for a while.</p>
+          <p>You’ll be logged out in 5 mins unless you interact with the page.</p>
+          
+        </div>
+      </div>
+    )}
       <Routes>
         <Route
           path="/"
@@ -310,8 +394,10 @@ function App() {
           } />
         </Route>
       </Routes>
-    </Router>
+  </>
+
   );
+
 }
 
 export default App;
