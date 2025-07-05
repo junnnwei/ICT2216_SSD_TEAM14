@@ -89,18 +89,41 @@ app.use(
 
 app.use(cookieParser());
 
-let db;
-/* Initialize Database Parameters */
-if (process.env.NODE_ENV !== 'test') {
-  db = mysql.createConnection({
-    user: process.env.DB_USER,
-    host: process.env.DB_HOST,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    port: process.env.DB_PORT,
-  });
 
-  db.connect((err) => {
+// regis for token validation
+
+
+// app.use((req, res, next) => {
+//   // Skip logging for known noisy or unimportant routes
+//   if (
+//     req.originalUrl === "/health" ||
+//     req.originalUrl.startsWith("/static") ||
+//     req.originalUrl === "/favicon.ico"
+//   ) {
+//     return next();
+//   }
+
+//   logger.info({
+//     message: "HTTP Request",
+//     method: req.method,
+//     url: req.originalUrl,
+//     userAgent: req.headers["user-agent"],
+//     ip: req.ip
+//   });
+
+//   next();
+// });
+
+/* Initialize Database Parameters */
+const db = mysql.createConnection({
+  user: process.env.DB_USER,
+  host: process.env.DB_HOST,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  port: process.env.DB_PORT,
+});
+
+db.connect((err) => {
   if (err) {
     console.error("Database connection failed:", err);
     logger.error("Database connection failed", { error: err });
@@ -108,10 +131,7 @@ if (process.env.NODE_ENV !== 'test') {
   }
   console.log("Connected to database.");
   // logger.info("Connected to database.");
-  });
-} else {
-  console.log('Skipping DB connection: NODE_ENV=test');
-}
+});
 
 
 // Stripe Component: need to install stripe package (npm install stripe)
