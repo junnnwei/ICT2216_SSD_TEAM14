@@ -131,7 +131,8 @@ const ChatBox = ({
       // Temporary: for debugging & screenshotting into report
       console.log("Sending to server:", {
         ciphertext,
-        iv
+        iv,
+        signatureB64
       });
 
       setNewMessage("");

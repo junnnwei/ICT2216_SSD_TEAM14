@@ -56,6 +56,7 @@ jobs:
           echo "JWT_SETUP_SECRET=${{ secrets.JWT_SETUP_SECRET }}" >> .env
           echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
           echo "TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}" >> .env
+          echo "NODE_ENV=test" >> .env
 
       - name: Install backend dependencies
         working-directory: backend
@@ -91,13 +92,18 @@ jobs:
         working-directory: backend
         run: nohup node backend.js > backend.log 2>&1 &
       
-      - name: Wait for backend to be ready
+      - name: Wait for backend to be ready and conduct tests
         run: |
-          for i in {1..20}; do
+          for i in {1..10}; do
             curl -s http://localhost:5000/ && break
             echo "Waiting for backend..."
             sleep 2
           done
 
-      - name: Run login tests
-        run: npm run test
+          npm run test
+
+      - name: Show backend logs after test
+        if: always()
+        run: |
+          echo "=== BACKEND LOGS ==="
+          cat backend/backend.log || echo "No log output found"
