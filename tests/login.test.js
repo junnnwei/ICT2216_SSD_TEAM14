@@ -18,7 +18,7 @@ describe('should be able to authenticate', () => {
   it('should fail with wrong password', async () => {
     try {
       const response = await axios.post(`${BACKEND_URL}/login`, {
-        email: '0000000@sit.singaporetech.edu.sg',
+        email: '2300000@sit.singaporetech.edu.sg',
         password: 'wrongpassword',
         turnstileToken: 'BYPASS_TEST'
       }, { timeout: 10000 }); // Axios timeout
