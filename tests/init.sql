@@ -33,3 +33,10 @@ INSERT INTO user (
   '2000-01-01', 1,
   0, 0, 'other', 1, 0
 );
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(100) NOT NULL,
+  ip VARCHAR(45),
+  attempt_time DATETIME DEFAULT CURRENT_TIMESTAMP
+);
