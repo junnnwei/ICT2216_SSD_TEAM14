@@ -1,11 +1,11 @@
 /* Dependencies */
 require("dotenv").config();
+const app = require("./app")
 const express = require("express");
 const http = require("http");
 const mysql = require("mysql2");
 const cors = require("cors");
 const fs = require("fs");
-const path = require("path");
 const { Server } = require("socket.io");
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
@@ -17,6 +17,7 @@ const logger = require("./logger");
 const { v4: uuidv4 } = require("uuid");
 const redis = require("./redis");
 const cron = require("node-cron");
+const rateLimit = require("express-rate-limit");
 
 
 // Bcrypt Dependency + Configuration
@@ -27,7 +28,6 @@ const saltRounds = 10;
 const axios = require("axios");
 
 /* Initialize App */
-const app = express();
 app.set("trust proxy", "loopback"); 
 app.disable("x-powered-by");
 const server = http.createServer(app);
@@ -65,8 +65,6 @@ const io = new Server(server, {
 });
 
 // Rate Limiter
-const rateLimit = require("express-rate-limit");
-
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
@@ -88,31 +86,6 @@ app.use(
 );
 
 app.use(cookieParser());
-
-
-// regis for token validation
-
-
-// app.use((req, res, next) => {
-//   // Skip logging for known noisy or unimportant routes
-//   if (
-//     req.originalUrl === "/health" ||
-//     req.originalUrl.startsWith("/static") ||
-//     req.originalUrl === "/favicon.ico"
-//   ) {
-//     return next();
-//   }
-
-//   logger.info({
-//     message: "HTTP Request",
-//     method: req.method,
-//     url: req.originalUrl,
-//     userAgent: req.headers["user-agent"],
-//     ip: req.ip
-//   });
-
-//   next();
-// });
 
 /* Initialize Database Parameters */
 const db = mysql.createConnection({
@@ -222,10 +195,6 @@ const transporter = nodemailer.createTransport({
     user: process.env.MAILTRAP_USER,
     pass: process.env.MAILTRAP_PASS,
   },
-});
-
-app.get("/", (req, res) => {
-  res.json({ message: "Welcome to the backend!" });
 });
 
 // Utility function to normalize IP addresses for development
@@ -3005,6 +2974,3 @@ cron.schedule("0 0 * * *", () => {
     }
   });
 });
-
-// For unit testing: server connectivity
-module.exports = { app, server };
