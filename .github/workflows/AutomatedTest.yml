@@ -101,3 +101,9 @@ jobs:
           done
 
           npm run test
+
+      - name: Show backend logs after test
+        if: always()
+        run: |
+          echo "=== BACKEND LOGS ==="
+          cat backend/backend.log || echo "No log output found"
