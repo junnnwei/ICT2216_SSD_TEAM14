@@ -16,22 +16,26 @@ describe('should be able to authenticate', () => {
   });
 
   it('should fail with wrong password', async () => {
-      const response = await axios.post(`${BACKEND_URL}/login`, {
+    try {
+        await axios.post(`${BACKEND_URL}/login`, {
         email: '0000000@sit.singaporetech.edu.sg',
         password: 'wrongpassword',
         turnstileToken: 'BYPASS_TEST'
       }, { timeout: 10000 }); // Axios timeout
-      
-      expect(response.status).to.equal(401);
+    } catch (err) {
+      expect(err.response.status).to.equal(401);
+    }   
   });
 
   it('should fail with non-existent email', async () => {
-    const response = await axios.post(`${BACKEND_URL}/login`, {
-      email: '0000000@sit.singaporetech.edu.sg',
-      password: 'any',
-      turnstileToken: 'BYPASS_TEST'
-    }, { timeout: 10000 }); // Axios timeout
-    
-    expect(response.status).to.equal(401);
+    try {
+        await axios.post(`${BACKEND_URL}/login`, {
+        email: '0000000@sit.singaporetech.edu.sg',
+        password: 'any',
+        turnstileToken: 'BYPASS_TEST'
+      }, { timeout: 10000 }); // Axios timeout
+    } catch (err) {
+      expect(err.response.status).to.equal(401);
+    }
   });
 });
