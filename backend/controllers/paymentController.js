@@ -22,19 +22,26 @@ exports.createCheckoutSession = async (req, res) => {
       metadata: { userId: userId.toString() },
     });
 
-    logger.info("Stripe checkout session created", {
-      userId,
-      sessionId: session.id,
-      ip: req.ip,
+    db.query("SELECT email FROM user WHERE id = ?", [userId], (err2, result2) => {
+      const email = result2?.[0]?.email || "unknown";
+
+      logger.info("Stripe checkout session created", {
+        userId,
+        email,
+        sessionId: session.id,
+        ip: req.ip,
+      });
+
+      res.json({ url: session.url });
     });
 
-    res.json({ url: session.url });
   } catch (error) {
     logger.error("Stripe checkout session failed", {
       error: error.message,
       stack: error.stack,
       ip: req.ip,
       userId: req.user?.id || "unknown",
+      email: req.user?.email || "unknown",
     });
 
     res.status(500).json({ error: error.message });
@@ -63,21 +70,28 @@ exports.verifyPayment = async (req, res) => {
       db.query(updateQuery, [userId], (err, result) => {
         if (err) {
           console.error("Failed to update premium status:", err);
-          logger.error(
-            "Failed to update premium status after payment verification",
-            {
-              error: err,
-              userId,
-              sessionId,
-            }
-          );
+          const email = req.user?.email || "unknown";
+
+            logger.error(
+              "Failed to update premium status after payment verification",
+              {
+                error: err,
+                userId,
+                email,
+                sessionId,
+              }
+            );
+
           return res
             .status(500)
             .json({ error: "Failed to update premium status" });
         }
-
+        
+        const email = req.user?.email || "unknown";
+        
         logger.info("Premium status updated after payment verification", {
           userId,
+          email,
           sessionId,
           amount: session.amount_total,
         });
@@ -94,10 +108,14 @@ exports.verifyPayment = async (req, res) => {
     }
   } catch (error) {
     console.error("Payment verification failed:", error);
+
     logger.error("Payment verification error", {
       error: error.message,
       userId: req.user?.id || "unknown",
+      email: req.user?.email || "unknown",
+      ip: req.ip,
     });
+
     res.status(500).json({ error: "Payment verification failed" });
   }
 };
@@ -109,7 +127,19 @@ exports.purchaseFeature = (req, res) => {
     VALUES (?, ?, NOW())
   `;
   db.query(query, [user_id, feature_id], (err, result) => {
-    if (err) return res.status(500).send(err);
-    res.send({ id: result.insertId });
+  if (err) return res.status(500).send(err);
+
+    db.query("SELECT email FROM user WHERE id = ?", [user_id], (err2, result2) => {
+      const email = result2?.[0]?.email || "unknown";
+
+      logger.info("Feature purchased", {
+        userId: user_id,
+        email,
+        featureId: feature_id,
+        ip: req.ip,
+      });
+
+      res.send({ id: result.insertId });
+    });
   });
 };

@@ -116,11 +116,11 @@ exports.saveVaultToDb = (req, res) => {
         "SELECT email FROM user WHERE id = ?",
         [userId],
         (err, result) => {
-          const userEmail = result?.[0]?.email || "unknown";
+          const email = result2?.[0]?.email || "unknown";
 
           logger.warn("Invalid or malformed vault blob", {
             userId,
-            email: userEmail,
+            email,
             ip: req.ip,
           });
 
@@ -149,7 +149,7 @@ exports.saveVaultToDb = (req, res) => {
 
             logger.info("Vault saved", {
               userId,
-              email: userEmail,
+              email,
               ip: req.ip,
             });
 

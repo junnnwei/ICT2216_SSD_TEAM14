@@ -76,30 +76,53 @@ exports.getUserInfoById = (req, res) => {
 
 exports.updateDisplayName = (req, res) => {
   const { id } = req.params;
-  const { display_name } = req.body;
-  const query = "UPDATE user SET display_name = ? WHERE id = ?";
-  db.query(query, [display_name, id], (err, result) => {
-    if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("User display name updated", {
-      userId: id,
-      newDisplayName: display_name,
-      ip: req.ip,
+  const { display_name: newDisplayName } = req.body;
+
+  // Step 1: Get current display name and email
+  const selectQuery = "SELECT display_name, email FROM user WHERE id = ?";
+  db.query(selectQuery, [id], (err1, result1) => {
+    if (err1 || result1.length === 0) return res.status(500).send(err1 || "User not found");
+
+    const oldDisplayName = result1[0].display_name || "unknown";
+    const email = result1[0].email || "unknown";
+
+    // Step 2: Update the display name
+    const updateQuery = "UPDATE user SET display_name = ? WHERE id = ?";
+    db.query(updateQuery, [newDisplayName, id], (err2) => {
+      if (err2) return res.status(500).send(err2);
+
+      // Step 3: Log the change
+      logger.info(`User display name updated from "${oldDisplayName}" to "${newDisplayName}"`, {
+        userId: id,
+        email,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
     });
   });
 };
 
+
 exports.updatePremiumStatus = (req, res) => {
   const { id } = req.params;
   const { is_premium } = req.body;
+
   const query = "UPDATE user SET is_premium = ? WHERE id = ?";
   db.query(query, [is_premium, id], (err, result) => {
     if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("User premium status updated", {
-      userId: id,
-      newStatus: is_premium,
-      ip: req.ip,
+
+    db.query("SELECT email FROM user WHERE id = ?", [id], (err2, result2) => {
+      const email = result2?.[0]?.email || "unknown";
+
+      logger.info("User premium status updated", {
+        userId: id,
+        email,
+        newStatus: is_premium,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
     });
   });
 };
@@ -107,16 +130,25 @@ exports.updatePremiumStatus = (req, res) => {
 exports.updateProfileImage = (req, res) => {
   const { id } = req.params;
   const { profile_image } = req.body;
+
   const query = "UPDATE user SET profile_image = ? WHERE id = ?";
   db.query(query, [profile_image, id], (err, result) => {
     if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("User profile image updated", {
-      userId: id,
-      ip: req.ip,
+
+    db.query("SELECT email FROM user WHERE id = ?", [id], (err2, result2) => {
+      const email = result2?.[0]?.email || "unknown";
+
+      logger.info("User profile image updated", {
+        userId: id,
+        email,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
     });
   });
 };
+
 
 exports.changePassword = (req, res) => {
   const userId = req.user.id;
@@ -168,6 +200,7 @@ exports.changePassword = (req, res) => {
       if (breachCount > 0) {
         logger.warn("Password change failed: breached password", {
           userId,
+          email: user.email || "unknown",
           ip: req.ip,
         });
         return res.status(400).json({
@@ -329,65 +362,82 @@ exports.banStatus = (req, res) => {
 exports.deleteUser = (req, res) => {
   const { id } = req.params;
 
-  // 1. Delete messages (foreign key constraints)
-  db.query(
-    "DELETE FROM message WHERE chat_id IN (SELECT id FROM chat WHERE user1_id = ? OR user2_id = ?) OR sender_id = ?",
-    [id, id, id],
-    (err) => {
-      if (err) return res.status(500).send({ success: false, error: err });
-
-      // 2. Delete chats where user is involved
-      db.query(
-        "DELETE FROM chat WHERE user1_id = ? OR user2_id = ?",
-        [id, id],
-        (err) => {
-          if (err) return res.status(500).send({ success: false, error: err });
-
-          // 3. Delete friendships
-          db.query(
-            "DELETE FROM friend WHERE user1_id = ? OR user2_id = ?",
-            [id, id],
-            (err) => {
-              if (err)
-                return res.status(500).send({ success: false, error: err });
-
-              // 4. Delete friend requests
-              db.query(
-                "DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?",
-                [id, id],
-                (err) => {
-                  if (err)
-                    return res.status(500).send({ success: false, error: err });
-
-                  // 5. Finally delete user
-                  db.query(
-                    "DELETE FROM user WHERE id = ?",
-                    [id],
-                    (err, result) => {
-                      if (err)
-                        return res
-                          .status(500)
-                          .send({ success: false, error: err });
-
-                      if (result.affectedRows === 0) {
-                        return res
-                          .status(404)
-                          .send({ success: false, error: "User not found" });
-                      }
-
-                      res.send({ success: true });
-                      logger.warn("User account deleted", {
-                        userId: id,
-                        ip: req.ip,
-                      });
-                    }
-                  );
-                }
-              );
-            }
-          );
-        }
-      );
+  // Step 0: Get user email before deleting
+  db.query("SELECT email FROM user WHERE id = ?", [id], (err, result) => {
+    if (err || result.length === 0) {
+      return res
+        .status(404)
+        .send({ success: false, error: "User not found or query failed" });
     }
-  );
+
+    const userEmail = result[0].email;
+
+    // 1. Delete messages (foreign key constraints)
+    db.query(
+      "DELETE FROM message WHERE chat_id IN (SELECT id FROM chat WHERE user1_id = ? OR user2_id = ?) OR sender_id = ?",
+      [id, id, id],
+      (err) => {
+        if (err) return res.status(500).send({ success: false, error: err });
+
+        // 2. Delete chats
+        db.query(
+          "DELETE FROM chat WHERE user1_id = ? OR user2_id = ?",
+          [id, id],
+          (err) => {
+            if (err)
+              return res.status(500).send({ success: false, error: err });
+
+            // 3. Delete friendships
+            db.query(
+              "DELETE FROM friend WHERE user1_id = ? OR user2_id = ?",
+              [id, id],
+              (err) => {
+                if (err)
+                  return res.status(500).send({ success: false, error: err });
+
+                // 4. Delete friend requests
+                db.query(
+                  "DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?",
+                  [id, id],
+                  (err) => {
+                    if (err)
+                      return res
+                        .status(500)
+                        .send({ success: false, error: err });
+
+                    // 5. Finally delete user
+                    db.query(
+                      "DELETE FROM user WHERE id = ?",
+                      [id],
+                      (err, result) => {
+                        if (err)
+                          return res
+                            .status(500)
+                            .send({ success: false, error: err });
+
+                        if (result.affectedRows === 0) {
+                          return res.status(404).send({
+                            success: false,
+                            error: "User not found",
+                          });
+                        }
+
+                        logger.warn("User account deleted", {
+                          userId: id,
+                          email: userEmail,
+                          ip: req.ip,
+                        });
+
+                        res.send({ success: true });
+                      }
+                    );
+                  }
+                );
+              }
+            );
+          }
+        );
+      }
+    );
+  });
 };

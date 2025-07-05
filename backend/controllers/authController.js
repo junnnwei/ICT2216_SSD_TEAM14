@@ -50,14 +50,8 @@ function clearFailedAttempts(email) {
   });
 }
 
-// Utility function to normalize IP addresses for development
-// This is useful for local development where IPv6 localhost (::1) needs to be treated as 127.0.0.1
-const normalizeIp = (ip) => {
-  if (ip === "::1") return "127.0.0.1";
-  return ip;
-};
 
-function accountlock_condition(email, uid = null) {
+function accountlock_condition(email, uid = null, ip = null) {
   return new Promise((resolve, reject) => {
     const timeframeMinutes = lock_window;
     const since = new Date(Date.now() - timeframeMinutes * 60 * 1000);
@@ -86,10 +80,12 @@ function accountlock_condition(email, uid = null) {
             console.log(
               `[Login LOCK TRIGGERED] Locking ${email} for  ${lock_duration} minute(s)`
             );
-            logger.warn("Account has been locked due to failed attempts", {
+            logger.warn("Account has been locked due to multiple failed attempts", {
               email,
-              uid,
+              userId: uid,
+              ip,
             });
+
             resolve(true);
           }
         );
@@ -141,7 +137,11 @@ exports.login = async (req, res) => {
       );
       return; // prevent further login processing
     } catch (err) {
-      // Token is invalid or expired – fall through to full login flow
+      logger.warn("Invalid or expired refresh token during login", {
+        ip: req.ip,
+        error: err.message,
+      });
+      // fall through to continue full login flow
     }
   }
 
@@ -168,21 +168,21 @@ exports.login = async (req, res) => {
         })
       );
 
-      if (!captchaResponse.data.success) {
-        logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
-        return res.status(403).json({ message: "CAPTCHA verification failed." });
-      }
-    } catch (err) {
-      console.error("CAPTCHA verification error:", err.message);
-      logger.error("CAPTCHA verification error", {
-        error: err.message,
-        stack: err.stack,
-        ip: req.ip,
-      });
-      return res
-        .status(500)
-        .json({ message: "Internal error during CAPTCHA verification." });
+    if (!captchaResponse.data.success) {
+      logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
+      return res.status(403).json({ message: "CAPTCHA verification failed." });
     }
+  } catch (err) {
+    console.error("CAPTCHA verification error:", err.message);
+    logger.error("CAPTCHA verification error", {
+      error: err.message,
+      stack: err.stack,
+      ip: req.ip,
+      email, 
+    });
+    return res
+      .status(500)
+      .json({ message: "Internal error during CAPTCHA verification." });
   }
 
   // After CAPTCHA Verification
@@ -201,6 +201,7 @@ exports.login = async (req, res) => {
     const user = results[0];
     const expiry = new Date(user.lockout_expiry);
     const minutesLeft = Math.ceil((expiry - new Date()) / 60000);
+    
 
     if (user.lockout_expiry && new Date(user.lockout_expiry) > new Date()) {
       const durationText =
@@ -339,12 +340,11 @@ exports.login = async (req, res) => {
 
 exports.refreshToken = async (req, res) => {
   const refreshToken = req.cookies.refresh_token;
-  const userIP =
-    req.ip || req.headers["x-forwarded-for"] || req.connection.remoteAddress;
+  // const userIP =
+  //   req.ip || req.headers["x-forwarded-for"] || req.connection.remoteAddress;
 
   // For deployment, use req.headers["x-forwarded-for"] or req.connection.remoteAddress
-  // Normalize IPv6 localhost to IPv4 for development
-  const userIp = normalizeIp(req.ip);
+  const userIp = req.ip;
   console.log("Refresh token called");
   if (!refreshToken) {
     console.warn("No refresh token cookie");
@@ -605,18 +605,22 @@ exports.register = async (req, res) => {
   const checkUsernameQuery = "SELECT id FROM user WHERE username = ?";
   db.query(checkUsernameQuery, [username], (err, usernameResults) => {
     if (err) {
-      logger.error("Registration DB error: checking username", {
-        error: err,
-        username,
-        ip: req.ip,
-      });
+      logger.error(`Registration DB error: checking username "${username}"`, {
+      error: err,
+      username,
+      email,
+      ip: req.ip,
+    });
+
       return res.status(500).send("Error checking username.");
     }
     if (usernameResults.length > 0) {
-      logger.info("Registration failed: username exists", {
+      logger.info(`Registration failed: username "${username}" already exists`, {
         username,
+        email,
         ip: req.ip,
       });
+
       return res.status(409).send("Username already exists.");
     }
 
@@ -632,7 +636,7 @@ exports.register = async (req, res) => {
         return res.status(500).send("Error checking email.");
       }
       if (emailResults.length > 0) {
-        logger.info("Registration failed: email exists", { email, ip: req.ip });
+        logger.warn("Registration failed: email exists", { email, ip: req.ip });
         return res.status(409).send("Email already exists.");
       }
 
@@ -866,6 +870,16 @@ exports.resetPassword = async (req, res) => {
       return res.status(401).json({ message: "Invalid or tampered token!" });
     }
     const userId = decoded.userId;
+    let email = "unknown";
+    const emailQuery = "SELECT email FROM user WHERE id = ?";
+    try {
+      const [emailResult] = await db.promise().query(emailQuery, [userId]);
+      if (emailResult.length > 0) {
+        email = emailResult[0].email;
+      }
+    } catch (err) {
+      console.error("Failed to retrieve email for logging:", err);
+    }
 
     // Alignment with NIST Guidelines
     const ComplexPasswordRegex = /^.{8,64}$/;
@@ -926,8 +940,10 @@ exports.resetPassword = async (req, res) => {
           if (reused) {
             logger.warn("Password reset rejected due to reuse", {
               userId,
+              email,
               ip: req.ip,
             });
+
             return res.status(400).json({
               message:
                 "This password was recently used. Please enter a new password that hasn't been used in the last 5 changes.",
@@ -945,8 +961,10 @@ exports.resetPassword = async (req, res) => {
             logger.error("Failed to store password history", {
               error: err,
               userId,
+              email,
               ip: req.ip,
             });
+
           }
         });
 
@@ -976,8 +994,11 @@ exports.resetPassword = async (req, res) => {
                 logger.error("Unable to mark reset token as used", {
                   error: err,
                   token,
+                  userId,
+                  email,
                   ip: req.ip,
                 });
+
               }
             });
             res.json({ message: "Password successfully updated." });
@@ -996,27 +1017,49 @@ exports.verifyEmail = (req, res) => {
   }
 
   const query = `
-      SELECT id, token_expiry FROM user
+      SELECT id, email, token_expiry FROM user
       WHERE verification_token = ? AND is_verified = FALSE
     `;
 
   db.query(query, [token], (err, results) => {
     if (err) {
       console.error("DB error during email verification:", err);
-      logger.error("DB error during email verification", {
-        error: err,
-        token,
-        ip: req.ip,
+
+      // Try to fetch email just for logging
+      db.query("SELECT email FROM user WHERE verification_token = ?", [token], (lookupErr, emailResults) => {
+        const userEmail = emailResults?.[0]?.email || "unknown";
+
+        logger.error("DB error during email verification", {
+          error: err,
+          token,
+          email: userEmail,
+          ip: req.ip,
+        });
+
+        return res.status(500).send("Internal server error.");
       });
-      return res.status(500).send("Internal server error.");
+
+      return;
     }
 
     if (results.length === 0) {
-      logger.info("Email verification failed: invalid or already used token", {
-        token,
-        ip: req.ip,
+      // Try to find the user’s email using the token (even if expired or used)
+      const lookupEmailQuery = `
+        SELECT email FROM user WHERE verification_token = ?
+      `;
+      db.query(lookupEmailQuery, [token], (lookupErr, emailResults) => {
+        const userEmail = emailResults?.[0]?.email || "unknown";
+
+        logger.info("Email verification failed: invalid or already used token", {
+          token,
+          email: userEmail,
+          ip: req.ip,
+        });
+
+        return res.status(400).send("Invalid or already used token.");
       });
-      return res.status(400).send("Invalid or already used token.");
+
+      return; 
     }
 
     const user = results[0];
@@ -1038,6 +1081,7 @@ exports.verifyEmail = (req, res) => {
         logger.error("Failed to update user verification", {
           error: err2,
           userId: user.id,
+          email: user.email || "unknown",
           ip: req.ip,
         });
         return res.status(500).send("Verification failed.");
@@ -1045,6 +1089,7 @@ exports.verifyEmail = (req, res) => {
 
       logger.info("Email verified successfully", {
         userId: user.id,
+        email: user.email || "unknown",
         ip: req.ip,
       });
       // Redirect to frontend or display confirmation
