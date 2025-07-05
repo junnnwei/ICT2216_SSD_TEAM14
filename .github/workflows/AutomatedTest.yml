@@ -59,7 +59,6 @@ jobs:
           done
 
       - name: Seed test database
-        working-directory: backend
         run: |
           mysql -h 127.0.0.1 -uadmin -ppassword ict2216_sit_chat < tests/init.sql
 
