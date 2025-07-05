@@ -1,0 +1,56 @@
+name: Backend Integration Tests
+
+on:
+  push:
+    branches: [ websocket-fix-deployment ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: testdb
+          MYSQL_USER: testuser
+          MYSQL_PASSWORD: testpass
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=10s --health-timeout=5s --health-retries=5
+
+      redis:
+        image: redis
+        ports:
+          - 6379:6379
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: 22
+
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        npm ci
+
+    - name: Prepare dummy test .env
+      run: |
+        cat <<EOF > backend/.env
+        NODE_ENV=test
+        DB_HOST=127.0.0.1
+        DB_USER=testuser
+        DB_PASSWORD=testpass
+        DB_NAME=testdb
+        DB_PORT=3306
+        EOF
+
+    - name: Run integration tests
+      run: |
+        cd backend
+        npm test

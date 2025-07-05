@@ -301,36 +301,43 @@ app.post("/login", authLimiter, async (req, res) => {
 
   const { email, password, turnstileToken } = req.body;
 
-  // Cloudflare Turnstile Check
-  if (!turnstileToken) {
-    logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
-    return res.status(400).json({ message: "Missing CAPTCHA token." });
+  // Check if test environment
+  if (process.env.NODE_ENV === 'test' && token === 'mock-turnstile') {
+    // Skip CAPTCHA
   }
 
-  try {
-    const captchaResponse = await axios.post(
-      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-      new URLSearchParams({
-        secret: process.env.TURNSTILE_SECRET_KEY,
-        response: turnstileToken,
-        remoteip: req.ip,
-      })
-    );
-
-    if (!captchaResponse.data.success) {
-      logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
-      return res.status(403).json({ message: "CAPTCHA verification failed." });
+  else {
+    // Cloudflare Turnstile Check
+    if (!turnstileToken) {
+      logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
+      return res.status(400).json({ message: "Missing CAPTCHA token." });
     }
-  } catch (err) {
-    console.error("CAPTCHA verification error:", err.message);
-    logger.error("CAPTCHA verification error", {
-      error: err.message,
-      stack: err.stack,
-      ip: req.ip,
-    });
-    return res
-      .status(500)
-      .json({ message: "Internal error during CAPTCHA verification." });
+
+    try {
+      const captchaResponse = await axios.post(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        new URLSearchParams({
+          secret: process.env.TURNSTILE_SECRET_KEY,
+          response: turnstileToken,
+          remoteip: req.ip,
+        })
+      );
+
+      if (!captchaResponse.data.success) {
+        logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
+        return res.status(403).json({ message: "CAPTCHA verification failed." });
+      }
+    } catch (err) {
+      console.error("CAPTCHA verification error:", err.message);
+      logger.error("CAPTCHA verification error", {
+        error: err.message,
+        stack: err.stack,
+        ip: req.ip,
+      });
+      return res
+        .status(500)
+        .json({ message: "Internal error during CAPTCHA verification." });
+    }
   }
 
   // After CAPTCHA Verification
