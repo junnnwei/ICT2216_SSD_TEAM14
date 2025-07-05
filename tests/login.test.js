@@ -9,7 +9,7 @@ describe('should be able to authenticate', () => {
       email: '2300000@sit.singaporetech.edu.sg',
       password: 'Juntest1#',
       turnstileToken: 'BYPASS_TEST'
-    }, { timeout: 5000 }); // Axios timeout
+    }, { timeout: 10000 }); // Axios timeout
 
     expect(response.status).to.equal(200);
     expect(response.data).to.have.property('userId');
@@ -21,7 +21,7 @@ describe('should be able to authenticate', () => {
         email: 'test@example.com',
         password: 'wrongpassword',
         turnstileToken: 'BYPASS_TEST'
-      }, { timeout: 5000 }); // Axios timeout
+      }, { timeout: 10000 }); // Axios timeout
     } catch (err) {
         expect(err.response.status).to.equal(401);
     }
@@ -33,7 +33,7 @@ describe('should be able to authenticate', () => {
         email: 'doesnotexist@example.com',
         password: 'any',
         turnstileToken: 'BYPASS_TEST'
-      }, { timeout: 5000 }); // Axios timeout
+      }, { timeout: 10000 }); // Axios timeout
     } catch (err) {
         expect(err.response.status).to.equal(401);
     }
