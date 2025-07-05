@@ -24,7 +24,14 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
-      
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --requirepass redispassword
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -47,6 +54,7 @@ jobs:
           echo "DB_PORT=3306" >> .env
           echo "REDIS_HOST=127.0.0.1" >> .env
           echo "REDIS_PORT=6379" >> .env
+          echo "REDIS_PASSWORD=redispassword" >> .env
           echo "SECURE=false" >> .env
           echo "STRIPE_SECRET_KEY=${{ secrets.STRIPE_SECRET_KEY }}" >> .env
           echo "STRIPE_PRICE_KEY=${{ secrets.STRIPE_PRICE_KEY}}" >> .env
