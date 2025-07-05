@@ -1,11 +1,11 @@
 const axios = require('axios');
 const { expect } = require('chai');
 
-const FRONTEND_URL = 'http://localhost:3000'; // GitHub Actions Cloud Environment
+const BACKEND_URL = 'http://localhost:5000'; // GitHub Actions Cloud Environment
 
 describe('POST /login', () => {
   it('should log in with correct credentials', async () => {
-    const response = await axios.post(`${FRONTEND_URL}/login`, {
+    const response = await axios.post(`${BACKEND_URL}/login`, {
       email: '2300000@sit.singaporetech.edu.sg',
       password: 'Juntest1#',
       turnstileToken: 'BYPASS_TEST'
@@ -17,7 +17,7 @@ describe('POST /login', () => {
 
   it('should fail with wrong password', async () => {
     try {
-        await axios.post(`${BASE_URL}/login`, {
+        await axios.post(`${BACKEND_URL}/login`, {
         email: 'test@example.com',
         password: 'wrongpassword',
         turnstileToken: 'BYPASS_TEST'
@@ -29,7 +29,7 @@ describe('POST /login', () => {
 
   it('should fail with non-existent email', async () => {
     try {
-        await axios.post(`${FRONTEND_URL}/login`, {
+        await axios.post(`${BACKEND_URL}/login`, {
         email: 'doesnotexist@example.com',
         password: 'any',
         turnstileToken: 'BYPASS_TEST'
