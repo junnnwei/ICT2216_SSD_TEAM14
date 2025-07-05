@@ -72,6 +72,10 @@ db.connect((err) => {
 // Stripe Component: need to install stripe package (npm install stripe)
 const Stripe = require("stripe");
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
+// const { Console, time } = require("console");
+// const stripe = Stripe(
+//   "sk_test_51RPyUA4KHyKmLPwyvjHGIDkx5b0d3SpUvJhZNyENtD9dgKcrZOkQOmLkprMFeVZZXOIRqbirZKpqUIdOZVBb8fUo00O97EdEib"
+// ); // Replace with your real secret key
 
 // Profile Picture Component: read dir file
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
@@ -102,6 +106,12 @@ io.on("connection", (socket) => {
   });
 
   socket.on("send_message", (data, callback) => {
+    // logger.info("Message sent", {
+    //   socketId: socket.id,
+    //   chatId: data.chat_id,
+    //   senderId: data.sender_id,
+    // });
+
     if (
       !data.chat_id ||
       !data.sender_id ||
