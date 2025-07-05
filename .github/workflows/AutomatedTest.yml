@@ -88,34 +88,16 @@ jobs:
         run: |
           mysql -h 127.0.0.1 -uadmin -ppassword ict2216_sit_chat < tests/init.sql
 
-      - name: Start backend server
-        working-directory: backend
-        run: nohup node backend.js > backend.log 2>&1 &
-      
-      - name: Wait for backend to be ready
+      - name: Start backend server and run tests
         run: |
-          for i in {1..20}; do
+          nohup node backend/backend.js > backend.log 2>&1 &
+
+          echo "Waiting for backend..."
+          for i in {1..5}; do
             curl -s http://localhost:5000/ && break
             echo "Waiting for backend..."
             sleep 2
           done
-      
-      - name: Print backend logs for debugging
-        run: |
-          echo "Backend logs so far:"
-          cat backend/backend.log || true
 
-      - name: Wait for backend /login to respond
-        run: |
-          for i in {1..5}; do
-            echo "Checking if /login is reachable..."
-            curl -X POST http://localhost:5000/login \
-              -H "Content-Type: application/json" \
-              -d '{"email":"2300000@sit.singaporetech.edu.sg","password":"any","turnstileToken":"BYPASS_TEST"}' \
-              --silent --show-error --fail && break
-            echo "Waiting for backend to be ready..."
-            sleep 2
-          done
-
-      - name: Run login tests
-        run: npm run test
+          echo "Running defined tests..."
+          npm run test
