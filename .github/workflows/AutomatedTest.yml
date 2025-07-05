@@ -3,7 +3,7 @@ name: Automated Testing
 on:
   push:
     branches:
-      - websocket-fix-deployment
+      - automated-testing
 
 jobs:
   Unit-Test:
