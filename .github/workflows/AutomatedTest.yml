@@ -56,6 +56,7 @@ jobs:
           echo "JWT_SETUP_SECRET=${{ secrets.JWT_SETUP_SECRET }}" >> .env
           echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
           echo "TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}" >> .env
+          echo "NODE_ENV=test" >> .env
 
       - name: Install backend dependencies
         working-directory: backend

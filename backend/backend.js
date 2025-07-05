@@ -390,18 +390,19 @@ app.post("/login", authLimiter, async (req, res) => {
   }
 
   const { email, password, turnstileToken } = req.body;
-
-  // Cloudflare Turnstile Check
-  if (!turnstileToken) {
-    logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
-    return res.status(400).json({ message: "Missing CAPTCHA token." });
-  }
-
-  if (turnstileToken === 'BYPASS_TEST') {
-    // Skip for Test in CI/CD
+  
+  // Skip CloudFlare Turnstile Check for Test Environment
+  if (process.env.NODE_ENV === 'test' && turnstileToken === 'BYPASS_TEST') {
+    // Skip test environment
   }
 
   else {
+    // Cloudflare Turnstile Check
+    if (!turnstileToken) {
+      logger.warn("Login attempt missing CAPTCHA", { ip: req.ip, email });
+      return res.status(400).json({ message: "Missing CAPTCHA token." });
+    }
+
     try {
       const captchaResponse = await axios.post(
         "https://challenges.cloudflare.com/turnstile/v0/siteverify",
