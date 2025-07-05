@@ -1,7 +1,9 @@
 name: Automated Testing
 
 on:
-  push: [ websocket-fix-deployment ]
+  push:
+    branches:
+      - websocket-fix-deployment
 
 jobs:
   test:
@@ -23,44 +25,44 @@ jobs:
           --health-timeout=5s
           --health-retries=5
       
-      steps:
-        - name: Checkout code
-          uses: actions/checkout@v4
-        
-        - name: Set up Node.js
-          uses: actions/setup-node@v4
-          with:
-            node-version: 22
-        
-        - name: Install MySQL client
-          run: sudo apt-get update && sudo apt-get install -y mysql-client
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      
+      - name: Install MySQL client
+        run: sudo apt-get update && sudo apt-get install -y mysql-client
 
-        - name: Create .env file for backend
-          working-directory: backend
-          run: |
-            echo "DB_HOST=127.0.0.1" >> .env
-            echo "DB_USER=admin" >> .env
-            echo "DB_PASSWORD=password" >> .env
-            echo "DB_NAME=ict2216_sit_chat" >> .env
-            echo "DB_PORT=3306" >> .env
+      - name: Create .env file for backend
+        working-directory: backend
+        run: |
+          echo "DB_HOST=127.0.0.1" >> .env
+          echo "DB_USER=admin" >> .env
+          echo "DB_PASSWORD=password" >> .env
+          echo "DB_NAME=ict2216_sit_chat" >> .env
+          echo "DB_PORT=3306" >> .env
 
-        - name: Install backend dependencies
-          working-directory: backend
-          run: npm install
-        
-        - name: Wait for MySQL to be ready
-          run: |
-            for i in {1..30}; do
-              mysqladmin ping -h 127.0.0.1 -uadmin -psecurepass && break
-              echo "Waiting for MySQL..."
-              sleep 2
-            done
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install
+      
+      - name: Wait for MySQL to be ready
+        run: |
+          for i in {1..30}; do
+            mysqladmin ping -h 127.0.0.1 -uadmin -psecurepass && break
+            echo "Waiting for MySQL..."
+            sleep 2
+          done
 
-        - name: Seed test database
-          working-directory: backend
-          run: |
-            mysql -h 127.0.0.1 -uadmin -ppassword ict2216_sit_chat < test/init.sql
+      - name: Seed test database
+        working-directory: backend
+        run: |
+          mysql -h 127.0.0.1 -uadmin -ppassword ict2216_sit_chat < test/init.sql
 
-        - name: Start backend server
-          working-directory: backend
-          run: node backend.js
+      - name: Start backend server
+        working-directory: backend
+        run: node backend.js
