@@ -439,8 +439,8 @@ app.post("/login", authLimiter, async (req, res) => {
     // Error messages
     if (results.length === 0) {
       //invalid emails are still logged for obscurity for security purpose
-      // await logFailedAttempts(email, req.ip);
-      // logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
+      await logFailedAttempts(email, req.ip);
+      logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
       return res.status(401).json({ message: "Invalid credentials." });
     }
 
@@ -582,20 +582,16 @@ app.post("/login", authLimiter, async (req, res) => {
 
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
-  if (process.env.NODE_ENV === 'test') {
-    return Promise.resolve(); // explicitly return resolved promise
-  } else {
-    return new Promise((resolve, reject) => {
-      const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
-      db.query(query, [email, ip], (err) => {
-        if (err) {
-          console.error("[LOG ERROR] Failed to record attempt:", err);
-        } else {
-          console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
-        }
-      });
+  return new Promise((resolve, reject) => {
+    const query = "INSERT INTO login_attempts (email, ip) VALUES (?, ?)";
+    db.query(query, [email, ip], (err) => {
+      if (err) {
+        console.error("[LOG ERROR] Failed to record attempt:", err);
+      } else {
+        console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
+      }
     });
-  }
+  });
 }
 
 // Clear login failed attempts

@@ -40,3 +40,14 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   ip VARCHAR(45),
   attempt_time DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS app_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+  level VARCHAR(10),
+  message TEXT NOT NULL,
+  user_id INT,
+  ip_address VARCHAR(45),
+  email VARCHAR(100),
+  socketId VARCHAR(100)
+);
