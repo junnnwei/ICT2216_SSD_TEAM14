@@ -392,7 +392,7 @@ app.post("/login", authLimiter, async (req, res) => {
   const { email, password, turnstileToken } = req.body;
   
   // Skip CloudFlare Turnstile Check for Test Environment
-  if (process.env.NODE_ENV === 'test' && turnstileToken === 'BYPASS_TEST') {
+  if (process.env.NODE_ENV === 'test') {
     // Skip test environment
   }
 
