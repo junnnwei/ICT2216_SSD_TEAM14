@@ -99,10 +99,15 @@ jobs:
             echo "Waiting for backend..."
             sleep 2
           done
+      
+      - name: Print backend logs for debugging
+        run: |
+          echo "Backend logs so far:"
+          cat backend/backend.log || true
 
       - name: Wait for backend /login to respond
         run: |
-          for i in {1..20}; do
+          for i in {1..5}; do
             echo "Checking if /login is reachable..."
             curl -X POST http://localhost:5000/login \
               -H "Content-Type: application/json" \
