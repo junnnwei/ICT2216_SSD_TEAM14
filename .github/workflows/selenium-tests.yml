@@ -1,0 +1,37 @@
+name: Selenium E2E Tests
+
+on:
+  push:
+    branches: [websocket-fix-deployment]
+
+jobs:
+  selenium-e2e:
+    runs-on: ubuntu-latest
+
+    services:
+      selenium:
+        image: selenium/standalone-chrome
+        ports:
+          - 4444:4444
+        options: >-
+          --health-cmd "curl -f http://localhost:4444/wd/hub/status || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run Selenium tests with Mocha
+        env:
+          TEST_ENV: github
+        run: npm test

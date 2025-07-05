@@ -397,30 +397,37 @@ app.post("/login", authLimiter, async (req, res) => {
     return res.status(400).json({ message: "Missing CAPTCHA token." });
   }
 
-  try {
-    const captchaResponse = await axios.post(
-      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-      new URLSearchParams({
-        secret: process.env.TURNSTILE_SECRET_KEY,
-        response: turnstileToken,
-        remoteip: req.ip,
-      })
-    );
+  // Token for testing only
+  if (turnstileToken === "TEST_BYPASS") {
+    // Skip Cloudflare Verification for Selenium Testing
+  }
 
-    if (!captchaResponse.data.success) {
-      logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
-      return res.status(403).json({ message: "CAPTCHA verification failed." });
+  else {
+    try {
+      const captchaResponse = await axios.post(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        new URLSearchParams({
+          secret: process.env.TURNSTILE_SECRET_KEY,
+          response: turnstileToken,
+          remoteip: req.ip,
+        })
+      );
+
+      if (!captchaResponse.data.success) {
+        logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
+        return res.status(403).json({ message: "CAPTCHA verification failed." });
+      }
+    } catch (err) {
+      console.error("CAPTCHA verification error:", err.message);
+      logger.error("CAPTCHA verification error", {
+        error: err.message,
+        stack: err.stack,
+        ip: req.ip,
+      });
+      return res
+        .status(500)
+        .json({ message: "Internal error during CAPTCHA verification." });
     }
-  } catch (err) {
-    console.error("CAPTCHA verification error:", err.message);
-    logger.error("CAPTCHA verification error", {
-      error: err.message,
-      stack: err.stack,
-      ip: req.ip,
-    });
-    return res
-      .status(500)
-      .json({ message: "Internal error during CAPTCHA verification." });
   }
 
   // After CAPTCHA Verification

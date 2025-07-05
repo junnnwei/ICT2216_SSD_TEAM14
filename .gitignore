@@ -1,3 +1,4 @@
+/node_modules/
 node_modules/.package-lock.json
 node_modules/react-dom/cjs/react-dom-profiling.development.js
 node_modules/react-dom/package.json
@@ -7,12 +8,6 @@ node_modules/react/package.json
 node_modules/scheduler/package.json
 package-lock.json
 package.json
-frontend/package-lock.json
-frontend/package.json
-frontend/package-lock.json
-frontend/package.json
-frontend/package.json
-frontend/package-lock.json
 frontend/package-lock.json
 frontend/package.json
 package-lock.json
