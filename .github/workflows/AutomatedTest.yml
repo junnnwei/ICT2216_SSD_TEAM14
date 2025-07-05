@@ -100,4 +100,5 @@ jobs:
           done
 
       - name: Run login tests
+        working-directory: backend
         run: npm run test
