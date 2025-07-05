@@ -86,4 +86,7 @@ jobs:
 
       - name: Start backend server
         working-directory: backend
-        run: node backend.js
+        run: nohup node backend.js > backend.log 2>&1 &
+
+      - name: Run login tests
+        run: npm run test
