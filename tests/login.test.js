@@ -12,7 +12,7 @@ describe('POST /login', () => {
     });
 
     expect(response.status).to.equal(200);
-    expect(response.data).toHaveProperty('userId');
+    expect(response.data).to.have.property('userId');
   });
 
   it('should fail with wrong password', async () => {
@@ -23,7 +23,7 @@ describe('POST /login', () => {
         turnstileToken: 'BYPASS_TEST'
       });
     } catch (err) {
-        expect(err.response.status.to.equal(401));
+        expect(err.response.status).to.equal(401);
     }
   });
 
@@ -35,7 +35,7 @@ describe('POST /login', () => {
         turnstileToken: 'BYPASS_TEST'
       });
     } catch (err) {
-        expect(err.response.status.to.equal(401));
+        expect(err.response.status).to.equal(401);
     }
   });
 });
