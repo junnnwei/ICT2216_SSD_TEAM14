@@ -21,7 +21,6 @@ jobs:
           set -e
           cd ~/ICT2216_SSD_TEAM14
           git pull origin websocket-fix-deployment
-          git reset --hard origin/websocket-fix-deployment
 
           cd frontend
           npm install
