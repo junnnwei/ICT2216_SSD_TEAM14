@@ -15,6 +15,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Wait for SonarQube to be reachable
+        run: |
+          for i in {1..10}; do
+            echo "Checking SonarQube availability (attempt $i)..."
+            if curl -fsSL "${{ secrets.SONAR_HOST_URL }}/api/system/status" | grep -q '"status":"UP"'; then
+              echo "SonarQube is UP and reachable."
+              break
+            else
+              echo "SonarQube not ready yet. Retrying in 5 seconds..."
+              sleep 5
+            fi
+            if [ $i -eq 10 ]; then
+              echo "SonarQube is still unreachable after 10 attempts. Exiting."
+              exit 1
+            fi
+          done
+
       - name: SonarQube Scan
         uses: sonarsource/sonarqube-scan-action@master
         with:
