@@ -297,30 +297,19 @@ exports.retrieveBlob = (req, res) => {
       });
     }
 
-    // db.query(
-    //   "SELECT vault_blob FROM user WHERE id = ? LIMIT 1",
-    //   [userId],
-    //   (err, results) => {
-    //     if (err) {
-    //       console.error("DB error during vault blob fetch:", err);
-    //       return res.status(500).json({ message: "Internal server error" });
-    //     }
+    try {
+      const blob = results[0].vault_blob;
 
-        // if (results.length === 0) {
-        //   return res.status(404).json({ message: "Vault not found" });
-        // }
-
-        try {
-          const blob = results[0].vault_blob;
-          // logger.info("Vault blob retrieved", { userId, ip: req.ip });
-          // console.log(blob);
-          return res.json(blob); // Send full blob (ciphertext, salt, iv, kdf, version)
-        } catch (parseError) {
-          return res
-            .status(500)
-            .json({ message: "Malformed vault blob in database." });
-        }
+      if (!blob) {
+        return res.status(404).json({ message: "Vault not found" });
       }
-    );
-  // });
+
+      return res.json(blob); // Send full blob (ciphertext, salt, iv, kdf, version)
+
+    } catch (parseError) {
+      return res
+        .status(500)
+        .json({ message: "Malformed vault blob in database." });
+    }
+  });
 };

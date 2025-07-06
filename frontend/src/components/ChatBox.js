@@ -142,6 +142,7 @@ const ChatBox = ({
       console.log("Sending to server:", {
         ciphertext,
         iv,
+        signatureB64,
       });
 
       setNewMessage("");

@@ -16,7 +16,6 @@ db.connect((err) => {
     return;
   }
   console.log("Connected to database.");
-  // logger.info("Connected to database.");
 });
 
 

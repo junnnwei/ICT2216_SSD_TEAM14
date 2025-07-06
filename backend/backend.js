@@ -109,10 +109,8 @@ function sanitizeText(input) {
 // WebSocket Portion
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
-  // logger.info("User connected", { socketId: socket.id });
 
   socket.on("join_chat", (chatId) => {
-    // logger.info("User joined chat", { socketId: socket.id, chatId });
     socket.join(`chat_${chatId}`);
   });
 
@@ -138,7 +136,6 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", () => {
     console.log("User disconnected:", socket.id);
-    // logger.info("User disconnected", { socketId: socket.id });
   });
 });
 
@@ -228,7 +225,7 @@ app.get("/vault/retrieveBlob", authenticateToken, vaultController.retrieveBlob);
 
 
 
-// Vault Controller -----------------------------------------------------------------------------------------
+// TOTP Controller -----------------------------------------------------------------------------------------
 app.post("/totp/setup", authenticateSetupToken, totpController.totpSetup);
 /* Obtain TOTP Status */
 app.get("/totp/status", authenticateSetupToken, totpController.totpStatus);

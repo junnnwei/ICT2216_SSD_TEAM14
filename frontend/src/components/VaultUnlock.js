@@ -99,10 +99,6 @@ const VaultUnlock = ({ setVaultKeys }) => {
       } catch (unlockErr) {
         console.warn("Vault unlocked but failed to clear lockout:", unlockErr);
       }
-      
-      // console.log(importedECDH);
-      // console.log(importedECDSA);
-      // console.log(importedECDSAPub);
 
       const subscribed = searchParams.get('subscribed');
       if (subscribed === '1') {

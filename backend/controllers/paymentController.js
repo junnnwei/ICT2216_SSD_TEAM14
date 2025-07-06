@@ -7,6 +7,11 @@ const { FRONTEND_BASE_URL } = require("../config");
 const priceKey = process.env.STRIPE_PRICE_KEY;
 exports.createCheckoutSession = async (req, res) => {
   try {
+
+    if (!req.user?.id) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
     const userId = req.user.id;
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -50,6 +55,11 @@ exports.createCheckoutSession = async (req, res) => {
 
 exports.verifyPayment = async (req, res) => {
   try {
+
+    if (!req.user?.id) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    
     const { sessionId } = req.body;
     const userId = req.user.id;
 
