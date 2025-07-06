@@ -1177,8 +1177,24 @@ exports.resendVerification = (req, res) => {
 exports.verifyToken = (req, res) => {
   const token = req.query.token;
 
+  let email = "unknown";
+    try {
+      const decoded = jwt.decode(token);
+      if (decoded?.userId) {
+        const query = "SELECT email FROM user WHERE id = ?";
+        db.query(query, [decoded.userId], (err, result) => {
+          if (!err && result.length > 0) {
+            email = result[0].email;
+          }
+        });
+      }
+    } catch (err) {
+      // silent fail – keep email = "unknown"
+    }
+
+
   if (!token) {
-    logger.warn("Token verification failed: missing token", { ip: req.ip });
+    logger.warn("Token verification failed: missing token", { ip: req.ip, email, });
     return res.status(400).json({ valid: false, message: "Missing token." });
   }
 
@@ -1189,6 +1205,7 @@ exports.verifyToken = (req, res) => {
       logger.warn("Token verification failed: expired token", {
         token,
         ip: req.ip,
+        email,
       });
       return res
         .status(401)
@@ -1197,6 +1214,7 @@ exports.verifyToken = (req, res) => {
     logger.warn("Token verification failed: invalid token", {
       token,
       ip: req.ip,
+      email,
     });
     return res.status(401).json({ valid: false, message: "Invalid token." });
   }
@@ -1211,6 +1229,7 @@ exports.verifyToken = (req, res) => {
         error: err,
         token,
         ip: req.ip,
+        email,
       });
       return res
         .status(500)
@@ -1221,7 +1240,9 @@ exports.verifyToken = (req, res) => {
       logger.warn("Token verification failed: used or expired in DB", {
         token,
         ip: req.ip,
+        email,
       });
+      
       return res.status(400).json({
         valid: false,
         message: "Token had already been used or expired.",
