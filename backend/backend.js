@@ -1896,8 +1896,27 @@ app.post("/resetpassword", authLimiter, async (req, res) => {
 app.get("/verifytoken", (req, res) => {
   const token = req.query.token;
 
+  let email = "unknown";
+    try {
+      const decoded = jwt.decode(token);
+      if (decoded?.userId) {
+        const query = "SELECT email FROM user WHERE id = ?";
+        db.query(query, [decoded.userId], (err, result) => {
+          if (!err && result.length > 0) {
+            email = result[0].email;
+          }
+        });
+      }
+    } catch (err) {
+      // silent fail – keep email = "unknown"
+    }
+
   if (!token) {
-    logger.warn("Token verification failed: missing token", { ip: req.ip });
+    logger.warn("Token verification failed: missing token", {
+      ip: req.ip,
+      email,
+    });
+
     return res.status(400).json({ valid: false, message: "Missing token." });
   }
 
@@ -1905,12 +1924,22 @@ app.get("/verifytoken", (req, res) => {
     jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     if (err.name === "TokenExpiredError") {
-      logger.warn("Token verification failed: expired token", { token, ip: req.ip });
+      logger.warn("Token verification failed: expired token", {
+        token,
+        ip: req.ip,
+        email,
+      });
+
       return res
         .status(401)
         .json({ valid: false, message: "Token had expired." });
     }
-    logger.warn("Token verification failed: invalid token", { token, ip: req.ip });
+    logger.warn("Token verification failed: invalid token", {
+      token,
+      ip: req.ip,
+      email,
+    });
+
     return res.status(401).json({ valid: false, message: "Invalid token." });
   }
   // check token validity in the DB
@@ -1924,14 +1953,21 @@ app.get("/verifytoken", (req, res) => {
         error: err,
         token,
         ip: req.ip,
+        email,
       });
+
       return res
         .status(500)
         .json({ valid: false, message: "Server received an error." });
     }
 
     if (results.length === 0) {
-      logger.warn("Token verification failed: used or expired in DB", { token, ip: req.ip });
+      logger.warn("Token verification failed: used or expired in DB", {
+        token,
+        ip: req.ip,
+        email,
+      });
+
       return res.status(400).json({
         valid: false,
         message: "Token had already been used or expired.",
