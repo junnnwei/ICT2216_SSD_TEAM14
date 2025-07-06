@@ -28,7 +28,7 @@ Open `latestsqldb.sql` in your MySQL client.
 
 ## 6. Select the Schema and Run the Script
 
-Make sure the schema `ict2216_sit_chat` is selected, then run the contents of `db_startup.sql` to set up all tables and sample data.
+Make sure the schema `ict2216_sit_chat` is selected, then run the contents of `db_startup.sql` to set up all tables and sample data. This process may take awhile.
 
 
 ## 7. Other Environment Notes:
