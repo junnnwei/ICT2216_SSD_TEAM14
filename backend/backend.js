@@ -246,7 +246,19 @@ app.post("/sendMessage", (req, res) => {
     [chat_id, sender_id, content, content_type_id, timestamp, iv, signature],
     (err, result) => {
       if (err) return res.status(500).send(err);
-      res.send({ id: result.insertId });
+
+      db.query("SELECT email FROM user WHERE id = ?", [user_id], (err2, result2) => {
+        const email = result2?.[0]?.email || "unknown";
+
+        logger.info("Feature purchased", {
+          userId: user_id,
+          email,
+          featureId: feature_id,
+          ip: req.ip,
+        });
+
+        res.send({ id: result.insertId });
+      });
     }
   );
 });
@@ -350,7 +362,11 @@ app.post("/login", authLimiter, async (req, res) => {
       );
       return; // prevent further login processing
     } catch (err) {
-      // Token is invalid or expired – fall through to full login flow
+      logger.warn("Invalid or expired refresh token during login", {
+        ip: req.ip,
+        error: err.message,
+      });
+      // fall through to continue full login flow
     }
   }
 
@@ -379,19 +395,20 @@ app.post("/login", authLimiter, async (req, res) => {
       );
 
       if (!captchaResponse.data.success) {
-        logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
-        return res.status(403).json({ message: "CAPTCHA verification failed." });
-      }
-    } catch (err) {
-      console.error("CAPTCHA verification error:", err.message);
-      logger.error("CAPTCHA verification error", {
-        error: err.message,
-        stack: err.stack,
-        ip: req.ip,
-      });
-      return res
-        .status(500)
-        .json({ message: "Internal error during CAPTCHA verification." });
+          logger.warn("CAPTCHA verification failed", { ip: req.ip, email });
+          return res.status(403).json({ message: "CAPTCHA verification failed." });
+        }
+      } catch (err) {
+        console.error("CAPTCHA verification error:", err.message);
+        logger.error("CAPTCHA verification error", {
+          error: err.message,
+          stack: err.stack,
+          ip: req.ip,
+          email, 
+        });
+        return res
+          .status(500)
+          .json({ message: "Internal error during CAPTCHA verification." });
     }
   }
 
@@ -575,7 +592,7 @@ function clearFailedAttempts(email) {
   });
 }
 
-function accountlock_condition(email, uid = null) {
+function accountlock_condition(email, uid = null, ip = null) {
   return new Promise((resolve, reject) => {
     const timeframeMinutes = lock_window;
     const since = new Date(Date.now() - timeframeMinutes * 60 * 1000);
@@ -603,7 +620,11 @@ function accountlock_condition(email, uid = null) {
             if (err2) return reject(err2);
             console.log(
               `[Login LOCK TRIGGERED] Locking ${email} for  ${lock_duration} minute(s)`);
-            logger.warn("Account has been locked due to failed attempts", {email,uid,});
+            logger.warn("Account has been locked due to multiple failed attempts", {
+              email,
+              userId: uid,
+              ip,
+            });
             resolve(true);
           }
         );
@@ -1546,27 +1567,46 @@ app.post("/verifyemail", authLimiter, (req, res) => {
   }
 
   const query = `
-    SELECT id, token_expiry FROM user
+    SELECT id, email, token_expiry FROM user
     WHERE verification_token = ? AND is_verified = FALSE
   `;
 
   db.query(query, [token], (err, results) => {
     if (err) {
       console.error("DB error during email verification:", err);
-      logger.error("DB error during email verification", {
-        error: err,
-        token,
-        ip: req.ip,
+      // Try to fetch email just for logging
+      db.query("SELECT email FROM user WHERE verification_token = ?", [token], (lookupErr, emailResults) => {
+        const userEmail = emailResults?.[0]?.email || "unknown";
+
+        logger.error("DB error during email verification", {
+          error: err,
+          token,
+          email: userEmail,
+          ip: req.ip,
+        });
+
+        return res.status(500).send("Internal server error.");
       });
-      return res.status(500).send("Internal server error.");
+      return;
     }
 
     if (results.length === 0) {
-      logger.info("Email verification failed: invalid or already used token", {
-        token,
-        ip: req.ip,
+      // Try to find the user’s email using the token (even if expired or used)
+      const lookupEmailQuery = `
+        SELECT email FROM user WHERE verification_token = ?
+      `;
+      db.query(lookupEmailQuery, [token], (lookupErr, emailResults) => {
+        const userEmail = emailResults?.[0]?.email || "unknown";
+
+        logger.info("Email verification failed: invalid or already used token", {
+          token,
+          email: userEmail,
+          ip: req.ip,
+        });
+
+        return res.status(400).send("Invalid or already used token.");
       });
-      return res.status(400).send("Invalid or already used token.");
+      return;
     }
 
     const user = results[0];
@@ -1588,6 +1628,7 @@ app.post("/verifyemail", authLimiter, (req, res) => {
         logger.error("Failed to update user verification", {
           error: err2,
           userId: user.id,
+          email: user.email || "unknown",
           ip: req.ip,
         });
         return res.status(500).send("Verification failed.");
@@ -1595,6 +1636,7 @@ app.post("/verifyemail", authLimiter, (req, res) => {
 
       logger.info("Email verified successfully", {
         userId: user.id,
+        email: user.email || "unknown",
         ip: req.ip,
       });
       // Redirect to frontend or display confirmation
@@ -1719,6 +1761,16 @@ app.post("/resetpassword", authLimiter, async (req, res) => {
       return res.status(401).json({ message: "Invalid or tampered token!" });
     }
     const userId = decoded.userId;
+    let email = "unknown";
+    const emailQuery = "SELECT email FROM user WHERE id = ?";
+    try {
+      const [emailResult] = await db.promise().query(emailQuery, [userId]);
+      if (emailResult.length > 0) {
+        email = emailResult[0].email;
+      }
+    } catch (err) {
+      console.error("Failed to retrieve email for logging:", err);
+    }
 
     // Alignment with NIST Guidelines
     const ComplexPasswordRegex = /^.{8,64}$/;
@@ -1777,7 +1829,7 @@ app.post("/resetpassword", authLimiter, async (req, res) => {
             record.password_hash
           );
           if (reused) {
-            logger.warn("Password reset rejected due to reuse", { userId, ip: req.ip });
+            logger.warn("Password reset rejected due to reuse", { userId, email, ip: req.ip });
             return res.status(400).json({
               message:
                 "This password was recently used. Please enter a new password that hasn't been used in the last 5 changes.",
@@ -1795,6 +1847,7 @@ app.post("/resetpassword", authLimiter, async (req, res) => {
             logger.error("Failed to store password history", {
               error: err,
               userId,
+              email,
               ip: req.ip,
             });
           }
@@ -1826,6 +1879,8 @@ app.post("/resetpassword", authLimiter, async (req, res) => {
                 logger.error("Unable to mark reset token as used", {
                   error: err,
                   token,
+                  userId,
+                  email,
                   ip: req.ip,
                 });
               }
@@ -2053,18 +2108,22 @@ app.post("/register", authLimiter, async (req, res) => {
   const checkUsernameQuery = "SELECT id FROM user WHERE username = ?";
   db.query(checkUsernameQuery, [username], (err, usernameResults) => {
     if (err) {
-      logger.error("Registration DB error: checking username", {
+      logger.error(`Registration DB error: checking username "${username}"`, {
         error: err,
         username,
+        email,
         ip: req.ip,
       });
+
       return res.status(500).send("Error checking username.");
     }
     if (usernameResults.length > 0) {
-      logger.info("Registration failed: username exists", {
+      logger.info(`Registration failed: username "${username}" already exists`, {
         username,
+        email,
         ip: req.ip,
       });
+
       return res.status(409).send("Username already exists.");
     }
 
@@ -2080,7 +2139,7 @@ app.post("/register", authLimiter, async (req, res) => {
         return res.status(500).send("Error checking email.");
       }
       if (emailResults.length > 0) {
-        logger.info("Registration failed: email exists", { email, ip: req.ip });
+        logger.warn("Registration failed: email exists", { email, ip: req.ip });
         return res.status(409).send("Email already exists.");
       }
 
@@ -2179,15 +2238,29 @@ app.get("/user/:id", (req, res) => {
 // Update display name
 app.put("/user/:id/display_name", (req, res) => {
   const { id } = req.params;
-  const { display_name } = req.body;
-  const query = "UPDATE user SET display_name = ? WHERE id = ?";
-  db.query(query, [display_name, id], (err, result) => {
-    if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("User display name updated", {
-      userId: id,
-      newDisplayName: display_name,
-      ip: req.ip,
+  const { display_name: newDisplayName } = req.body;
+
+  // Step 1: Get current display name and email
+  const selectQuery = "SELECT display_name, email FROM user WHERE id = ?";
+  db.query(selectQuery, [id], (err1, result1) => {
+    if (err1 || result1.length === 0) return res.status(500).send(err1 || "User not found");
+
+    const oldDisplayName = result1[0].display_name || "unknown";
+    const email = result1[0].email || "unknown";
+
+    // Step 2: Update the display name
+    const updateQuery = "UPDATE user SET display_name = ? WHERE id = ?";
+    db.query(updateQuery, [newDisplayName, id], (err2) => {
+      if (err2) return res.status(500).send(err2);
+
+      // Step 3: Log the change
+      logger.info(`User display name updated from "${oldDisplayName}" to "${newDisplayName}"`, {
+        userId: id,
+        email,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
     });
   });
 });
@@ -2199,11 +2272,17 @@ app.put("/user/:id/is_premium", (req, res) => {
   const query = "UPDATE user SET is_premium = ? WHERE id = ?";
   db.query(query, [is_premium, id], (err, result) => {
     if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("User premium status updated", {
-      userId: id,
-      newStatus: is_premium,
-      ip: req.ip,
+    db.query("SELECT email FROM user WHERE id = ?", [id], (err2, result2) => {
+      const email = result2?.[0]?.email || "unknown";
+
+      logger.info("User premium status updated", {
+        userId: id,
+        email,
+        newStatus: is_premium,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
     });
   });
 });
@@ -2215,10 +2294,16 @@ app.put("/user/:id/profile_image", (req, res) => {
   const query = "UPDATE user SET profile_image = ? WHERE id = ?";
   db.query(query, [profile_image, id], (err, result) => {
     if (err) return res.status(500).send(err);
-    res.send({ success: true });
-    logger.info("User profile image updated", {
-      userId: id,
-      ip: req.ip,
+    db.query("SELECT email FROM user WHERE id = ?", [id], (err2, result2) => {
+      const email = result2?.[0]?.email || "unknown";
+
+      logger.info("User profile image updated", {
+        userId: id,
+        email,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
     });
   });
 });
@@ -2285,7 +2370,7 @@ app.post("/user/change-password", authenticateToken, (req, res) => {
       // Breach Detection: HIBP
       const breachCount = await pwnedPassword(newPassword);
       if (breachCount > 0) {
-        logger.warn("Password change failed: breached password", { userId, ip: req.ip });
+        logger.warn("Password change failed: breached password", { userId, email: user.email || "unknown", ip: req.ip });
         return res.status(400).json({
           message:
             "This password has appeared in a data breach. Please choose a different one.",
@@ -2657,19 +2742,26 @@ app.post("/create-checkout-session", authenticateToken, async (req, res) => {
       metadata: { userId: userId.toString() },
     });
 
-    logger.info("Stripe checkout session created", {
-      userId,
-      sessionId: session.id,
-      ip: req.ip,
+     db.query("SELECT email FROM user WHERE id = ?", [userId], (err2, result2) => {
+      const email = result2?.[0]?.email || "unknown";
+
+      logger.info("Stripe checkout session created", {
+        userId,
+        email,
+        sessionId: session.id,
+        ip: req.ip,
+      });
+
+      res.json({ url: session.url });
     });
 
-    res.json({ url: session.url });
   } catch (error) {
     logger.error("Stripe checkout session failed", {
       error: error.message,
       stack: error.stack,
       ip: req.ip,
       userId: req.user?.id || "unknown",
+      email: req.user?.email || "unknown",
     });
 
     res.status(500).json({ error: error.message });
@@ -2699,21 +2791,27 @@ app.post("/verify-payment", authenticateToken, async (req, res) => {
       db.query(updateQuery, [userId], (err, result) => {
         if (err) {
           console.error("Failed to update premium status:", err);
-          logger.error(
-            "Failed to update premium status after payment verification",
-            {
-              error: err,
-              userId,
-              sessionId,
-            }
-          );
+           const email = req.user?.email || "unknown";
+
+            logger.error(
+              "Failed to update premium status after payment verification",
+              {
+                error: err,
+                userId,
+                email,
+                sessionId,
+              }
+            );
           return res
             .status(500)
             .json({ error: "Failed to update premium status" });
         }
 
+        const email = req.user?.email || "unknown";
+
         logger.info("Premium status updated after payment verification", {
           userId,
+          email,
           sessionId,
           amount: session.amount_total,
         });
@@ -2730,10 +2828,14 @@ app.post("/verify-payment", authenticateToken, async (req, res) => {
     }
   } catch (error) {
     console.error("Payment verification failed:", error);
+
     logger.error("Payment verification error", {
       error: error.message,
       userId: req.user?.id || "unknown",
+      email: req.user?.email || "unknown",
+      ip: req.ip,
     });
+    
     res.status(500).json({ error: "Payment verification failed" });
   }
 });
