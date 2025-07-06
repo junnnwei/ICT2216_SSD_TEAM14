@@ -2909,40 +2909,79 @@ app.get("/user/:id/ban-status", (req, res) => {
 app.delete("/user/:id", (req, res) => {
   const { id } = req.params;
 
-  // 1. Delete from message table
-  db.query("DELETE FROM message WHERE sender_id = ?", [id], (err) => {
-    if (err) return res.status(500).send({ success: false, error: err });
+  // Step 0: Get user email before deleting
+  db.query("SELECT email FROM user WHERE id = ?", [id], (err, result) => {
+    if (err || result.length === 0) {
+      return res
+        .status(404)
+        .send({ success: false, error: "User not found or query failed" });
+    }
 
-    // 2. Delete from friend table (both columns)
+    const userEmail = result[0].email;
+
+    // 1. Delete messages (foreign key constraints)
     db.query(
-      "DELETE FROM friend WHERE user1_id = ? OR user2_id = ?",
-      [id, id],
+      "DELETE FROM message WHERE chat_id IN (SELECT id FROM chat WHERE user1_id = ? OR user2_id = ?) OR sender_id = ?",
+      [id, id, id],
       (err) => {
         if (err) return res.status(500).send({ success: false, error: err });
 
-        // 3. Delete from friend_request table (both columns)
+        // 2. Delete chats
         db.query(
-          "DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?",
+          "DELETE FROM chat WHERE user1_id = ? OR user2_id = ?",
           [id, id],
           (err) => {
             if (err)
               return res.status(500).send({ success: false, error: err });
 
-            // 4. Now delete the user
-            db.query("DELETE FROM user WHERE id = ?", [id], (err, result) => {
-              if (err)
-                return res.status(500).send({ success: false, error: err });
-              if (result.affectedRows === 0) {
-                return res
-                  .status(404)
-                  .send({ success: false, error: "User not found" });
+            // 3. Delete friendships
+            db.query(
+              "DELETE FROM friend WHERE user1_id = ? OR user2_id = ?",
+              [id, id],
+              (err) => {
+                if (err)
+                  return res.status(500).send({ success: false, error: err });
+
+                // 4. Delete friend requests
+                db.query(
+                  "DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?",
+                  [id, id],
+                  (err) => {
+                    if (err)
+                      return res
+                        .status(500)
+                        .send({ success: false, error: err });
+
+                    // 5. Finally delete user
+                    db.query(
+                      "DELETE FROM user WHERE id = ?",
+                      [id],
+                      (err, result) => {
+                        if (err)
+                          return res
+                            .status(500)
+                            .send({ success: false, error: err });
+
+                        if (result.affectedRows === 0) {
+                          return res.status(404).send({
+                            success: false,
+                            error: "User not found",
+                          });
+                        }
+
+                        logger.warn("User account deleted", {
+                          userId: id,
+                          email: userEmail,
+                          ip: req.ip,
+                        });
+
+                        res.send({ success: true });
+                      }
+                    );
+                  }
+                );
               }
-              res.send({ success: true });
-              logger.warn("User account deleted", {
-                userId: id,
-                ip: req.ip,
-              });
-            });
+            );
           }
         );
       }
