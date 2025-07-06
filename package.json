@@ -2,7 +2,7 @@
   "name": "automated-tests",
   "version": "1.0.0",
   "scripts": {
-    "test": "mocha tests/**/*.test.js --timeout 10000"
+    "test": "mocha tests/**/*.test.js"
   },
   "devDependencies": {
     "axios": "^1.10.0",
