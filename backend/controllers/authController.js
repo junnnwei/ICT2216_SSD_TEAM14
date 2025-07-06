@@ -147,6 +147,8 @@ exports.login = async (req, res) => {
 
   const { email, password, turnstileToken } = req.body;
 
+  console.log("Current ENV:", process.env.NODE_ENV);
+
   if (process.env.NODE_ENV === 'test') {
     // Skip test environment
   }
