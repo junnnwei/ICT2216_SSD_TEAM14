@@ -7,18 +7,14 @@ Follow these steps to set up the project on your local machine:
 Copy the example environment file:
 
 ```
-cp .env.example .env.local
+cp .env.example .env
 ```
 
-## 2. Rename the File
+## 2. Enter Your Own Password
 
-Rename the cloned file to `.env.local` if you haven't already.
+Open `.env` and fill in your own MySQL username and password.
 
-## 3. Enter Your Own Password
-
-Open `.env.local` and fill in your own MySQL username and password.
-
-## 4. Create the Database Schema
+## 3. Create the Database Schema
 
 Open MySQL and create the schema:
 
@@ -26,7 +22,7 @@ Open MySQL and create the schema:
 CREATE DATABASE IF NOT EXISTS ict2216_sit_chat CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-## 5. Import the Database Structure
+## 4. Import & Seed the Database Structure
 
 Open `db_startup.sql` in your MySQL client.
 
@@ -34,10 +30,8 @@ Open `db_startup.sql` in your MySQL client.
 
 Make sure the schema `ict2216_sit_chat` is selected, then run the contents of `db_startup.sql` to set up all tables and sample data.
 
----
 
-
-## Other Notes:
+## 7. Other Environment Notes:
 In frontend/.env, amend the REACT_APP_API_BASE= field according to which environment you're in. This file is already provided within the git repository under the frontend/ directory as it doesn't contain sensitive information.
 
 ```
@@ -65,10 +59,39 @@ TURNSTILE_SECRET_KEY=<cloudflare-turnstile-secret-key>
 JWT_ACCESSE_SECRET=<JWT-access-key>
 JWT_REFRESH_SECRET=<JWT-refresh-key>
 JWT_SETUP_SECRET=<JWT-2FA-key>
+STRIPE_SECRET_KEY=<STRIPE-SECRET-KEY>
+STRIPE_PRICE_KEY=<STRIPE-PRICE-KEY>
 
-## For Development
-# FRONTEND_ORIGIN=http://localhost:3000 (uncomment this if development)
 
-## For Production
-# FRONTEND_ORIGIN=https://sitandchat.ddns.net (uncomment this if production)
+Note: Comment out accordingly depending on development/production environment to identify the frontend origin
+
+## For Local Development
+FRONTEND_ORIGIN=http://localhost:3000
+SECURE=false
+
+## For Live Production
+FRONTEND_ORIGIN=https://sitandchat.ddns.net
+SECURE=true
+
+## For Redis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_PASSWORD=<REDIS-PASSWORD>
+
+```
+
+## 9. NPM Install & Start Up Matters
+Note: You will need to npm install in both frontend/ and backend/ before launching the web application.
+
+Start Frontend:
+```
+cd frontend/
+npm start
+
+```
+
+Start Backend:
+```
+node backend.js
+
 ```
