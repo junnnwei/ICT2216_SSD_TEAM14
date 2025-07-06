@@ -31,6 +31,28 @@ jobs:
               exit 1
             fi
           done
+      
+      - name: Wait for SonarQube batch + quality profiles API
+        run: |
+          for i in {1..10}; do
+            echo "Attempt $i: Checking SonarQube readiness..."
+
+            ok1=$(curl -fsS -o /dev/null -w "%{http_code}" "${{ secrets.SONAR_HOST_URL }}/batch/project.protobuf?key=SITAndChat")
+            ok2=$(curl -fsS -o /dev/null -w "%{http_code}" "${{ secrets.SONAR_HOST_URL }}/api/qualityprofiles/search.protobuf?project=SITAndChat")
+
+            if [[ "$ok1" == "200" && "$ok2" == "200" ]]; then
+              echo "SonarQube is fully ready."
+              break
+            else
+              echo "Not ready yet (batch=$ok1, qualityProfiles=$ok2). Retrying in 5s..."
+              sleep 5
+            fi
+
+            if [ $i -eq 10 ]; then
+              echo "SonarQube is still not fully ready. Failing."
+              exit 1
+            fi
+          done
 
       - name: SonarQube Scan
         uses: sonarsource/sonarqube-scan-action@master
