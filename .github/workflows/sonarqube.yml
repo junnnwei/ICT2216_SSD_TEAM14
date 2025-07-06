@@ -1,0 +1,26 @@
+name: SonarQube Analysis
+
+on:
+  push:
+    branches: [ backend-controller-refactor ]
+  pull_request:
+    branches: [ backend-controller-refactor ]
+
+jobs:
+  sonarqube:
+    name: Analyze with SonarQube
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: SonarQube Scan
+        uses: sonarsource/sonarqube-scan-action@master
+        with:
+          args:
+             -Dsonar.projectKey=SITAndChat
+             -Dsonar.sources=frontend,backend
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}

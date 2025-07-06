@@ -3,7 +3,7 @@ name: Deploy via Git Pull on EC2
 on:
   push:
     branches:
-      - websocket-fix-deployment
+      - backend-controller-refactor
 
 jobs:
   deploy:
