@@ -32,7 +32,7 @@ Make sure the schema `ict2216_sit_chat` is selected, then run the contents of `d
 
 
 ## 7. Other Environment Notes:
-In frontend/.env, amend the REACT_APP_API_BASE= field according to which environment you're in. This file is already provided within the git repository under the frontend/ directory as it doesn't contain sensitive information.
+In frontend/.env, amend the REACT_APP_API_BASE= field according to which environment you're in. This file is already provided within the git repository under the frontend/ directory as it doesn't contain sensitive information and defaulted to local development environment.
 
 ```
 # For Development
@@ -87,11 +87,10 @@ Start Frontend:
 ```
 cd frontend/
 npm start
-
 ```
 
 Start Backend:
 ```
+cd backend/
 node backend.js
-
 ```
