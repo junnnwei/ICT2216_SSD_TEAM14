@@ -1,4 +1,4 @@
-name: Automated Testing
+name: AddFriends Automated Testing
 
 on:
   push:
