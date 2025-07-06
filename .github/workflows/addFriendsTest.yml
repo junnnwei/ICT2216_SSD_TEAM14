@@ -1,0 +1,109 @@
+name: AddFriends Automated Testing
+
+on:
+  push:
+    branches:
+      - websocket-fix-deployment
+
+jobs:
+  Unit-Test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_USER: admin
+          MYSQL_PASSWORD: password
+          MYSQL_DATABASE: ict2216_sit_chat
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      
+      - name: Install MySQL client & Redis CLI
+        run: sudo apt-get update && sudo apt-get install -y mysql-client redis-tools
+
+      - name: Create .env file for backend
+        working-directory: backend
+        run: |
+          echo "DB_HOST=127.0.0.1" >> .env
+          echo "DB_USER=admin" >> .env
+          echo "DB_PASSWORD=password" >> .env
+          echo "DB_NAME=ict2216_sit_chat" >> .env
+          echo "DB_PORT=3306" >> .env
+          echo "REDIS_HOST=127.0.0.1" >> .env
+          echo "REDIS_PORT=6379" >> .env
+          echo "REDIS_PASSWORD=redispassword" >> .env
+          echo "SECURE=false" >> .env
+          echo "STRIPE_SECRET_KEY=${{ secrets.STRIPE_SECRET_KEY }}" >> .env
+          echo "STRIPE_PRICE_KEY=${{ secrets.STRIPE_PRICE_KEY }}" >> .env
+          echo "JWT_ACCESSE_SECRET=${{ secrets.JWT_ACCESSE_SECRET }}" >> .env
+          echo "JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}" >> .env
+          echo "JWT_SETUP_SECRET=${{ secrets.JWT_SETUP_SECRET }}" >> .env
+          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
+          echo "TURNSTILE_SECRET_KEY=${{ secrets.TURNSTILE_SECRET_KEY }}" >> .env
+          echo "NODE_ENV=test" >> .env
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install
+
+      - name: Install root dependencies for running tests
+        run: npm install
+
+      - name: Setup Redis Docker
+        run: docker run -d -p 6379:6379 redis:7 redis-server --requirepass redispassword
+      
+      - name: Wait for Redis to be ready
+        run: |
+          for i in {1..10}; do
+            redis-cli -h 127.0.0.1 -a redispassword ping && break
+            echo "Waiting for Redis..."
+            sleep 2
+          done
+
+      - name: Wait for MySQL to be ready
+        run: |
+          for i in {1..30}; do
+            mysqladmin ping -h 127.0.0.1 -uadmin -ppassword && break
+            echo "Waiting for MySQL..."
+            sleep 2
+          done
+
+      - name: Seed test database
+        run: |
+          mysql -h 127.0.0.1 -uadmin -ppassword ict2216_sit_chat < tests/init.sql
+
+      - name: Start backend server
+        working-directory: backend
+        run: nohup node backend.js > backend.log 2>&1 &
+      
+      - name: Wait for backend to be ready and conduct tests
+        run: |
+          for i in {1..10}; do
+            curl -s http://localhost:5000/ && break
+            echo "Waiting for backend..."
+            sleep 2
+          done
+
+          npm run test
+
+      - name: Show backend logs after test
+        if: always()
+        run: |
+          echo "=== BACKEND LOGS ==="
+          cat backend/backend.log || echo "No log output found"
