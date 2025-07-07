@@ -145,7 +145,7 @@ exports.saveVaultToDb = (req, res) => {
           "SELECT email FROM user WHERE id = ?",
           [userId],
           (err2, result2) => {
-            const userEmail = result2?.[0]?.email || "unknown";
+            const email = result2?.[0]?.email || "unknown";
 
             logger.info("Vault saved", {
               userId,
