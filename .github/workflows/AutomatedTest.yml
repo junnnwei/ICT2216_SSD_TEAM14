@@ -3,7 +3,7 @@ name: Automated Testing
 on:
   push:
     branches:
-      - backend-controller-refactor
+      - automated-testing-refactored
 
 jobs:
   Unit-Test:

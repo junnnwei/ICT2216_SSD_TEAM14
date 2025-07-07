@@ -8,7 +8,7 @@ describe('Registration Tests', () => {
     const response = await axios.post(`${BACKEND_URL}/register`, {
       username: 'testuser',
       display_name: 'testuser_displayname',
-      email: '1000000@sit.singaporetech.edu.sg',
+      email: '2300000@sit.singaporetech.edu.sg',
       password: 'Juntest1#',
       dob: '2001-04-04',
       gender: 'male',
@@ -17,5 +17,22 @@ describe('Registration Tests', () => {
 
     expect(response.data).to.have.property('message');
     expect(response.data.message).to.equal('User registered. Please check your email to verify your account.');
+  });
+
+  it('should NOT be able to register a new account with an existing email even with unique username and secure password', async () => {
+    try {
+      const response = await axios.post(`${BACKEND_URL}/register`, {
+        username: 'uniqueusername',
+        display_name: 'testuser_displayname',
+        email: '2300000@sit.singaporetech.edu.sg',
+        password: 'Juntest1#',
+        dob: '2001-04-04',
+        gender: 'male',
+        turnstileToken: 'BYPASS_TEST'
+      }, { timeout: 10000 }); // Axios timeout
+    } catch (err) {
+        expect(err.response.status).to.equal(409);
+        expect(err.response.data).to.equal("Email already exists.");
+    }
   });
 });
