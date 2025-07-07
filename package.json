@@ -2,7 +2,7 @@
   "name": "automated-tests",
   "version": "1.0.0",
   "scripts": {
-    "test": "mocha tests/**/*.test.js"
+    "test": "node --no-warnings ./node_modules/mocha/bin/mocha tests/**/*.test.js"
   },
   "devDependencies": {
     "axios": "^1.10.0",
