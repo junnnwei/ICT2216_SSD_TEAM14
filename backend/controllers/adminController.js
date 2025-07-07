@@ -1,4 +1,5 @@
 const db = require("../dbConnection");
+const logger = require("../logger");
 
 exports.adminLog = (req, res) => {
   const { startDate, endDate } = req.query;
@@ -95,5 +96,150 @@ exports.adminLog = (req, res) => {
         res.json({ logs: results });
       }
     });
+  });
+};
+
+exports.banStatus = (req, res) => {
+  const { id } = req.params;
+  const query = "SELECT is_banned FROM user WHERE id = ?";
+  db.query(query, [id], (err, results) => {
+    if (err) return res.status(500).send(err);
+    if (results.length === 0) return res.status(404).send("User not found");
+    res.json({ is_banned: results[0].is_banned });
+  });
+};
+
+exports.banUser = (req, res) => {
+  const { id } = req.params;
+
+  const query = "SELECT email FROM user WHERE id = ?";
+  db.query(query, [id], (err, results) => {
+    if (err || results.length === 0) {
+      return res.status(500).send("Failed to ban user.");
+    }
+
+    const email = results[0].email;
+
+    const banQuery = "UPDATE user SET is_banned = TRUE WHERE id = ?";
+    db.query(banQuery, [id], (err2) => {
+      if (err2) return res.status(500).send("Failed to ban user.");
+
+      logger.warn("User banned by admin", {
+        userId: id,
+        email,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
+    });
+  });
+};
+
+exports.unbanUser = (req, res) => {
+  const { id } = req.params;
+
+  const query = "SELECT email FROM user WHERE id = ?";
+  db.query(query, [id], (err, results) => {
+    if (err || results.length === 0) {
+      return res.status(500).send("Failed to unban user.");
+    }
+
+    const email = results[0].email;
+
+    const unbanQuery = "UPDATE user SET is_banned = FALSE WHERE id = ?";
+    db.query(unbanQuery, [id], (err2) => {
+      if (err2) return res.status(500).send("Failed to unban user.");
+
+      logger.info("User unbanned by admin", {
+        userId: id,
+        email,
+        ip: req.ip,
+      });
+
+      res.send({ success: true });
+    });
+  });
+};
+
+exports.deleteUser = (req, res) => {
+  const { id } = req.params;
+
+  // Step 0: Get user email before deleting
+  db.query("SELECT email FROM user WHERE id = ?", [id], (err, result) => {
+    if (err || result.length === 0) {
+      return res
+        .status(404)
+        .send({ success: false, error: "User not found or query failed" });
+    }
+
+    const userEmail = result[0].email;
+
+    // 1. Delete messages (foreign key constraints)
+    db.query(
+      "DELETE FROM message WHERE chat_id IN (SELECT id FROM chat WHERE user1_id = ? OR user2_id = ?) OR sender_id = ?",
+      [id, id, id],
+      (err) => {
+        if (err) return res.status(500).send({ success: false, error: err });
+
+        // 2. Delete chats
+        db.query(
+          "DELETE FROM chat WHERE user1_id = ? OR user2_id = ?",
+          [id, id],
+          (err) => {
+            if (err)
+              return res.status(500).send({ success: false, error: err });
+
+            // 3. Delete friendships
+            db.query(
+              "DELETE FROM friend WHERE user1_id = ? OR user2_id = ?",
+              [id, id],
+              (err) => {
+                if (err)
+                  return res.status(500).send({ success: false, error: err });
+
+                // 4. Delete friend requests
+                db.query(
+                  "DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?",
+                  [id, id],
+                  (err) => {
+                    if (err)
+                      return res
+                        .status(500)
+                        .send({ success: false, error: err });
+
+                    // 5. Finally delete user
+                    db.query(
+                      "DELETE FROM user WHERE id = ?",
+                      [id],
+                      (err, result) => {
+                        if (err)
+                          return res
+                            .status(500)
+                            .send({ success: false, error: err });
+
+                        if (result.affectedRows === 0) {
+                          return res.status(404).send({
+                            success: false,
+                            error: "User not found",
+                          });
+                        }
+
+                        logger.warn("User account deleted", {
+                          userId: id,
+                          email: userEmail,
+                          ip: req.ip,
+                        });
+
+                        res.send({ success: true });
+                      }
+                    );
+                  }
+                );
+              }
+            );
+          }
+        );
+      }
+    );
   });
 };

@@ -262,13 +262,13 @@ app.get("/users/paginated", userController.getAllUsersWithPagination);
 // Search users by username or display_name
 app.get("/users/search", userController.searchUser);
 // Ban a user
-app.put("/user/:id/ban", userController.banUser);
+app.put("/user/:id/ban", adminController.banUser);
 // Unban a user
-app.put("/user/:id/unban", userController.unbanUser);
+app.put("/user/:id/unban", adminController.unbanUser);
 // Check ban status
-app.get("/user/:id/ban-status", userController.banStatus);
+app.get("/user/:id/ban-status", adminController.banStatus);
 // Delete user and associated data
-app.delete("/user/:id", userController.deleteUser);
+app.delete("/user/:id", adminController.deleteUser);
 
 /* Feature: TOTP Setup */
 // Helper to validate temporary setup token (used during TOTP setup flow)
