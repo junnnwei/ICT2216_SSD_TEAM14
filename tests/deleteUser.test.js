@@ -19,9 +19,9 @@ const token = response.data.token;
 describe("should be able to delete user", () => {
   it("should delete the user successfully", async () => {
     const response = await axios.post(
-      `${BACKEND_URL}/admin`,
+      `${BACKEND_URL}/user/:id`,
       {
-        email: "2403493@sit.singaporetech.edu.sg",
+        email: "0980988@sit.singaporetech.edu.sg",
         action: "delete",
       },
       { timeout: 10000 }
@@ -34,11 +34,10 @@ describe("should be able to delete user", () => {
   it("should fail with if user doesnt exist anymore", async () => {
     try {
       const response = await axios.post(
-        `${BACKEND_URL}/login`,
+        `${BACKEND_URL}/user/:id`,
         {
-          email: "2300000@sit.singaporetech.edu.sg",
-          password: "wrongpassword",
-          turnstileToken: "BYPASS_TEST",
+          email: "0980988@sit.singaporetech.edu.sg",
+          action: "delete",
         },
         { timeout: 10000 }
       ); // Axios timeout

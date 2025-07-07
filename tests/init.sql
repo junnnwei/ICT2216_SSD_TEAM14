@@ -149,6 +149,16 @@ INSERT INTO user (
   0, 0, 'other', 1, 0
 );
 
+INSERT INTO user (
+  username, display_name, email, password, dob, user_role_id,
+  is_premium, is_banned, gender, is_verified, totp_enabled
+) VALUES (
+  'hiewtest', 'hiewtest', '1231231@sit.singaporetech.edu.sg',
+  '$2b$10$.ZQAI2Z9t.oxMEvYyXmAA.6di5mGsGMcjuDjqOPsu.GusdDErX3c.',
+  '2001-12-1', 2,
+  0, 0, 'female', 1, 0
+);
+
 CREATE TABLE IF NOT EXISTS user_feature (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,

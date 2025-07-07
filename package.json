@@ -10,5 +10,9 @@
     "chromedriver": "^138.0.1",
     "mocha": "^11.7.1",
     "selenium-webdriver": "^4.34.0"
+  },
+  "dependencies": {
+    "axios-cookiejar-support": "^6.0.3",
+    "tough-cookie": "^5.1.2"
   }
 }
