@@ -219,6 +219,7 @@ const RegisterForm = () => {
           display_name: displayName,
           email,
           password,
+          confirmPassword,
           dob: dateOfBirth,
           gender,
           turnstileToken,

@@ -6,10 +6,11 @@ const BACKEND_URL = 'http://localhost:5000'; // GitHub Actions Cloud Environment
 describe('Registration Tests', () => {
   it('should be able to register a new account with no duplicate username, email and secure password', async () => {
     const response = await axios.post(`${BACKEND_URL}/register`, {
-      username: 'testuser',
-      display_name: 'testuser_displayname',
-      email: '2300000@sit.singaporetech.edu.sg',
+      username: 'registeruser',
+      display_name: 'Register User',
+      email: '10000000@sit.singaporetech.edu.sg',
       password: 'Juntest1#',
+      confirmPassword: 'Juntest1#',
       dob: '2001-04-04',
       gender: 'male',
       turnstileToken: 'BYPASS_TEST'
@@ -23,9 +24,10 @@ describe('Registration Tests', () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'uniqueusername',
-        display_name: 'testuser_displayname',
+        display_name: 'Unique Display Name',
         email: '2300000@sit.singaporetech.edu.sg',
         password: 'Juntest1#',
+        confirmPassword: 'Juntest1#',
         dob: '2001-04-04',
         gender: 'male',
         turnstileToken: 'BYPASS_TEST'
@@ -40,9 +42,10 @@ describe('Registration Tests', () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'testuser',
-        display_name: 'testuser_displayname',
-        email: '9000000@sit.singaporetech.edu.sg',
+        display_name: 'Existing Username',
+        email: '9000009@sit.singaporetech.edu.sg',
         password: 'Juntest1#',
+        confirmPassword: 'Juntest1#',
         dob: '2001-04-04',
         gender: 'male',
         turnstileToken: 'BYPASS_TEST'
@@ -60,6 +63,7 @@ describe('Registration Tests', () => {
         display_name: '',
         email: '',
         password: '',
+        confirmPassword: '',
         dob: '',
         gender: '',
         turnstileToken: ''
@@ -77,6 +81,7 @@ describe('Registration Tests', () => {
         display_name: 'Invalid Email User',
         email: 'invalidemail@gmail.com',
         password: 'Juntest1#',
+        confirmPassword: 'Juntest1#',
         dob: '2001-04-04',
         gender: 'male',
         turnstileToken: 'BYPASS_TEST'
@@ -87,13 +92,50 @@ describe('Registration Tests', () => {
     }
   });
 
-  it('should fail with weak password (breached)', async () => {
+  it('should fail with mismatched password as confirm password', async () => {
+    try {
+      await axios.post(`${BACKEND_URL}/register`, {
+        username: 'mismatchpassuser',
+        display_name: 'Mismatch Pass',
+        email: '9000009@sit.singaporetech.edu.sg',
+        password: 'Juntest1#',
+        confirmPassword: 'Juntest2#',
+        dob: '2001-04-04',
+        gender: 'male',
+        turnstileToken: 'BYPASS_TEST'
+      });
+    } catch (err) {
+      expect(err.response.status).to.equal(400);
+      expect(err.response.data).to.equal('Passwords do not match.');
+    }
+  });
+
+  it('should fail with weak password (too short)', async () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'weakpassuser',
         display_name: 'Weak Pass',
-        email: '2345678@sit.singaporetech.edu.sg',
+        email: '9000009@sit.singaporetech.edu.sg',
+        password: '123',
+        confirmPassword: '123',
+        dob: '2001-04-04',
+        gender: 'male',
+        turnstileToken: 'BYPASS_TEST'
+      });
+    } catch (err) {
+      expect(err.response.status).to.equal(400);
+      expect(err.response.data).to.equal('Password must be at least 8 characters (max 64).');
+    }
+  });
+
+  it('should fail with weak password (breached)', async () => {
+    try {
+      await axios.post(`${BACKEND_URL}/register`, {
+        username: 'breachedpassuser',
+        display_name: 'Breached Pass',
+        email: '9000009@sit.singaporetech.edu.sg',
         password: 'password',
+        confirmPassword: 'password',
         dob: '2001-04-04',
         gender: 'male',
         turnstileToken: 'BYPASS_TEST'
@@ -103,6 +145,4 @@ describe('Registration Tests', () => {
       expect(err.response.data).to.equal('This password has appeared in a data breach. Please choose a different one.');
     }
   });
-
-
 });

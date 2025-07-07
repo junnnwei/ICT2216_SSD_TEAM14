@@ -488,6 +488,7 @@ exports.register = async (req, res) => {
     display_name,
     email,
     password,
+    confirmPassword,
     dob,
     gender,
     turnstileToken,
@@ -571,6 +572,11 @@ exports.register = async (req, res) => {
     return res
       .status(400)
       .send("Email must be 7digits@sit.singaporetech.edu.sg.");
+  }
+
+  // Check if Password and ConfirmPassword Matches
+  if (password !== confirmPassword) {
+    return res.status(400).send("Passwords do not match.");
   }
 
   // Password Validation Regex + Breach Detection using HaveIBeenPwned Library
