@@ -143,7 +143,7 @@ INSERT INTO user (
   username, display_name, email, password, dob, user_role_id,
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
-  'testuser', 'Test User', '2300000@sit.singaporetech.edu.sg',
+  'testuser', 'testuser', '2300000@sit.singaporetech.edu.sg',
   '$2b$10$IMon9il0NGwOiLQOmM0NCeExAiMKxoQE7mG5BjdCUFZgO7TUmgSsK',
   '2000-01-01', 1,
   0, 0, 'other', 1, 0

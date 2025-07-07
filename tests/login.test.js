@@ -3,7 +3,7 @@ const { expect } = require('chai');
 
 const BACKEND_URL = 'http://localhost:5000'; // GitHub Actions Cloud Environment
 
-describe('should be able to authenticate', () => {
+describe('Login Tests', () => {
   it('should log in with correct credentials', async () => {
     const response = await axios.post(`${BACKEND_URL}/login`, {
       email: '2300000@sit.singaporetech.edu.sg',
