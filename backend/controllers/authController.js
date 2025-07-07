@@ -679,43 +679,50 @@ exports.register = async (req, res) => {
               username,
               ip: req.ip,
             });
+            
+            // Skip if test environment
+            if (process.env.NODE_ENV === 'test') {
+              // Do nothing, skip if test env
+            }
+            
+            else {
+              // Email Verification
+              const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${verificationToken}`;
+              const mailOptions = {
+                from: "SIT&Chat Email Verification",
+                to: email,
+                subject: "Verify Your SIT&Chat Account",
+                html: `
+                  <p>Welcome ${display_name},</p>
+                  <p>Click the link below to verify your account: <a href="${verificationLink}">Verify Email</a></p>
+                  <p>This link will expire in 30 minutes. Kindly ignore this if you did not request for it.</p><br>
+                  <p>Best Regards,<br>SIT&Chat</p>
+                `,
+              };
 
-            // Email Verification
-            const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${verificationToken}`;
-            const mailOptions = {
-              from: "SIT&Chat Email Verification",
-              to: email,
-              subject: "Verify Your SIT&Chat Account",
-              html: `
-                <p>Welcome ${display_name},</p>
-                <p>Click the link below to verify your account: <a href="${verificationLink}">Verify Email</a></p>
-                <p>This link will expire in 30 minutes. Kindly ignore this if you did not request for it.</p><br>
-                <p>Best Regards,<br>SIT&Chat</p>
-              `,
-            };
-
-            transporter.sendMail(mailOptions, (error, info) => {
-              if (error) {
-                console.error("Failed to send verification email:", error);
-                logger.error(
-                  "Failed to send verification email (registration)",
-                  { error, to: email, ip: req.ip }
-                );
-                return res
-                  .status(500)
-                  .send("Failed to send verification email.");
-              }
-              console.log("Verification email sent:", info.response);
-              logger.info("Verification email sent (registration)", {
-                email,
-                username,
-                ip: req.ip,
+              transporter.sendMail(mailOptions, (error, info) => {
+                if (error) {
+                  console.error("Failed to send verification email:", error);
+                  logger.error(
+                    "Failed to send verification email (registration)",
+                    { error, to: email, ip: req.ip }
+                  );
+                  return res
+                    .status(500)
+                    .send("Failed to send verification email.");
+                }
+                console.log("Verification email sent:", info.response);
+                logger.info("Verification email sent (registration)", {
+                  email,
+                  username,
+                  ip: req.ip,
+                });
+                res.send({
+                  message:
+                    "User registered. Please check your email to verify your account.",
+                });
               });
-              res.send({
-                message:
-                  "User registered. Please check your email to verify your account.",
-              });
-            });
+            }
           }
         );
       });
