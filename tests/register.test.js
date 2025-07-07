@@ -8,7 +8,7 @@ describe('Registration Tests', () => {
     const response = await axios.post(`${BACKEND_URL}/register`, {
       username: 'registeruser',
       display_name: 'Register User',
-      email: '10000000@sit.singaporetech.edu.sg',
+      email: '1000000@sit.singaporetech.edu.sg',
       password: 'Juntest1#',
       confirmPassword: 'Juntest1#',
       dob: '2001-04-04',
