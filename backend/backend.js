@@ -58,16 +58,35 @@ const io = new Server(server, {
 // Rate Limiter
 const rateLimit = require("express-rate-limit");
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: { message: "Too many attempts, please try again later." },
-  handler: (req, res, next, options) => {
-    console.warn(`Rate limit exceeded for IP: ${req.ip}`);
-    logger.warn(`Rate limit exceeded for IP: ${req.ip}`);
-    res.status(options.statusCode).json(options.message);
-  },
-});
+// Provide exception for test environment
+let authLimiter;
+
+// If test environment, increase max count so that it doesn't restrict test cases
+if (process.env.NODE_ENV === 'test') {
+  authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 1000,
+    message: { message: "Too many attempts, please try again later." },
+    handler: (req, res, next, options) => {
+      console.warn(`Rate limit exceeded for IP: ${req.ip}`);
+      res.status(options.statusCode).json(options.message);
+    },
+  });
+}
+
+// Normal environment
+else {
+  authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: { message: "Too many attempts, please try again later." },
+    handler: (req, res, next, options) => {
+      console.warn(`Rate limit exceeded for IP: ${req.ip}`);
+      logger.warn(`Rate limit exceeded for IP: ${req.ip}`);
+      res.status(options.statusCode).json(options.message);
+    },
+  });
+}
 
 app.use(express.json({ limit: "10mb" }));
 

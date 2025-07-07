@@ -19,9 +19,9 @@ describe('Registration Tests', () => {
     expect(response.data.message).to.equal('User registered. Please check your email to verify your account.');
   });
 
-  it('should NOT be able to register a new account with an existing email even with unique username and secure password', async () => {
+  it('should fail to register a new account with an existing email even with unique username and secure password', async () => {
     try {
-      const response = await axios.post(`${BACKEND_URL}/register`, {
+      await axios.post(`${BACKEND_URL}/register`, {
         username: 'uniqueusername',
         display_name: 'testuser_displayname',
         email: '2300000@sit.singaporetech.edu.sg',
@@ -35,4 +35,74 @@ describe('Registration Tests', () => {
         expect(err.response.data).to.equal("Email already exists.");
     }
   });
+
+  it('should fail to register a new account with an existing username even with unique email and secure password', async () => {
+    try {
+      await axios.post(`${BACKEND_URL}/register`, {
+        username: 'testuser',
+        display_name: 'testuser_displayname',
+        email: '9000000@sit.singaporetech.edu.sg',
+        password: 'Juntest1#',
+        dob: '2001-04-04',
+        gender: 'male',
+        turnstileToken: 'BYPASS_TEST'
+      }, { timeout: 10000 }); // Axios timeout
+    } catch (err) {
+        expect(err.response.status).to.equal(409);
+        expect(err.response.data).to.equal("Username already exists.");
+    }
+  });
+
+  it('should fail if required fields are missing', async () => {
+    try {
+      await axios.post(`${BACKEND_URL}/register`, {
+        username: '',
+        display_name: '',
+        email: '',
+        password: '',
+        dob: '',
+        gender: '',
+        turnstileToken: ''
+      }, { timeout: 10000 }); // Axios timeout
+    } catch (err) {
+        expect(err.response.status).to.equal(400);
+        expect(err.response.data).to.equal("Please fill in all required fields.");
+    }
+  });
+
+  it('should fail with invalid email format', async () => {
+    try {
+      await axios.post(`${BACKEND_URL}/register`, {
+        username: 'invalidemailuser',
+        display_name: 'Invalid Email User',
+        email: 'invalidemail@gmail.com',
+        password: 'Juntest1#',
+        dob: '2001-04-04',
+        gender: 'male',
+        turnstileToken: 'BYPASS_TEST'
+      });
+    } catch (err) {
+      expect(err.response.status).to.equal(400);
+      expect(err.response.data).to.equal('Email must be 7digits@sit.singaporetech.edu.sg.');
+    }
+  });
+
+  it('should fail with weak password (breached)', async () => {
+    try {
+      await axios.post(`${BACKEND_URL}/register`, {
+        username: 'weakpassuser',
+        display_name: 'Weak Pass',
+        email: '2345678@sit.singaporetech.edu.sg',
+        password: 'password',
+        dob: '2001-04-04',
+        gender: 'male',
+        turnstileToken: 'BYPASS_TEST'
+      });
+    } catch (err) {
+      expect(err.response.status).to.equal(400);
+      expect(err.response.data).to.equal('This password has appeared in a data breach. Please choose a different one.');
+    }
+  });
+
+
 });
