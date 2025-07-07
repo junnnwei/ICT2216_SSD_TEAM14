@@ -7,12 +7,26 @@
   "devDependencies": {
     "axios": "^1.10.0",
     "chai": "^4.5.0",
-    "chromedriver": "^138.0.1",
-    "mocha": "^11.7.1",
-    "selenium-webdriver": "^4.34.0"
+    "mocha": "^11.7.1"
   },
   "dependencies": {
     "axios-cookiejar-support": "^6.0.3",
     "tough-cookie": "^5.1.2"
-  }
+  },
+  "description": "Follow these steps to set up the project on your local machine:",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/junnnwei/ICT2216_SSD_TEAM14.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/junnnwei/ICT2216_SSD_TEAM14/issues"
+  },
+  "homepage": "https://github.com/junnnwei/ICT2216_SSD_TEAM14#readme"
 }
