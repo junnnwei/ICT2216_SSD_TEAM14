@@ -682,7 +682,11 @@ exports.register = async (req, res) => {
             
             // Skip if test environment
             if (process.env.NODE_ENV === 'test') {
-              // Do nothing, skip if test env
+              // For test env, assume mail sent and return same response as per normal
+              res.send({
+                  message:
+                    "User registered. Please check your email to verify your account.",
+                });
             }
             
             else {
