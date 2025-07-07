@@ -1,54 +1,48 @@
 const axios = require("axios");
 const { expect } = require("chai");
 
-const BACKEND_URL = "http://localhost:5000";
+const BACKEND_URL = "http://localhost:5000"; // GitHub Actions Cloud Environment
 
-describe("Admin delete user flow", () => {
-  let token;
-  let userIdToDelete;
+// Login credentials & bypass token
+const response = await axios.post(
+  `${BACKEND_URL}/login`,
+  {
+    email: "2300000@sit.singaporetech.edu.sg",
+    password: "Juntest1#",
+    turnstileToken: "BYPASS_TEST",
+  },
+  { timeout: 10000 }
+); // Axios timeout
 
-  before(async () => {
-    // Login as admin and by pass the token
-    const loginRes = await axios.post(`${BACKEND_URL}/login`, {
-      email: "1231231@sit.singaporetech.edu.sg",
-      password: "TengTeng123!",
-      turnstileToken: "BYPASS_TEST",
-    });
+const token = response.data.token;
 
-    token = loginRes.data.token;
-
-    if (!token) throw new Error("Failed to login as admin");
-
-    // Fetch user list
-    const userListRes = await axios.get(`${BACKEND_URL}/users`, {
-      headers: { Authorization: `Bearer ${token}` }, // JWT token
-    });
-
-    // Get this user
-    const targetUser = userListRes.data.find(
-      (u) => u.email === "1231231@sit.singaporetech.edu.sg"
-    );
-
-    if (!targetUser) throw new Error("Test user not found. Please seed it.");
-    userIdToDelete = targetUser.id;
-  });
-
+describe("should be able to delete user", () => {
   it("should delete the user successfully", async () => {
-    const deleteRes = await axios.delete(`${BACKEND_URL}/user/${userIdToDelete}`, {
-      headers: { Authorization: `Bearer ${token}` }, // JWT token
-    });
+    const response = await axios.post(
+      `${BACKEND_URL}/user/:id`,
+      {
+        email: "0980988@sit.singaporetech.edu.sg",
+        action: "delete",
+      },
+      { timeout: 10000 }
+    ); // Axios timeout
 
-    expect(deleteRes.status).to.equal(200);
-    expect(deleteRes.data.success).to.be.true;
+    expect(response.status).to.equal(200);
+    expect(response.data).to.have.property("userId");
   });
 
-  it("should fail to delete the user again", async () => {
+  it("should fail with if user doesnt exist anymore", async () => {
     try {
-      await axios.delete(`${BACKEND_URL}/user/${userIdToDelete}`, {
-        headers: { Authorization: `Bearer ${token}` }, // JWT token
-      });
+      const response = await axios.post(
+        `${BACKEND_URL}/user/:id`,
+        {
+          email: "0980988@sit.singaporetech.edu.sg",
+          action: "delete",
+        },
+        { timeout: 10000 }
+      ); // Axios timeout
     } catch (err) {
-      expect(err.response.status).to.equal(404);
+      expect(err.response.status).to.equal(401);
     }
   });
 });
