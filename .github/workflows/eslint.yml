@@ -36,7 +36,7 @@ jobs:
         run: npx eslint . --format @microsoft/eslint-formatter-sarif --output-file reports/eslint-results-backend.sarif || true
 
       - name: Debug ESLint Output
-        run: cat reports/eslint-results.sarif || echo "No SARIF report generated"
+        run: cat reports/eslint-results-backend.sarif || echo "No SARIF report generated"
 
       - name: Upload SARIF report
         uses: github/codeql-action/upload-sarif@v3
@@ -76,7 +76,7 @@ jobs:
         run: npx eslint . --format @microsoft/eslint-formatter-sarif --output-file reports/eslint-results-frontend.sarif || true
 
       - name: Debug ESLint Output
-        run: cat reports/eslint-results.sarif || echo "No SARIF report generated"
+        run: cat reports/eslint-results-frontend.sarif || echo "No SARIF report generated"
 
       - name: Upload SARIF report
         uses: github/codeql-action/upload-sarif@v3
