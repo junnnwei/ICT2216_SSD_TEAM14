@@ -16,6 +16,6 @@ module.exports = {
   },
   plugins: ['react'],
   rules: {
-    // customize here if needed
+    "react/prop-types": "off"
   },
 };
