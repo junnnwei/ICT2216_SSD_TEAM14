@@ -11,7 +11,7 @@ describe("Ban A User Test", () => {
   // Admin login & bypass Turnstile for testing before running tests
   before(async () => {
     const senderLogin = await axios.post(`${BASE_URL}/login`, {
-      email: "1234567@sit.singaporetech.edu.sg",
+      email: "2302193@sit.singaporetech.edu.sg",
       password: "TengTeng123!",
       turnstileToken: "BYPASS_TEST",
     });
@@ -21,7 +21,7 @@ describe("Ban A User Test", () => {
     // Target user to ban/unban
     const allUsers = await axios.get(`${BASE_URL}/users`);
     const receiver = allUsers.data.find(
-      (u) => u.email === "2302193@sit.singaporetech.edu.sg"
+      (u) => u.email === "1234567@sit.singaporetech.edu.sg"
     );
     if (!receiver) throw new Error("Receiver not found");
     receiverId = receiver.id;
