@@ -171,7 +171,7 @@ INSERT INTO user (
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
   'admin', 'admin', '1234567@sit.singaporetech.edu.sg',
-  'TengTeng123!',
+  '$2b$10$bdhcNvrDN574uB3vbBkhJ.ecdrMtgarXj9N179JCqZVlgO/BtdSm2',
   '2001-12-01', 1,
   0, 0, 'female', 1, 0
 );
