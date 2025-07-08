@@ -140,7 +140,7 @@ CREATE TABLE user (
 );
 
 INSERT INTO user (
-  username, display_name, email, password, dob, user_role_id,
+  username, display_name, email, password, dob, user_role,
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
   'testuser', 'testuser', '2300000@sit.singaporetech.edu.sg',
@@ -150,7 +150,7 @@ INSERT INTO user (
 );
 
 INSERT INTO user (
-  username, display_name, email, password, dob, user_role_id,
+  username, display_name, email, password, dob, user_role,
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
   'hiewtest', 'hiewtest', '1231231@sit.singaporetech.edu.sg',
@@ -167,7 +167,7 @@ DELETE FROM user WHERE username = 'admin';
 
 
 INSERT INTO user (
-  username, display_name, email, password, dob, user_role_id,
+  username, display_name, email, password, dob, user_role,
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
   'admin', 'admin', '1234567@sit.singaporetech.edu.sg',
@@ -179,7 +179,7 @@ INSERT INTO user (
 
 
 INSERT INTO user (
-  username, display_name, email, password, dob, user_role_id,
+  username, display_name, email, password, dob, user_role,
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
   'hiewtesting', 'hiewtesting', '2302193@sit.singaporetech.edu.sg',
