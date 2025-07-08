@@ -170,15 +170,18 @@ INSERT INTO user (
   0, 0, 'female', 1, 0
 );
 
--- INSERT INTO user (
---   username, display_name, email, password, dob, user_role_id,
---   is_premium, is_banned, gender, is_verified, totp_enabled
--- ) VALUES (
---   'hiewtest', 'hiewtest', '2302193@sit.singaporetech.edu.sg',
---   'TengTeng123!',
---   '2001-12-1', 1,
---   0, 0, 'female', 1, 0
--- );
+DELETE FROM user WHERE username = 'hiewtest';
+
+
+INSERT INTO user (
+  username, display_name, email, password, dob, user_role_id,
+  is_premium, is_banned, gender, is_verified, totp_enabled
+) VALUES (
+  'hiewtest', 'hiewtest', '2302193@sit.singaporetech.edu.sg',
+  'TengTeng123!',
+  '2001-12-1', 1,
+  0, 0, 'female', 1, 0
+);
 
 CREATE TABLE IF NOT EXISTS user_feature (
   id INT AUTO_INCREMENT PRIMARY KEY,

@@ -12,8 +12,11 @@ describe("Send A Friend Request Test", () => {
   before(async () => {
     // Sender login
     const senderLogin = await axios.post(`${BASE_URL}/login`, {
-      email: "2302193@sit.singaporetech.edu.sg",
-      password: "TengTeng123!",
+      // email: "2302193@sit.singaporetech.edu.sg",
+      // password: "TengTeng123!",
+
+      email: "2300000@sit.singaporetech.edu.sg",
+      password: "Juntest1#",
       turnstileToken: "BYPASS_TEST",
     });
     senderToken = senderLogin.data.token;
@@ -22,7 +25,7 @@ describe("Send A Friend Request Test", () => {
     // Target user to send friend request to this ID
     const allUsers = await axios.get(`${BASE_URL}/users`);
     const receiver = allUsers.data.find(
-      (u) => u.email === "2300000@sit.singaporetech.edu.sg"
+      (u) => u.email === "2302193@sit.singaporetech.edu.sg"
     );
     if (!receiver) throw new Error("Receiver not found");
     receiverId = receiver.id;
