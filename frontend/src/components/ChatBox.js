@@ -64,6 +64,8 @@ const ChatBox = ({
       if (socketRef && socketRef.current) {
         socketRef.current.emit("send_message", payload);
       }
+
+      console.log(payload);
       setNewMessage("");
       // if (loadMessages) loadMessages();
       if (loadChatList) loadChatList();
