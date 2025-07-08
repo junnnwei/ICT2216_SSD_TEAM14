@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { API_BASE } from "../utils/api";

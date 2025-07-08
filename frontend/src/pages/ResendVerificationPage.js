@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { API_BASE } from "../utils/api";
 
 const ResendVerificationPage = () => {

@@ -66,7 +66,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
         } else if (data?.message === "CAPTCHA verification failed.") {
           setError("CAPTCHA Failed. Please try again.");
         } else if (data?.message === "Please verify your email before logging in.") {
-          setError(<>Email pending verification. Didn't receive it?<br/><br/><Link to="/resend-verification" className="link-glow">Resend Verification</Link></>);
+          setError(<>Email pending verification. Didn&apos;t receive it?<br/><br/><Link to="/resend-verification" className="link-glow">Resend Verification</Link></>);
          } else if (data?.message?.startsWith("Account locked")) {
           setError(data.message);
         } else {
@@ -180,7 +180,7 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
         <button type="submit">Login</button>
       </form>
       <p>
-        Don't have an account? <a href="/register">Register here</a>
+        Don&apos;t have an account? <a href="/register">Register here</a>
       </p>
       <p>
         Forgotten your password? <a href="/forgotpassword">Reset password</a>

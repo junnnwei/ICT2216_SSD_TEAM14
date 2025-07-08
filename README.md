@@ -2,6 +2,12 @@
 
 Follow these steps to set up the project on your local machine:
 
+# Requirements
+* React v19.1.0 or higher
+* Node v22.16 or higher
+
+❗ Please adhere to these requirements!
+
 ## 1. Clone Environment File
 
 Copy the example environment file:

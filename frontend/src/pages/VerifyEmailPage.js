@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import "../styles/VerifyEmailPage.css";

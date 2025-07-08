@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import logoutIcon from "../assets/log-out.svg";
@@ -10,8 +10,6 @@ const AdminPage = ({
   userId,
   userIsAdmin,
   setUserId,
-  setUserIsAdmin,
-  setIsFullyAuthenticated,
 }) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);

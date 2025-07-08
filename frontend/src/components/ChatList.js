@@ -1,6 +1,3 @@
-import React from "react";
-import he from "he";
-
 const ChatList = ({ selectedChatId, chatList, onSelect }) => {
   return (
     <div className="chat-list">

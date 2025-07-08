@@ -1,5 +1,5 @@
 /* Initialize Database Parameters */
-
+const logger = require("./logger");
 const mysql = require("mysql2");
 const db = mysql.createConnection({
   user: process.env.DB_USER,

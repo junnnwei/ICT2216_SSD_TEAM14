@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import ChatList from "../components/ChatList";
 import ChatBox from "../components/ChatBox";
@@ -31,7 +31,6 @@ const MainChatPage = ({
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedChatName, setSelectedChatName] = useState(null);
-  const [selectedChatType, setSelectedChatType] = useState(null);
   const [selectedChatUserId, setSelectedChatUserId] = useState(null);
 
   // Manage popups
@@ -366,7 +365,6 @@ useEffect(() => {
     setSelectedChatId(chat_id);   // Mark the new selection
     chatIdRef.current = chat_id;  // Track this chat for race detection
     setSelectedChatName(chat ? chat.chat_name : null);
-    setSelectedChatType(chat.chat_type_id);
     setSelectedChatUserId(chat.user_id);
 
     const peerId = chat.user_id;

@@ -101,6 +101,8 @@ app.use(
 app.use(cookieParser());
 
 // Global error handler for uncaught backend exceptions
+// Keep 'next' in signature for Express to recognize it as an error handler
+// Ignore this error in ESLint
 app.use((err, req, res, next) => {
   logger.error("Unhandled error occurred", {
     error: err.message,
@@ -115,16 +117,6 @@ app.use((err, req, res, next) => {
 server.listen(5000, () => {
   console.log(`Server running on port`, PORT);
 });
-
-// String Sanitization (Guard against XSS)
-function sanitizeText(input) {
-  return input
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 // WebSocket Portion
 io.on("connection", (socket) => {

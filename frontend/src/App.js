@@ -18,12 +18,10 @@ import AdminLogsPage from "./pages/AdminLogsPage";
 import PaymentSuccess from "./components/PaymentSuccess";
 
 import {
-  BrowserRouter as Router,
   Routes,
   Route,
   Navigate,
   Outlet,
-  useNavigate,
 } from "react-router-dom";
 import axios from "axios";
 import { fetchWithAuth } from "./utils/fetchWithAuth";
