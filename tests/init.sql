@@ -160,6 +160,9 @@ INSERT INTO user (
 );
 
 
+DELETE FROM user WHERE username = 'admin';
+
+
 INSERT INTO user (
   username, display_name, email, password, dob, user_role_id,
   is_premium, is_banned, gender, is_verified, totp_enabled
@@ -170,7 +173,6 @@ INSERT INTO user (
   0, 0, 'female', 1, 0
 );
 
-DELETE FROM user WHERE username = 'hiewtest';
 
 
 INSERT INTO user (
