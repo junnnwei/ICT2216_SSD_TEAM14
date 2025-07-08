@@ -193,7 +193,7 @@ INSERT INTO user (
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
   'userT', 'userT', '1098765@sit.singaporetech.edu.sg',
-  'TengTeng123!'  '2000-01-01', 1,
+  'TengTeng123!', '2000-01-01', 1,
   0, 0, 'other', 1, 0
 );
 
