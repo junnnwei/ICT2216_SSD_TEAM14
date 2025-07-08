@@ -5,6 +5,10 @@ on:
     branches:
       - backend-controller-refactor
 
+permissions:
+  contents: read
+  security-events: write
+  
 jobs:
   eslint-backend:
     runs-on: ubuntu-latest
