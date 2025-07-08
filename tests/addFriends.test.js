@@ -22,7 +22,7 @@ describe("Send A Friend Request Test", () => {
     // Target user to send friend request to this ID
     const allUsers = await axios.get(`${BASE_URL}/users`);
     const receiver = allUsers.data.find(
-      (u) => u.email === "2301839@sit.singaporetech.edu.sg"
+      (u) => u.email === "2300000@sit.singaporetech.edu.sg"
     );
     if (!receiver) throw new Error("Receiver not found");
     receiverId = receiver.id;
