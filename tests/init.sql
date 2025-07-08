@@ -171,7 +171,7 @@ INSERT INTO user (
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
   'admin', 'admin', '1234567@sit.singaporetech.edu.sg',
-  'TengTeng123!',
+  '$2b$10$.ZQAI2Z9t.oxMEvYyXmAA.6di5mGsGMcjuDjqOPsu.GusdDErX3c.',
   '2001-12-1', 1,
   0, 0, 'female', 1, 0
 );
@@ -183,7 +183,7 @@ INSERT INTO user (
   is_premium, is_banned, gender, is_verified, totp_enabled
 ) VALUES (
   'hiewtesting', 'hiewtesting', '2302193@sit.singaporetech.edu.sg',
-  'TengTeng123!',
+  '$2b$10$.ZQAI2Z9t.oxMEvYyXmAA.6di5mGsGMcjuDjqOPsu.GusdDErX3c.',
   '2001-12-1', 1,
   0, 0, 'female', 1, 0
 );
