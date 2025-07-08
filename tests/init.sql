@@ -145,7 +145,7 @@ INSERT INTO user (
 ) VALUES (
   'testuser', 'testuser', '2300000@sit.singaporetech.edu.sg',
   '$2b$10$IMon9il0NGwOiLQOmM0NCeExAiMKxoQE7mG5BjdCUFZgO7TUmgSsK',
-  '2000-01-01', 2,
+  '2000-01-01', 1,
   0, 0, 'other', 1, 0
 );
 
@@ -186,6 +186,25 @@ INSERT INTO user (
   '$2b$10$.ZQAI2Z9t.oxMEvYyXmAA.6di5mGsGMcjuDjqOPsu.GusdDErX3c.',
   '2001-12-01', 1,
   0, 0, 'female', 1, 0
+);
+
+INSERT INTO user (
+  username, display_name, email, password, dob, user_role_id,
+  is_premium, is_banned, gender, is_verified, totp_enabled
+) VALUES (
+  'userT', 'userT', '1098765@sit.singaporetech.edu.sg',
+  'TengTeng123!'  '2000-01-01', 1,
+  0, 0, 'other', 1, 0
+);
+
+INSERT INTO user (
+  username, display_name, email, password, dob, user_role_id,
+  is_premium, is_banned, gender, is_verified, totp_enabled
+) VALUES (
+  'userTest', 'userTest', '0987654@sit.singaporetech.edu.sg',
+  'TengTeng123!',
+  '2000-01-01', 2,
+  0, 0, 'other', 1, 0
 );
 
 CREATE TABLE IF NOT EXISTS user_feature (
