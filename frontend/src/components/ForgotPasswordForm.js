@@ -43,13 +43,9 @@ const ForgotPasswordForm = () => {
       setSubmitted(true);
       setError("");
     }
-      //resetpassword page will be redirected from users email
-        // setTimeout(() => {
-        //   navigate("/resetpassword");
-        // }, 2500); // Timeout to redirect to reset password page
-
+   
     } catch (err) {
-       console.error("Network or server error:", err); // For debugging
+       console.error("Network or server error:", err);
        setSubmitted(true); 
     }
   };
