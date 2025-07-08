@@ -306,7 +306,7 @@ exports.retrieveBlob = (req, res) => {
 
       return res.json(blob); // Send full blob (ciphertext, salt, iv, kdf, version)
 
-    } catch (parseError) {
+    } catch {
       return res
         .status(500)
         .json({ message: "Malformed vault blob in database." });

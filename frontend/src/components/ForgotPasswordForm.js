@@ -1,5 +1,3 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import "../styles/ForgotPasswordPage.css";
 import { API_BASE } from "../utils/api";
@@ -10,8 +8,6 @@ const ForgotPasswordForm = () => {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
-
-  const navigate = useNavigate();
 
   const handleEmail = async (e) => {
     const value = e.target.value;

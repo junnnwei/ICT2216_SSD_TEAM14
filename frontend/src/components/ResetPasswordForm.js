@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import "../styles/ResetPasswordPage.css";
@@ -30,7 +30,7 @@ const ChangePassword = () => {
           alert(data.message || "Reset link expired or invalid.");
           setTimeout(() => navigate("/forgotpassword"), 3000);
         }
-      } catch (err) {
+      } catch {
         alert("Error verifying reset link.");
         navigate("/forgotpassword");
       }
@@ -49,8 +49,7 @@ const ChangePassword = () => {
       return;
     }
 
-    // const userId = localStorage.getItem("userId");
-try{
+  try {
     const res = await fetch(`${API_BASE}/resetpassword`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -64,7 +63,7 @@ try{
       setMessage("Password has been updated. Redirecting to login page...");
       setTimeout(() => navigate("/login"), 2000);
     }
-    } catch (err) {
+    } catch {
       setError("Something went wrong.");
     }
   };

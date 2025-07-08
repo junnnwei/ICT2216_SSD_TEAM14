@@ -1,16 +1,19 @@
 const db = require("../dbConnection");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const { v4: uuidv4 } = require("uuid");
 const axios = require("axios");
 const { pwnedPassword } = require("hibp");
 const redis = require("../redis");
+const { logoutHelper } = require("../logoutHelper");
 const logger = require("../logger");
 const fs = require("fs");
 const nodemailer = require("nodemailer");
 
 const saltRounds = 10;
 const { FRONTEND_BASE_URL } = require("../config");
+const { normalize } = require("path");
 const SECUREFLAG = process.env.SECURE;
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 const user_role_id = 2;
@@ -18,6 +21,11 @@ const lock_threshold = 5;
 const lock_window = 5;
 const lock_duration = 60;
 
+const csrfToken = crypto.randomBytes(32).toString("hex");
+const normalizeIp = (ip) => {
+  if (ip === "::1") return "127.0.0.1";
+  return ip;
+};
 // Helper functions (move to utils if needed)
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
@@ -344,12 +352,11 @@ exports.login = async (req, res) => {
 
 exports.refreshToken = async (req, res) => {
   const refreshToken = req.cookies.refresh_token;
-  // const userIP =
-  //   req.ip || req.headers["x-forwarded-for"] || req.connection.remoteAddress;
+  let userIp = req.ip;
+  userIp = normalizeIp(userIp);
 
-  // For deployment, use req.headers["x-forwarded-for"] or req.connection.remoteAddress
-  const userIp = req.ip;
   console.log("Refresh token called");
+
   if (!refreshToken) {
     console.warn("No refresh token cookie");
     return res.sendStatus(401);
@@ -361,21 +368,20 @@ exports.refreshToken = async (req, res) => {
     async (err, decoded) => {
       if (err || !decoded.jti) {
         console.warn("JWT invalid or expired:", err?.message);
-        return res.sendStatus(403); // Invalid or malformed token
+         return res.sendStatus(403);
+      }
+      
+      if (decoded.ip !== userIp) {
+        console.warn(`IP mismatch: expected ${decoded.ip}, got JIBAI ${userIp}`);
+        return res.sendStatus(403);
       }
 
-      if (decoded.ip !== userIp) {
-        console.warn(`IP mismatch: expected ${decoded.ip}, got ${userIp}`);
-        return res
-          .status(403)
-          .json({ message: "Invalid session or IP mismatch." });
-      }
       console.log("JWT decoded:", decoded);
       const oldJti = decoded.jti;
       const userId = decoded.id;
 
       try {
-        // Step 1: Check old token validity in Redis
+        // Step 1: Check old refresh token in Redis
         const storedValue = await redis.get(`refresh:${oldJti}`);
         if (!storedValue) {
           console.warn("No matching JTI in Redis for:", oldJti);
@@ -383,20 +389,22 @@ exports.refreshToken = async (req, res) => {
         }
 
         const { userId: storedUserId, rememberMe } = JSON.parse(storedValue);
-        console.log("Redis returned:", storedUserId, "RememberMe:", rememberMe);
         if (parseInt(storedUserId) !== userId) {
           console.warn("Redis userId mismatch");
           return res.sendStatus(403);
         }
 
-        // Step 2: Invalidate old token
+        // Step 2: Invalidate old refresh and CSRF tokens
         await redis.del(`refresh:${oldJti}`);
+        await redis.del(`csrf:${oldJti}`);
 
-        // Step 3: Generate new refresh token
+        // Step 3: Generate new refresh token + CSRF token
         const newJti = uuidv4();
         const newRefreshTokenExpirySeconds = rememberMe
           ? 7 * 24 * 60 * 60
-          : 60 * 60; // 7 days or 1 hour
+          : 60 * 60;
+
+        const newCsrfToken = crypto.randomBytes(32).toString("hex");
 
         const newRefreshToken = jwt.sign(
           {
@@ -405,20 +413,24 @@ exports.refreshToken = async (req, res) => {
             role: decoded.role,
             isPremium: decoded.isPremium,
             jti: newJti,
-            rememberMe, // Optional but helpful
+            rememberMe,
             ip: userIp,
           },
           process.env.JWT_REFRESH_SECRET,
           { expiresIn: newRefreshTokenExpirySeconds }
         );
 
-        // Step 4: Store new refresh token with metadata
+        // Step 4: Store new refresh token + CSRF token in Redis
         await redis.set(
           `refresh:${newJti}`,
           JSON.stringify({ userId, rememberMe }),
           { EX: newRefreshTokenExpirySeconds }
         );
 
+        await redis.set(`csrf:${newJti}`, newCsrfToken, {
+          EX: newRefreshTokenExpirySeconds,
+        });
+        console.log("New refresh token and CSRF token stored in Redis");
         // Step 5: Generate new access token
         const newAccessToken = jwt.sign(
           {
@@ -428,7 +440,7 @@ exports.refreshToken = async (req, res) => {
             isPremium: decoded.isPremium,
           },
           process.env.JWT_ACCESSE_SECRET,
-          { expiresIn: "1m" } // 1 minute access token
+          { expiresIn: "1m" }
         );
 
         // Step 6: Set new cookies
@@ -436,7 +448,7 @@ exports.refreshToken = async (req, res) => {
           httpOnly: true,
           secure: SECUREFLAG,
           sameSite: "Strict",
-          maxAge: 60 * 1000,
+          maxAge: 1 * 1000,
         });
 
         const cookieOptions = {
@@ -452,8 +464,13 @@ exports.refreshToken = async (req, res) => {
 
         res.cookie("refresh_token", newRefreshToken, cookieOptions);
 
-        res.json({ message: "Access token refreshed" });
-        console.log("Access token refreshed & cookies updated");
+        // Step 7: Send new CSRF token in response
+        res.json({
+          message: "Access token refreshed",
+          csrf_token: newCsrfToken, // 👈 returned to frontend
+        });
+
+        console.log("Access token & CSRF token refreshed");
       } catch (error) {
         console.error("Error during refresh-token:", error);
         res.sendStatus(500);
@@ -568,7 +585,7 @@ exports.register = async (req, res) => {
   }
 
   // Email format validation
-  const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+  const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
   if (!emailRegex.test(email)) {
     return res
       .status(400)
@@ -1123,7 +1140,7 @@ exports.resendVerification = (req, res) => {
   const { email } = req.body;
 
   // Validate: must be SIT email (7-digit number)
-  const sitEmailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+  const sitEmailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
 
   if (!email || !sitEmailRegex.test(email.trim())) {
     return res.status(400).send("Invalid email format.");

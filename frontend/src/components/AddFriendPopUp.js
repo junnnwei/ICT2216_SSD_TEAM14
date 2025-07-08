@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
@@ -81,7 +81,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
       const filteredResults = users.filter((user) => user.id !== currentUserId);
 
       setSearchResults(filteredResults);
-    } catch (error) {
+    } catch {
       alert("Search failed.");
     } finally {
       setLoading(false);
@@ -105,7 +105,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
       const pending = await fetchPendingRequests();
       setPendingRequests(pending.sent);
       setIncomingRequests(pending.received);
-    } catch (error) {
+    } catch {
       alert("Failed to send request");
     } finally {
       setLoading(false);
@@ -128,7 +128,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
       const pending = await fetchPendingRequests();
       setPendingRequests(pending.sent);
       setIncomingRequests(pending.received);
-    } catch (error) {
+    } catch {
       alert("Failed to cancel request");
     } finally {
       setLoading(false);

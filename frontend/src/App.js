@@ -1,6 +1,4 @@
-import { useState, useEffect } from "react";
-import { useRef, useCallback } from "react";
-import { useLocation } from "react-router-dom";
+import { useState, useEffect, useRef, useCallback } from "react";
 import "./App.css";
 import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -18,12 +16,11 @@ import AdminLogsPage from "./pages/AdminLogsPage";
 import PaymentSuccess from "./components/PaymentSuccess";
 
 import {
-  BrowserRouter as Router,
+  useLocation,
   Routes,
   Route,
   Navigate,
   Outlet,
-  useNavigate,
 } from "react-router-dom";
 import axios from "axios";
 import { fetchWithAuth } from "./utils/fetchWithAuth";
@@ -39,6 +36,8 @@ function App() {
   const [setupToken, setSetupToken] = useState(null);
   const [totpToken, setTotpToken] = useState(null);
   const [vaultKeys, setVaultKeys] = useState(null);
+
+  
 
   // interaction tracking
   const INACTIVITY_LIMIT = 15 * 60 * 1000; // 15 mins
@@ -68,6 +67,33 @@ function App() {
       "/verifyemail",
       "/resend-verification",
     ].includes(path);
+
+
+  useEffect(() => {
+  const earlyInit = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/refresh-token`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.csrf_token) {
+          window.csrfToken = data.csrf_token;
+          console.log("✅ CSRF initialized from refresh-token:", window.csrfToken);
+        }
+      } else {
+        console.warn("⚠️ Failed to refresh tokens on app init");
+      }
+    } catch (err) {
+      console.error("❌ CSRF fetch error:", err);
+    }
+  };
+
+  earlyInit();
+}, []);
+
 
   useEffect(() => {
     const fetchUser = async () => {

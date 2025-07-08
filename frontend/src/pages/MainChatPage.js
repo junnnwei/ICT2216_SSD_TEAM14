@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import ChatList from "../components/ChatList";
 import ChatBox from "../components/ChatBox";
@@ -31,7 +31,6 @@ const MainChatPage = ({
   // To track selected chat
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [selectedChatName, setSelectedChatName] = useState(null);
-  const [selectedChatType, setSelectedChatType] = useState(null);
   const [selectedChatUserId, setSelectedChatUserId] = useState(null);
 
   // Manage popups
@@ -58,13 +57,38 @@ const MainChatPage = ({
 
 //For premium users
 const location = useLocation();
+
+/*
+useEffect(() => {
+  const refreshCsrf = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/refresh-token`, {
+        method: "POST",
+        credentials: "include"
+      });
+      const data = await res.json();
+      if (data.csrf_token) {
+        window.csrfToken = data.csrf_token;
+        console.log("Refreshed CSRF token on MainChatPage:", data.csrf_token);
+      } else {
+        console.warn("Failed to refresh CSRF token");
+      }
+    } catch (err) {
+      console.error("Error refreshing CSRF token:", err);
+    }
+  };
+
+  refreshCsrf();
+}, []);
+*/
+
 useEffect(() => {
   const params = new URLSearchParams(location.search);
   
   if (currentUserId) {
     console.log("Fetching user premium status for:", currentUserId);
     
-    fetch(`${API_BASE}/user/${currentUserId}`, {
+    fetchWithAuth(`${API_BASE}/user/${currentUserId}`, {
       method: "GET",
       credentials: "include",
     })
@@ -145,10 +169,6 @@ useEffect(() => {
             console.warn("Missing AES key for chat", msg.chat_id);
             return;
           }
-          
-          // console.log("msg.sender_id:", msg.sender_id);
-          // console.log("currentUserId:", currentUserId);
-          // console.log("vaultKeys.ecdsaPublicKey:", vaultKeys.ecdsaPublicKey);
           
           // WebSocket Receive: Digital Signature Verification
           const peerECDSAKey =
@@ -243,7 +263,7 @@ useEffect(() => {
   };
 
   const loadChatList = () => {
-    fetch(`${API_BASE}/chats/${currentUserId}`)
+    fetchWithAuth(`${API_BASE}/chats/${currentUserId}`)
       .then((res) => res.json())
       .then((data) => setChatList(data))
       .catch((err) => console.error("Failed to fetch chats", err))
@@ -366,7 +386,6 @@ useEffect(() => {
     setSelectedChatId(chat_id);   // Mark the new selection
     chatIdRef.current = chat_id;  // Track this chat for race detection
     setSelectedChatName(chat ? chat.chat_name : null);
-    setSelectedChatType(chat.chat_type_id);
     setSelectedChatUserId(chat.user_id);
 
     const peerId = chat.user_id;
@@ -374,12 +393,6 @@ useEffect(() => {
     if (!getAESKey(chat_id)) {
       const res = await fetchWithAuth(`${API_BASE}/user/${peerId}/pubkeys`);
       const { ecdh, ecdsa } = await res.json();
-
-      // console.log(ecdh);
-      // console.log(ecdsa);
-
-      // console.log(fromBase64(ecdh));
-      // console.log(fromBase64(ecdsa));
 
       // Public keys were exported via 'spki' in VaultSetup.js
       const peerECDHPubKey = await crypto.subtle.importKey(
@@ -399,13 +412,6 @@ useEffect(() => {
       );
 
       const aesKey = await deriveAESKeyFromECDH(vaultKeys.ecdhPrivateKey, peerECDHPubKey);
-      // console.log(aesKey);
-
-      // const rawECDH = await crypto.subtle.exportKey("pkcs8", vaultKeys.ecdhPrivateKey);
-      // console.log("[While entering chat] ECDH:", Array.from(new Uint8Array(rawECDH)));
-
-      // const rawAES = await crypto.subtle.exportKey("raw", aesKey);
-      // console.log("Derived AES for chat", chat_id, ":", Array.from(new Uint8Array(rawAES)));
 
       setAESKey(chat_id, aesKey);
       setPeerECDSAPub(peerId, peerECDSAPubKey);

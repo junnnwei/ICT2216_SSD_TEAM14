@@ -4,11 +4,17 @@ const jwt = require("jsonwebtoken");
 const { v4: uuidv4 } = require("uuid");
 const redis = require("../redis");
 const logger = require("../logger");
+const crypto = require("crypto");
 
 const SECUREFLAG = process.env.SECURE;
 const totp_lock_threshold = 3;
 const totp_lock_window = 5;
 const totp_lock_duration = 60;
+
+// Utility function to generate a CSRF token
+const generateCsrfToken = () => {
+  return crypto.randomBytes(32).toString("hex");
+};
 
 // Utility function to normalize IP addresses for development
 // This is useful for local development where IPv6 localhost (::1) needs to be treated as 127.0.0.1
@@ -170,7 +176,7 @@ exports.totpVerify = (req, res) => {
 
 exports.totpVerifyLogin = (req, res) => {
   const authHeader = req.headers.authorization;
-  const token = authHeader && authHeader.split(" ")[1];
+  const token = authHeader?.split(" ")[1];
   const userToken = req.body.token;
 
   const userIP = req.ip; // for deployment req.headers["x-forwarded-for"] || req.connection.remoteAddress;
@@ -310,6 +316,12 @@ exports.totpVerifyLogin = (req, res) => {
                 JSON.stringify({ userId, rememberMe, userIp }),
                 { EX: refreshTokenExpirySeconds }
               );
+              // Store CSRF token in Redis for tracking
+              const csrfToken = generateCsrfToken();
+              await redis.set(`csrf:${jti}`, csrfToken, { EX: refreshTokenExpirySeconds });
+              
+              // Log the successful login
+              console.log("CSRF token stored in Redis:", csrfToken);
               console.log("Refresh token stored in Redis with JTI:", jti);
               console.log("User IP:", userIp);
               logger.info(
@@ -328,7 +340,7 @@ exports.totpVerifyLogin = (req, res) => {
                 httpOnly: true,
                 secure: SECUREFLAG,
                 sameSite: "Strict",
-                maxAge: 60 * 1000,
+                maxAge: 1 * 1000,
               });
 
               const cookieOptions = {
@@ -350,6 +362,7 @@ exports.totpVerifyLogin = (req, res) => {
                 isPremium: user.is_premium,
                 role: user.user_role_id,
                 message: "2FA login successful",
+                csrf_token: csrfToken,
               });
               console.log("Cookies set, sending response");
             } catch (err) {

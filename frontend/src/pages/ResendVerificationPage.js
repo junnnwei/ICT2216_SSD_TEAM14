@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { API_BASE } from "../utils/api";
 
 const ResendVerificationPage = () => {
@@ -14,7 +14,7 @@ const ResendVerificationPage = () => {
     const trimmedEmail = email.trim();
 
     // Basic validation
-    const sitEmailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+    const sitEmailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
 
      if (!sitEmailRegex.test(trimmedEmail)) {
         setStatus("Invalid email format. Must be your SIT email.");
@@ -36,7 +36,7 @@ const ResendVerificationPage = () => {
       } else {
         setStatus(data);
       }
-    } catch (err) {
+    } catch {
       setStatus("Server error. Please try again later.");
     }
 

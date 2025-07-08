@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import "../styles/VerifyEmailPage.css";
@@ -38,7 +38,7 @@ const VerifyEmailPage = () => {
       setShowCross(true);
       setStatus(text);
     }
-  } catch (err) {
+  } catch {
     setShowCross(true);
     setStatus("Server error. Please try again later.");
   }

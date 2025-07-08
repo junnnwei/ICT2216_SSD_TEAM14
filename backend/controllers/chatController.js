@@ -25,8 +25,6 @@ exports.sendMessage = (req, res) => {
     return res.status(400).send({ error: "Missing message metadata fields." });
   }
 
-  // console.log(content.length);
-
   // Validate: Ciphertext length (since it is E2EE, client only sends ciphertext, so we can only check ciphertext length)
   if (content.length > MAX_ALLOWED_CONTENT_LENGTH) {
     return res.status(400).send({ error: "Content ciphertext is too long." });

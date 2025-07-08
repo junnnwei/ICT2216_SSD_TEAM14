@@ -93,7 +93,7 @@ const ChatBox = ({
       ciphertext = encrypted.ciphertext;
       iv = encrypted.iv;
 
-    } catch (err) {
+    } catch {
       alert("Your message is too long. Please shorten it before sending.");
       return;
     }

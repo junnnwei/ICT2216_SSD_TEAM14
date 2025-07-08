@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import "../styles/ProfilePopUp.css";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
@@ -47,7 +47,7 @@ const ProfilePopup = ({ onClose }) => {
         const userRes = await fetchWithAuth(`${API_BASE}/user/${data.id}`, {
           credentials: "include",
         });
-
+        console.log("CSRF Token:", window.csrfToken);
         if (!userRes.ok) throw new Error("User fetch failed");
 
         const user = await userRes.json();
@@ -63,7 +63,7 @@ const ProfilePopup = ({ onClose }) => {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!user) return;
-    const res = await fetch(`${API_BASE}/user/${user.id}/display_name`, {
+    const res = await fetchWithAuth(`${API_BASE}/user/${user.id}/display_name`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ display_name: displayName }),

@@ -2,8 +2,8 @@ const db = require("../dbConnection");
 const logger = require("../logger");
 
 exports.sendFriendRequest = (req, res) => {
-  console.log("✅ POST /friend_requests hit"); // ✅ Always prints
-  console.log("Request body:", req.body); // ✅ Show full payload
+  console.log("✅ POST /friend_requests hit"); // Always prints
+  console.log("Request body:", req.body); // Show full payload
   const { sender_id, receiver_id } = req.body;
 
   // Check if sender and receiver are the same

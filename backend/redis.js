@@ -18,5 +18,4 @@ redis.connect().then(() => {
   console.log('Redis connected:', process.env.REDIS_HOST || 'localhost');
 }).catch(console.error);
 
-
 module.exports = redis;
