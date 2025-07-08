@@ -38,7 +38,7 @@ const VerifyEmailPage = () => {
       setShowCross(true);
       setStatus(text);
     }
-  } catch (err) {
+  } catch {
     setShowCross(true);
     setStatus("Server error. Please try again later.");
   }

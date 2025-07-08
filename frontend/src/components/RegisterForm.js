@@ -72,7 +72,7 @@ const RegisterForm = () => {
     setEmail(value);
     setSubmitted(false);
 
-    const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+    const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
     if (!emailRegex.test(value)) {
       setError("Email must be in the format 7digits@sit.singaporetech.edu.sg.");
       return;
@@ -178,7 +178,7 @@ const RegisterForm = () => {
     }
 
     // Validataion
-    const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+    const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
     const pwRegex = /^.{8,64}$/;
     const dob = new Date(dateOfBirth);
     const today = new Date();

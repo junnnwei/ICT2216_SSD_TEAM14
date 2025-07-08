@@ -1,6 +1,4 @@
-import { useState, useEffect } from "react";
-import { useRef, useCallback } from "react";
-import { useLocation } from "react-router-dom";
+import { useState, useEffect, useRef, useCallback } from "react";
 import "./App.css";
 import MainChatPage from "./pages/MainChatPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -18,6 +16,7 @@ import AdminLogsPage from "./pages/AdminLogsPage";
 import PaymentSuccess from "./components/PaymentSuccess";
 
 import {
+  useLocation,
   Routes,
   Route,
   Navigate,

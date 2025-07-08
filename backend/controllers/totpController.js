@@ -176,7 +176,7 @@ exports.totpVerify = (req, res) => {
 
 exports.totpVerifyLogin = (req, res) => {
   const authHeader = req.headers.authorization;
-  const token = authHeader && authHeader.split(" ")[1];
+  const token = authHeader?.split(" ")[1];
   const userToken = req.body.token;
 
   const userIP = req.ip; // for deployment req.headers["x-forwarded-for"] || req.connection.remoteAddress;

@@ -585,7 +585,7 @@ exports.register = async (req, res) => {
   }
 
   // Email format validation
-  const emailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+  const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
   if (!emailRegex.test(email)) {
     return res
       .status(400)
@@ -1140,7 +1140,7 @@ exports.resendVerification = (req, res) => {
   const { email } = req.body;
 
   // Validate: must be SIT email (7-digit number)
-  const sitEmailRegex = /^[0-9]{7}@sit\.singaporetech\.edu\.sg$/;
+  const sitEmailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
 
   if (!email || !sitEmailRegex.test(email.trim())) {
     return res.status(400).send("Invalid email format.");

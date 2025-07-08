@@ -51,7 +51,7 @@ const FriendRequestPopUp = ({
       );
       if (onUpdateFriendRequestCount) onUpdateFriendRequestCount();
       //window.location.reload();
-    } catch (error) {
+    } catch {
       alert("Failed to accept request");
     } finally {
       setLoading(false);
@@ -73,7 +73,7 @@ const FriendRequestPopUp = ({
         prev.filter((request) => request.sender_id !== sender_id)
       );
       if (onUpdateFriendRequestCount) onUpdateFriendRequestCount();
-    } catch (error) {
+    } catch {
       alert("Failed to reject request");
     } finally {
       setLoading(false);

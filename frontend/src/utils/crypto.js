@@ -178,7 +178,7 @@ export async function decryptMessage(aesKey, ciphertextArray, ivArray) {
     );
 
     return new TextDecoder().decode(decryptedBuffer);
-  } catch (err) {
+  } catch {
     return "[Decryption failed]";
   }
 }

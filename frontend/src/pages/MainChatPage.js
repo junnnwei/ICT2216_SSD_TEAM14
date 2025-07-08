@@ -170,10 +170,6 @@ useEffect(() => {
             return;
           }
           
-          // console.log("msg.sender_id:", msg.sender_id);
-          // console.log("currentUserId:", currentUserId);
-          // console.log("vaultKeys.ecdsaPublicKey:", vaultKeys.ecdsaPublicKey);
-          
           // WebSocket Receive: Digital Signature Verification
           const peerECDSAKey =
             msg.sender_id === currentUserId
@@ -398,12 +394,6 @@ useEffect(() => {
       const res = await fetchWithAuth(`${API_BASE}/user/${peerId}/pubkeys`);
       const { ecdh, ecdsa } = await res.json();
 
-      // console.log(ecdh);
-      // console.log(ecdsa);
-
-      // console.log(fromBase64(ecdh));
-      // console.log(fromBase64(ecdsa));
-
       // Public keys were exported via 'spki' in VaultSetup.js
       const peerECDHPubKey = await crypto.subtle.importKey(
         "spki",
@@ -422,13 +412,6 @@ useEffect(() => {
       );
 
       const aesKey = await deriveAESKeyFromECDH(vaultKeys.ecdhPrivateKey, peerECDHPubKey);
-      // console.log(aesKey);
-
-      // const rawECDH = await crypto.subtle.exportKey("pkcs8", vaultKeys.ecdhPrivateKey);
-      // console.log("[While entering chat] ECDH:", Array.from(new Uint8Array(rawECDH)));
-
-      // const rawAES = await crypto.subtle.exportKey("raw", aesKey);
-      // console.log("Derived AES for chat", chat_id, ":", Array.from(new Uint8Array(rawAES)));
 
       setAESKey(chat_id, aesKey);
       setPeerECDSAPub(peerId, peerECDSAPubKey);

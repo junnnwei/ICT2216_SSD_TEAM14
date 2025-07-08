@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import logoutIcon from "../assets/log-out.svg";
 import "../styles/AdminPage.css";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
-import { Link } from "react-router-dom";
 
 const AdminPage = ({
   userId,

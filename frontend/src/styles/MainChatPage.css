@@ -76,11 +76,6 @@ html, body {
   transition: background 0.2s ease;
 }
 
-.chat-item-selected {
-  background-color: #333333;
-  border-color: #444;
-}
-
 .chat-window {
   flex: 1;
   display: flex;
@@ -360,6 +355,11 @@ html, body {
 }
 
 /* Premium Status */
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(255, 0, 80, 0.3); }
+  50% { box-shadow: 0 0 14px rgba(255, 0, 80, 0.6); }
+}
+
 .premium-badge {
   background-color: rgba(255, 0, 80, 0.15);
   border: 1px solid rgba(255, 0, 80, 0.3);
@@ -371,14 +371,6 @@ html, body {
   border-radius: 10px;
   box-shadow: 0 0 8px rgba(255, 0, 80, 0.3);
   font-size: 0.95em;
-}
-
-@keyframes glowPulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(255, 0, 80, 0.3); }
-  50% { box-shadow: 0 0 14px rgba(255, 0, 80, 0.6); }
-}
-
-.premium-badge {
   animation: glowPulse 2.5s ease-in-out infinite;
 }
 
