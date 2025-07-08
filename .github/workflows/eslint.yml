@@ -8,13 +8,12 @@ on:
 jobs:
   eslint-backend:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Change directory
+        run: cd backend/
 
       - name: Cache Node.js modules
         uses: actions/cache@v4
@@ -46,13 +45,12 @@ jobs:
   
   eslint-frontend:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+      
+      - name: Change directory
+        run: cd frontend/
 
       - name: Cache Node.js modules
         uses: actions/cache@v4
