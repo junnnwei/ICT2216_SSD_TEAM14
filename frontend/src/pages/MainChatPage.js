@@ -58,13 +58,38 @@ const MainChatPage = ({
 
 //For premium users
 const location = useLocation();
+
+/*
+useEffect(() => {
+  const refreshCsrf = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/refresh-token`, {
+        method: "POST",
+        credentials: "include"
+      });
+      const data = await res.json();
+      if (data.csrf_token) {
+        window.csrfToken = data.csrf_token;
+        console.log("Refreshed CSRF token on MainChatPage:", data.csrf_token);
+      } else {
+        console.warn("Failed to refresh CSRF token");
+      }
+    } catch (err) {
+      console.error("Error refreshing CSRF token:", err);
+    }
+  };
+
+  refreshCsrf();
+}, []);
+*/
+
 useEffect(() => {
   const params = new URLSearchParams(location.search);
   
   if (currentUserId) {
     console.log("Fetching user premium status for:", currentUserId);
     
-    fetch(`${API_BASE}/user/${currentUserId}`, {
+    fetchWithAuth(`${API_BASE}/user/${currentUserId}`, {
       method: "GET",
       credentials: "include",
     })
@@ -243,7 +268,7 @@ useEffect(() => {
   };
 
   const loadChatList = () => {
-    fetch(`${API_BASE}/chats/${currentUserId}`)
+    fetchWithAuth(`${API_BASE}/chats/${currentUserId}`)
       .then((res) => res.json())
       .then((data) => setChatList(data))
       .catch((err) => console.error("Failed to fetch chats", err))
