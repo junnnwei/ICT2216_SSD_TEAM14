@@ -31,9 +31,10 @@ function logFailedAttempts(email, ip) {
     db.query(query, [email, ip], (err) => {
       if (err) {
         console.error("[LOG ERROR] Failed to record attempt:", err);
-      } else {
-        console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
+        return reject(err);
       }
+        console.log(`[LOGGED FAIL] ${email} from IP ${ip}`);
+        return resolve();
     });
   });
 }
