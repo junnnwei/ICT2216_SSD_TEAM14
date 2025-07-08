@@ -79,4 +79,5 @@ describe("Send A Friend Request Test", () => {
     expect(cancel.status).to.equal(200);
     expect(cancel.data).to.have.property("success", true);
   });
+  
 });
