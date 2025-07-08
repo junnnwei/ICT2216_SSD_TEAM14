@@ -161,7 +161,7 @@ INSERT INTO user (
 
 
 DELETE FROM user WHERE username = 'admin';
-DELETE FROM user WHERE username = 'hiewtest';
+-- DELETE FROM user WHERE username = 'hiewtest';
 
 
 
