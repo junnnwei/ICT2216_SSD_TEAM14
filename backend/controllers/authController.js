@@ -1205,7 +1205,7 @@ exports.verifyToken = (req, res) => {
           }
         });
       }
-    } catch (err) {
+    } catch {
       // silent fail – keep email = "unknown"
     }
 
