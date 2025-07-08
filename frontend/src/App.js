@@ -31,7 +31,7 @@ import LoadingSpinner from "./components/LoadingSpinner";
 
 function App() {
   const [isFullyAuthenticated, setIsFullyAuthenticated] = useState(false);
-  const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false);
+  const [setShouldRedirectToLogin] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [userId, setUserId] = useState(null);
   const [userIsPremium, setUserIsPremium] = useState(false);
@@ -101,12 +101,6 @@ function App() {
 
     fetchUser();
   }, []);
-
-  const ProtectedRoute = ({ userId, redirectPath = "/" }) => {
-    if (isAuthLoading) return <LoadingSpinner />;
-    if (!userId) return <Navigate to={redirectPath} replace />;
-    return <Outlet />;
-  };
 
   const ProtectedAdminRoute = ({
     userId,

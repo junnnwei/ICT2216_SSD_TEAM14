@@ -42,6 +42,7 @@ app.use(
       imgSrc: ["'self'", "data:"],
       objectSrc: ["'none'"],
       upgradeInsecureRequests: [],
+      frameAncestors: ["'none'"],
     },
   })
 );

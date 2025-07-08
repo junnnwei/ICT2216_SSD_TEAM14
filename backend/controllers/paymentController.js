@@ -137,7 +137,7 @@ exports.purchaseFeature = (req, res) => {
     VALUES (?, ?, NOW())
   `;
   db.query(query, [user_id, feature_id], (err, result) => {
-  if (err) return res.status(500).send(err);
+    if (err) return res.status(500).send(err);
 
     db.query("SELECT email FROM user WHERE id = ?", [user_id], (err2, result2) => {
       const email = result2?.[0]?.email || "unknown";
