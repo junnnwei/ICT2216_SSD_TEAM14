@@ -145,7 +145,7 @@ INSERT INTO user (
 ) VALUES (
   'testuser', 'testuser', '2300000@sit.singaporetech.edu.sg',
   '$2b$10$IMon9il0NGwOiLQOmM0NCeExAiMKxoQE7mG5BjdCUFZgO7TUmgSsK',
-  '2000-01-01', 1,
+  '2000-01-01', 2,
   0, 0, 'other', 1, 0
 );
 
