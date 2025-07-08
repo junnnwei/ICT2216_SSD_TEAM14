@@ -12,7 +12,7 @@ describe("Ban A User Test", () => {
   before(async () => {
     const senderLogin = await axios.post(`${BASE_URL}/login`, {
       email: "2300000@sit.singaporetech.edu.sg",
-      password: "JunTest#",
+      password: "Juntest#",
       turnstileToken: "BYPASS_TEST",
     });
     senderToken = senderLogin.data.token;
