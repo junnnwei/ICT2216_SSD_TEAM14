@@ -11,8 +11,9 @@ describe("Ban A User Test", () => {
   // Admin login & bypass Turnstile for testing before running tests
   before(async () => {
     const senderLogin = await axios.post(`${BASE_URL}/login`, {
-      email: "1234567@sit.singaporetech.edu.sg",
-      password: "TengTeng123!",
+      email: "2300000@sit.singaporetech.edu.sg",
+      // password: "Juntest#",
+      password: "$2b$10$IMon9il0NGwOiLQOmM0NCeExAiMKxoQE7mG5BjdCUFZgO7TUmgSsK",
       turnstileToken: "BYPASS_TEST",
     });
     senderToken = senderLogin.data.token;
