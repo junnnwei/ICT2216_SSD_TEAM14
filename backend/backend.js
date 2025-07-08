@@ -10,6 +10,7 @@ const helmet = require("helmet");
 const logger = require("./logger");
 const cron = require("node-cron");
 const db = require("./dbConnection");
+const redis = require("./redis");
     
 // Import controllers
 const authController = require("./controllers/authController");
@@ -93,10 +94,12 @@ app.use(express.json({ limit: "10mb" }));
 
 app.use(
   cors({
-    origin: FRONTEND_BASE_URL,
+    origin: FRONTEND_BASE_URL, // Use the configured frontend base URL
     credentials: true,
   })
 );
+
+
 
 app.use(cookieParser());
 
@@ -198,7 +201,7 @@ app.post("/purchaseFeature", paymentController.purchaseFeature);
 // To send message regardless of content type
 app.post("/sendMessage", chatController.sendMessage);
 // To get list of chats of user by user_id
-app.get("/chats/:userId", chatController.getChatsByUserId );
+app.get("/chats/:userId",validateCsrf, chatController.getChatsByUserId );
 // To get all messages of a chat by chat_id
 app.get("/chatMessages/:chat_id", chatController.getMessagesByChatId);
 // Create 1-1 chats
@@ -258,15 +261,15 @@ app.get("/check_username", userController.checkUsername);
 // UX Endpoint: Check Email
 app.get("/check_email", userController.checkEmail);
 // Get user info by user ID
-app.get("/user/:id", userController.getUserInfoById);
+app.get("/user/:id", validateCsrf, userController.getUserInfoById);
 // Update display name
-app.put("/user/:id/display_name", userController.updateDisplayName);
+app.put("/user/:id/display_name",userController.updateDisplayName);
 // Update premium status
-app.put("/user/:id/is_premium", userController.updatePremiumStatus);
+app.put("/user/:id/is_premium",validateCsrf, userController.updatePremiumStatus);
 // Update profile image
-app.put("/user/:id/profile_image", userController.updateProfileImage);
-app.post("/user/change-password", authenticateToken, userController.changePassword);
-app.post("/user/check-password", userController.checkPassword);
+app.put("/user/:id/profile_image", validateCsrf, userController.updateProfileImage);
+app.post("/user/change-password", authenticateToken,  userController.changePassword);
+app.post("/user/check-password",  userController.checkPassword);
 // Get all users
 app.get("/users", userController.getAllUsers);
 // Get users with pagination (limit and offset)
@@ -274,13 +277,13 @@ app.get("/users/paginated", userController.getAllUsersWithPagination);
 // Search users by username or display_name
 app.get("/users/search", userController.searchUser);
 // Ban a user
-app.put("/user/:id/ban", adminController.banUser);
+app.put("/user/:id/ban",validateCsrf,  adminController.banUser);
 // Unban a user
-app.put("/user/:id/unban", adminController.unbanUser);
+app.put("/user/:id/unban",validateCsrf,  adminController.unbanUser);
 // Check ban status
-app.get("/user/:id/ban-status", adminController.banStatus);
+app.get("/user/:id/ban-status",validateCsrf,  adminController.banStatus);
 // Delete user and associated data
-app.delete("/user/:id", adminController.deleteUser);
+app.delete("/user/:id",validateCsrf,  adminController.deleteUser);
 
 /* Feature: TOTP Setup */
 // Helper to validate temporary setup token (used during TOTP setup flow)
@@ -346,4 +349,37 @@ cron.schedule("0 0 * * *", () => {
     }
   });
 });
+
+//helper for csrf token
+async function validateCsrf(req, res, next) {
+
+  const csrfHeader = req.headers["x-csrf-token"];
+  const refreshToken = req.cookies?.refresh_token;
+  console.log("CSRF header:", csrfHeader);
+  console.log("Refresh token:", refreshToken);
+
+  if (!csrfHeader || !refreshToken) {
+    console.warn("Missing CSRF or refresh token");
+    return res.status(403).json({ message: "Missing CSRF or auth token" });
+  }
+
+  try {
+    const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    const jti = decoded.jti;
+    console.log("Decoded JTI:", jti);
+
+    const storedToken = await redis.get(`csrf:${jti}`);
+    console.log("Stored CSRF token from Redis:", storedToken);
+
+    if (!storedToken || storedToken !== csrfHeader) {
+      console.warn("CSRF token mismatch");
+      return res.status(403).json({ message: "Invalid CSRF token" });
+    }
+
+    next();
+  } catch (err) {
+    console.error("CSRF middleware error:", err);
+    return res.status(403).json({ message: "CSRF validation failed" });
+  }
+}
 

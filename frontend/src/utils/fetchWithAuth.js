@@ -3,8 +3,17 @@ const isPublicRoute = (path) =>
   ["/login", "/register", "/forgotpassword", "/resetpassword", "/verifyemail", "/resend-verification"].includes(path);
 
 export const fetchWithAuth = async (url, options = {}) => {
+  const headers = {
+    ...(options.headers || {}),
+    ...(window.csrfToken ? { "X-CSRF-Token": window.csrfToken } : {}),
+  };
+
+  console.log("Using CSRF token in request:", window.csrfToken);
+  
+
   let response = await fetch(url, {
     ...options,
+    headers,
     credentials: "include", // ensures cookies are sent
   });
 
@@ -16,10 +25,18 @@ export const fetchWithAuth = async (url, options = {}) => {
     });
     console.log("Refresh response:", refresh);
 
+    if (window.csrfToken) {
+      headers["X-CSRF-Token"] = window.csrfToken;
+    }
     if (refresh.ok) {
+      const data = await refresh.json();
+      if (data.csrf_token) {
+        window.csrfToken = data.csrf_token;
+      }
       // Retry the original request
       response = await fetch(url, {
         ...options,
+        headers,
         credentials: "include",
       });
     } else {

@@ -38,6 +38,8 @@ function App() {
   const [totpToken, setTotpToken] = useState(null);
   const [vaultKeys, setVaultKeys] = useState(null);
 
+  
+
   // interaction tracking
   const INACTIVITY_LIMIT = 15 * 60 * 1000; // 15 mins
   const LOGOUT_GRACE_PERIOD = 5 * 60 * 1000; // 5 mins
@@ -66,6 +68,33 @@ function App() {
       "/verifyemail",
       "/resend-verification",
     ].includes(path);
+
+
+  useEffect(() => {
+  const earlyInit = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/refresh-token`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.csrf_token) {
+          window.csrfToken = data.csrf_token;
+          console.log("✅ CSRF initialized from refresh-token:", window.csrfToken);
+        }
+      } else {
+        console.warn("⚠️ Failed to refresh tokens on app init");
+      }
+    } catch (err) {
+      console.error("❌ CSRF fetch error:", err);
+    }
+  };
+
+  earlyInit();
+}, []);
+
 
   useEffect(() => {
     const fetchUser = async () => {
