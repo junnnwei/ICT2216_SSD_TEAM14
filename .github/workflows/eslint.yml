@@ -41,7 +41,8 @@ jobs:
       - name: Upload SARIF report
         uses: github/codeql-action/upload-sarif@v3
         with:
-          sarif_file: reports/eslint-results-backend.sarif
+          sarif_file: backend/reports/eslint-results-backend.sarif
+          category: backend
   
   eslint-frontend:
     runs-on: ubuntu-latest
@@ -52,9 +53,6 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-      
-      - name: Change directory
-        run: cd frontend/
 
       - name: Cache Node.js modules
         uses: actions/cache@v4
@@ -81,4 +79,5 @@ jobs:
       - name: Upload SARIF report
         uses: github/codeql-action/upload-sarif@v3
         with:
-          sarif_file: reports/eslint-results-frontend.sarif
+          sarif_file: frontend/reports/eslint-results-frontend.sarif
+          category: frontend
