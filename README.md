@@ -24,7 +24,7 @@ CREATE DATABASE IF NOT EXISTS ict2216_sit_chat CHARACTER SET utf8mb4 COLLATE utf
 
 ## 4. Import & Seed the Database Structure
 
-Open `latestsqldb.sql` in your MySQL client.
+Open `mock_sqldb.sql` in your MySQL client. This will contain the necessary tables and sample data.
 
 ## 6. Select the Schema and Run the Script
 
