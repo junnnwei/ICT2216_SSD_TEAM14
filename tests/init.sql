@@ -166,7 +166,7 @@ INSERT INTO user (
 ) VALUES (
   'admin', 'admin', '1234567@sit.singaporetech.edu.sg',
   'TengTeng123!',
-  '2001-12-1', 2,
+  '2001-12-1', 1,
   0, 0, 'female', 1, 0
 );
 
