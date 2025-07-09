@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE } from "../utils/api";
-import { setCsrfToken } from "../utils/csrfStore";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import "../styles/TOTPVerify.css";
 
@@ -40,8 +39,8 @@ const TOTPVerify = ({
       setUserIsPremium(data.isPremium);
       setIsFullyAuthenticated(true);
 
-      setCsrfToken(data.csrf_token);
-      console.log("CSRF token set:", data.csrf_token);
+      window.csrfToken = data.csrf_token;
+      console.log("CSRF token set:", window.csrfToken);
       // Next: check if vault is already set up
       const vaultCheck = await fetchWithAuth(`${API_BASE}/vault/exists`, {
         method: "GET",
