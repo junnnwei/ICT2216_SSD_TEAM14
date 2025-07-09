@@ -14,6 +14,7 @@ import VaultSetup from "./pages/VaultSetup";
 import VaultUnlock from "./components/VaultUnlock";
 import AdminLogsPage from "./pages/AdminLogsPage";
 import PaymentSuccess from "./components/PaymentSuccess";
+import { setCsrfToken } from "./utils/csrfStore";
 
 
 import {
@@ -71,7 +72,13 @@ function App() {
       "/resend-verification",
     ].includes(path);
 
-
+  useEffect(() => {
+  fetch("/refresh-token", { method: "POST", credentials: "include" })
+    .then(res => res.json())
+    .then(data => {
+      if (data.csrf_token) setCsrfToken(data.csrf_token);
+    });
+}, []);
   useEffect(() => {
     const fetchUser = async () => {
       try {

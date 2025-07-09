@@ -58,26 +58,6 @@ const MainChatPage = ({
 //For premium users
 const location = useLocation();
 
-
-useEffect(() => {
-  const refreshCsrf = async () => {
-    try {
-      if (window.csrfToken) {
-        console.log("Refreshed CSRF token on MainChatPage:", window.csrfToken);
-      } else {
-        console.warn("Failed to refresh CSRF token");
-        window.location.href = "/login";
-      }
-    } catch (err) {
-      console.error("Error refreshing CSRF token:", err);
-      window.location.href = "/login";
-    }
-  };
-
-  refreshCsrf();
-}, []);
-
-
 useEffect(() => {
   const params = new URLSearchParams(location.search);
   
