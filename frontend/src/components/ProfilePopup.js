@@ -47,7 +47,6 @@ const ProfilePopup = ({ onClose }) => {
         const userRes = await fetchWithAuth(`${API_BASE}/user/${data.id}`, {
           credentials: "include",
         });
-        console.log("CSRF Token:", window.csrfToken);
         if (!userRes.ok) throw new Error("User fetch failed");
 
         const user = await userRes.json();
