@@ -372,7 +372,7 @@ exports.refreshToken = async (req, res) => {
       }
       
       if (decoded.ip !== userIp) {
-        console.warn(`IP mismatch: expected ${decoded.ip}, got JIBAI ${userIp}`);
+        console.warn(`IP mismatch: expected ${decoded.ip}, got ${userIp}`);
         return res.sendStatus(403);
       }
 
