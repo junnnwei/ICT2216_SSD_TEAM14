@@ -50,7 +50,7 @@ const TOTPVerify = ({
       const { exists } = await vaultCheck.json();
 
       if (!exists) {
-        navigate("/vault-setup");
+        navigate(data.role === 1 ? "/admin" : "/vault-setup");
       } else {
         navigate(data.role === 1 ? "/admin" : "/vault-unlock");
       }
