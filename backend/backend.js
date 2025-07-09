@@ -123,6 +123,44 @@ server.listen(5000, () => {
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
+  socket.on("authenticate", async ({ userId }) => {
+    if (!userId) return;
+
+     // Check if there's an existing session
+    const checkQuery = "SELECT socket_id FROM active_sessions WHERE user_id = ? AND is_valid = TRUE";
+    db.query(checkQuery, [userId], (err, results) => {
+      if (err) return console.error("DB error:", err);
+
+      if (results.length > 0) {
+        const existingSocketId = results[0].socket_id;
+
+        // Force logout old session if it's different
+        if (existingSocketId !== socket.id) {
+          console.log(`Forcing logout of user ${userId} on socket ${existingSocketId}`);
+          io.to(existingSocketId).emit("force_logout", { message: "Logged out due to a new login." });
+
+          const invalidateQuery = "UPDATE active_sessions SET is_valid = FALSE WHERE socket_id = ?";
+          db.query(invalidateQuery, [existingSocketId]);
+        }
+
+        // Update existing record with new socket
+        const updateQuery = `
+          UPDATE active_sessions SET socket_id = ?, login_time = NOW(), is_valid = TRUE WHERE user_id = ?
+        `;
+        db.query(updateQuery, [socket.id, userId]);
+      } else {
+        // Insert new session
+        const insertQuery = `
+          INSERT INTO active_sessions (user_id, socket_id, is_valid)
+          VALUES (?, ?, TRUE)
+        `;
+        db.query(insertQuery, [userId, socket.id]);
+      }
+
+      console.log(`User ${userId} session now active on ${socket.id}`);
+    });
+  });
+
   socket.on("join_chat", (chatId) => {
     socket.join(`chat_${chatId}`);
   });
@@ -151,6 +189,7 @@ io.on("connection", (socket) => {
     console.log("User disconnected:", socket.id);
   });
 });
+
 
 app.get("/", (req, res) => {
   res.json({ message: "Welcome to the backend!" });
@@ -414,4 +453,5 @@ async function validateCsrf(req, res, next) {
     console.error("CSRF middleware error:", err);
     return res.status(403).json({ message: "CSRF validation failed" });
   }
+  
 }

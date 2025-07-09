@@ -58,29 +58,25 @@ const MainChatPage = ({
 //For premium users
 const location = useLocation();
 
-/*
+
 useEffect(() => {
   const refreshCsrf = async () => {
     try {
-      const res = await fetch(`${API_BASE}/refresh-token`, {
-        method: "POST",
-        credentials: "include"
-      });
-      const data = await res.json();
-      if (data.csrf_token) {
-        window.csrfToken = data.csrf_token;
-        console.log("Refreshed CSRF token on MainChatPage:", data.csrf_token);
+      if (window.csrfToken) {
+        console.log("Refreshed CSRF token on MainChatPage:", window.csrfToken);
       } else {
         console.warn("Failed to refresh CSRF token");
+        window.location.href = "/login";
       }
     } catch (err) {
       console.error("Error refreshing CSRF token:", err);
+      window.location.href = "/login";
     }
   };
 
   refreshCsrf();
 }, []);
-*/
+
 
 useEffect(() => {
   const params = new URLSearchParams(location.search);
@@ -139,7 +135,35 @@ useEffect(() => {
       socketRef.current.disconnect();
     };
   }, []);
+  useEffect(() => {
+    socketRef.current.emit("authenticate", { userId: currentUserId });
+    console.log("Socket authenticated with user ID:", currentUserId);
+  }, [currentUserId]);
 
+  useEffect(() => {
+  if (!socketRef.current) return;
+
+  socketRef.current.on("force_logout", async () => {
+    try {
+      await fetch(`${API_BASE}/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+    } catch (err) {
+      console.error("Logout failed:", err);
+    } finally {
+      setCurrentUserId(null);
+      clearE2EEKeystore();
+      setVaultKeys(null);
+      window.location.href = "/login";
+    }
+  });
+
+  return () => {
+    socketRef.current.off("force_logout");
+  };
+}, []);
   // Join chat room when chat loads
   useEffect(() => {
     if (socketRef.current && chatList.length > 0) {

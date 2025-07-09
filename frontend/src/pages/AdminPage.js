@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import logoutIcon from "../assets/log-out.svg";
 import "../styles/AdminPage.css";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import { io } from "socket.io-client";
 
 const AdminPage = ({
   userId,
@@ -15,6 +16,7 @@ const AdminPage = ({
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const socketRef = useRef(null);
   const usersPerPage = 6;
 
   const indexOfLastUser = currentPage * usersPerPage;
@@ -25,16 +27,58 @@ const AdminPage = ({
   const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
   const navigate = useNavigate();
 
+
+  useEffect(() => {
+    socketRef.current = io(API_BASE, {
+      withCredentials: true,
+      transports: ["websocket"],
+    });
+
+    return () => {
+      socketRef.current.disconnect();
+    };
+  }, []);
+
   useEffect(() => {
     if (!userId || !userIsAdmin) {
       navigate("/chat");
     }
   }, [userId, userIsAdmin, navigate]);
 
+  useEffect(() => {
+    if (socketRef.current && userId) {
+      socketRef.current.emit("authenticate", { userId });
+      console.log("Socket authenticated with user ID:", userId);
+    }
+  }, [userId]);
+
+    useEffect(() => {
+    if (!socketRef.current) return;
+
+    socketRef.current.on("force_logout", async () => {
+      try {
+        await fetch(`${API_BASE}/logout`, {
+          method: "POST",
+          credentials: "include",
+        });
+
+      } catch (err) {
+        console.error("Logout failed:", err);
+      } finally {
+        setUserId(null);
+        window.location.href = "/login";
+      }
+    });
+
+    return () => {
+      socketRef.current.off("force_logout");
+    };
+  }, []);
+
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE}/users`);
+      const response = await fetchWithAuth(`${API_BASE}/users`, { credentials: "include" });
       if (!response.ok) throw new Error(`Failed to fetch users.`);
       const data = await response.json();
       const filteredData = data.filter((user) => user.id !== userId);
@@ -75,7 +119,17 @@ const AdminPage = ({
   const handleBanToggle = async (id, isBanned) => {
     const endpoint = isBanned ? "unban" : "ban";
     try {
+        const res = await fetchWithAuth(`${API_BASE}/me`, {
+          credentials: "include",
+        });
+
+        if (!res.ok) {
+          console.warn("User not authenticated or session expired.");
+          return;
+        }
+
       await fetchWithAuth(`${API_BASE}/user/${id}/${endpoint}`, {
+      credentials: "include",
         method: "PUT",
       });
       fetchUsers();
@@ -91,7 +145,15 @@ const AdminPage = ({
     if (!confirmDelete) return;
 
     try {
-      await fetchWithAuth(`${API_BASE}/user/${id}`, { method: "DELETE" });
+      const res = await fetchWithAuth(`${API_BASE}/me`, {
+        credentials: "include",
+      });
+
+      if (!res.ok) {
+        console.warn("User not authenticated or session expired.");
+        return;
+      }
+      await fetchWithAuth(`${API_BASE}/user/${id}`, { method: "DELETE", credentials: "include" });
       fetchUsers();
     } catch {
       alert("Failed to delete user.");

@@ -15,6 +15,7 @@ import VaultUnlock from "./components/VaultUnlock";
 import AdminLogsPage from "./pages/AdminLogsPage";
 import PaymentSuccess from "./components/PaymentSuccess";
 
+
 import {
   useLocation,
   Routes,
@@ -24,9 +25,11 @@ import {
 } from "react-router-dom";
 import axios from "axios";
 import { fetchWithAuth } from "./utils/fetchWithAuth";
+//import useDevToolsDetector from './utils/test';
 import LoadingSpinner from "./components/LoadingSpinner";
 
 function App() {
+
   const [isFullyAuthenticated, setIsFullyAuthenticated] = useState(false);
   const [setShouldRedirectToLogin] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -44,7 +47,7 @@ function App() {
   const LOGOUT_GRACE_PERIOD = 5 * 60 * 1000; // 5 mins
 
   const location = useLocation();
-  const isChatPage = location.pathname === "/chat";
+  const isChatPage = ["/chat", "/admin", "/admin/logs"].includes(location.pathname);
 
 
   const [showInactivityModal, setShowInactivityModal] = useState(false);
@@ -67,32 +70,6 @@ function App() {
       "/verifyemail",
       "/resend-verification",
     ].includes(path);
-
-
-  useEffect(() => {
-  const earlyInit = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/refresh-token`, {
-        method: "POST",
-        credentials: "include",
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.csrf_token) {
-          window.csrfToken = data.csrf_token;
-          console.log("✅ CSRF initialized from refresh-token:", window.csrfToken);
-        }
-      } else {
-        console.warn("⚠️ Failed to refresh tokens on app init");
-      }
-    } catch (err) {
-      console.error("❌ CSRF fetch error:", err);
-    }
-  };
-
-  earlyInit();
-}, []);
 
 
   useEffect(() => {
