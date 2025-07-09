@@ -80,8 +80,15 @@ exports.getChatsByUserId = (req, res) => {
     `;
 
   db.query(query, [userId, userId, userId], (err, results) => {
-    if (err) return res.status(500).send(err);
-    res.json(results);
+    if (err) {
+      return res.status(500).json([]); // Always return array, even on error
+    }
+
+    if (!Array.isArray(results)) {
+      return res.json([]); // Fallback for corrupted DB driver behavior
+    }
+    
+    res.json(results); // Normal path
   });
 };
 

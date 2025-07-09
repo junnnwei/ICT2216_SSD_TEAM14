@@ -494,3 +494,14 @@ html, body {
   font-style: italic;
   flex-shrink: 0;
 }
+
+.chat-list-error {
+  color: #ff6b6b;
+  background-color: #1e1e1e;
+  border: 1px solid #ff6b6b;
+  padding: 12px;
+  margin: 16px;
+  border-radius: 6px;
+  text-align: center;
+  font-weight: bold;
+}

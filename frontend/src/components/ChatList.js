@@ -1,4 +1,9 @@
 const ChatList = ({ selectedChatId, chatList, onSelect }) => {
+  if (!Array.isArray(chatList)) {
+    console.error("Invalid chatList in component:", chatList);
+    return <div className="chat-list-error">⚠️ Could not load chat list.</div>;
+  }
+  
   return (
     <div className="chat-list">
       {chatList.map((chat) => (

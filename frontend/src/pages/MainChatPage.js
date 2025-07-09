@@ -265,7 +265,13 @@ useEffect(() => {
   const loadChatList = () => {
     fetchWithAuth(`${API_BASE}/chats/${currentUserId}`)
       .then((res) => res.json())
-      .then((data) => setChatList(data))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setChatList(data);
+        } else {
+          setChatList([]); // fallback
+        }
+      })
       .catch((err) => console.error("Failed to fetch chats", err))
       .finally(() => setLoadingChats(false));
   };
