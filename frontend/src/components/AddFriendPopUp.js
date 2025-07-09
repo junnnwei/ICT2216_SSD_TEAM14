@@ -90,6 +90,8 @@ const AddFriend = ({ currentUserId, onClose }) => {
 
   // add friend
   const handleAddFriend = async (receiver_id) => {
+    setPendingRequests((prev) => [...prev, receiver_id]);
+
     try {
       setLoading(true);
       await fetchWithAuth(`${API_BASE}/friend_requests`, {
