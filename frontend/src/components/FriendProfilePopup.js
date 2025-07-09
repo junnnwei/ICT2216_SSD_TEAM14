@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { API_BASE } from '../utils/api';
+import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
@@ -45,25 +45,6 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
         <p>Loading...</p>
       )}
       <button onClick={onClose}>Close</button>
-
-      {/* {userIsAdmin && (
-        <button
-          onClick={async () => {
-            try {
-              await fetch(`${API_BASE}/user/${userId}/ban`, {
-                method: "PUT",
-              });
-              alert("User has been banned.");
-              onClose();
-            } catch (err) {
-              alert("Failed to ban user.");
-            }
-          }}
-          style={{ backgroundColor: "red", color: "white" }}
-        >
-          Ban User
-        </button>
-      )} */}
 
       {userIsAdmin && user && (
         <button

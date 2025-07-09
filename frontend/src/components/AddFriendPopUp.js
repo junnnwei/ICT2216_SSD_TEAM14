@@ -10,14 +10,6 @@ const AddFriend = ({ currentUserId, onClose }) => {
   const [friends, setFriends] = useState([]);
   const [incomingRequests, setIncomingRequests] = useState([]);
 
-  // See pending friend requests
-  // const fetchPendingRequests = async () => {
-  //   const res = await fetchWithAuth(
-  //     `${API_BASE}/friend_requests_sent/${currentUserId}`
-  //   );
-  //   return await res.json();
-  // };
-
   const fetchPendingRequests = async () => {
     const sentRes = await fetchWithAuth(
       `${API_BASE}/friend_requests_sent/${currentUserId}`

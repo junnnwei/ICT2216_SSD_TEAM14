@@ -80,7 +80,6 @@ const ProfilePopup = ({ onClose }) => {
   // Change Password handlers
   const checkOldPassword = async (value) => {
     setOldPasswordError(""); // Clear previous error
-    //const userId = localStorage.getItem("userId");
     if (!value) return;
     const response = await fetchWithAuth(`${API_BASE}/user/check-password`, {
       method: "POST",
