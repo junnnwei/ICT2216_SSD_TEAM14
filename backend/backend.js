@@ -11,7 +11,7 @@ const logger = require("./logger");
 const cron = require("node-cron");
 const db = require("./dbConnection");
 const redis = require("./redis");
-    
+
 // Import controllers
 const authController = require("./controllers/authController");
 const userController = require("./controllers/userController");
@@ -24,7 +24,7 @@ const totpController = require("./controllers/totpController");
 
 /* Initialize App */
 const app = express();
-app.set("trust proxy", "loopback"); 
+app.set("trust proxy", "loopback");
 app.disable("x-powered-by");
 const server = http.createServer(app);
 const PORT = 5000;
@@ -64,7 +64,7 @@ const rateLimit = require("express-rate-limit");
 let authLimiter;
 
 // If test environment, increase max count so that it doesn't restrict test cases
-if (process.env.NODE_ENV === 'test') {
+if (process.env.NODE_ENV === "test") {
   authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 1000,
@@ -98,8 +98,6 @@ app.use(
     credentials: true,
   })
 );
-
-
 
 app.use(cookieParser());
 
@@ -138,7 +136,7 @@ io.on("connection", (socket) => {
       !data.timestamp ||
       !data.iv ||
       !data.signature
-      ) {
+    ) {
       return callback({ error: "Missing message metadata fields." });
     }
 
@@ -158,7 +156,6 @@ app.get("/", (req, res) => {
   res.json({ message: "Welcome to the backend!" });
 });
 
-
 // Auth Controller -----------------------------------------------------------------------------------------
 // To login
 app.post("/login", authLimiter, authController.login);
@@ -174,54 +171,58 @@ app.post("/resetpassword", authLimiter, authController.resetPassword);
 /* Email Verification: Validation Endpoint */
 app.post("/verifyemail", authLimiter, authController.verifyEmail);
 /* Email Verification: Resend Endpoint */
-app.post("/resend-verification", authLimiter, authController.resendVerification);
+app.post(
+  "/resend-verification",
+  authLimiter,
+  authController.resendVerification
+);
 // Token verifications ----------------------------------------------------------------------------------------
 app.get("/verifytoken", authController.verifyToken);
 // Helper: for cookie info
 app.get("/me", authenticateToken, authController.me);
 
-
-
-
 // Admin Controller -----------------------------------------------------------------------------------------
 // logs that can be viewed at admin homepage
 app.get("/admin/logs", adminController.adminLog);
 
-
 // Payment Controller -----------------------------------------------------------------------------------------
 // Stripe payment functions ---------------------------------------------------------------------------------
-app.post("/create-checkout-session", authenticateToken, paymentController.createCheckoutSession);
+app.post(
+  "/create-checkout-session",
+  authenticateToken,
+  paymentController.createCheckoutSession
+);
 // Update your verify-payment endpoint (around line 2147)
 app.post("/verify-payment", authenticateToken, paymentController.verifyPayment);
 // Add new purchased feature
 app.post("/purchaseFeature", paymentController.purchaseFeature);
 
-
 // Chat Controller -----------------------------------------------------------------------------------------
 // To send message regardless of content type
 app.post("/sendMessage", chatController.sendMessage);
 // To get list of chats of user by user_id
-app.get("/chats/:userId",validateCsrf, chatController.getChatsByUserId );
+app.get("/chats/:userId", validateCsrf, chatController.getChatsByUserId);
 // To get all messages of a chat by chat_id
 app.get("/chatMessages/:chat_id", chatController.getMessagesByChatId);
 // Create 1-1 chats
 app.post("/chat/create", chatController.createChat);
 
-
 // Friend Controller -----------------------------------------------------------------------------------------
 // Send friend request
-app.post("/friend_requests", friendController.sendFriendRequest );
+app.post("/friend_requests", friendController.sendFriendRequest);
 // Get friend requests received by a user
 app.get("/friend_requests/:userId", friendController.getFriendRequestByUser);
-app.post("/acceptFriend" , friendController.acceptFriend);
+app.post("/acceptFriend", friendController.acceptFriend);
 // Remove friend
 app.post("/removeFriend", friendController.removeFriend);
 // cancel friend request
 app.post("/cancel_friend_request", friendController.cancelFriendRequest);
-app.get("/friend_requests_sent/:userId", friendController.getFriendRequestSentByUser);
+app.get(
+  "/friend_requests_sent/:userId",
+  friendController.getFriendRequestSentByUser
+);
 // Get all friends for a user
 app.get("/friends/:userId", friendController.getAllFriendsOfUser);
-
 
 // Vault Controller -----------------------------------------------------------------------------------------
 /* Feature: Vault Passcode */
@@ -229,16 +230,26 @@ app.get("/friends/:userId", friendController.getAllFriendsOfUser);
 app.get("/vault/exists", authenticateToken, vaultController.checkVaultExists);
 // POST Endpoint: Save Vault Blob into DB
 app.post("/vault/save", authenticateToken, vaultController.saveVaultToDb);
-// Log vault failed attempts 
-app.post("/vault/log-failed", authenticateToken, vaultController.logFailedVaultAttempts);
-// Clear vault failed attempts 
-app.post("/vault/clear-failed", authenticateToken, vaultController.clearFailedVaultAttempts);
+// Log vault failed attempts
+app.post(
+  "/vault/log-failed",
+  authenticateToken,
+  vaultController.logFailedVaultAttempts
+);
+// Clear vault failed attempts
+app.post(
+  "/vault/clear-failed",
+  authenticateToken,
+  vaultController.clearFailedVaultAttempts
+);
 // GET Endpoint: Obtain self-ECDSA public key to perform verification on presentation layer for sent messages
-app.get("/vault/self-public-key", authenticateToken, vaultController.obtainSelfPublicKey);
+app.get(
+  "/vault/self-public-key",
+  authenticateToken,
+  vaultController.obtainSelfPublicKey
+);
 // GET Endpoint: Retrieve stored JSON containing encrypted private keys ran via PBKDF2 + Base64 in DB
 app.get("/vault/retrieveBlob", authenticateToken, vaultController.retrieveBlob);
-
-
 
 // TOTP Controller -----------------------------------------------------------------------------------------
 app.post("/totp/setup", authenticateSetupToken, totpController.totpSetup);
@@ -248,9 +259,6 @@ app.get("/totp/status", authenticateSetupToken, totpController.totpStatus);
 app.post("/totp/verify", authenticateSetupToken, totpController.totpVerify);
 /* Feature: TOTP Code Verification */
 app.post("/totp/verify-login", authLimiter, totpController.totpVerifyLogin);
-
-
-
 
 // User Controller -----------------------------------------------------------------------------------------
 // GET Endpoint: Obtain target user's ECDH & ECDAS Public Keys
@@ -263,27 +271,42 @@ app.get("/check_email", userController.checkEmail);
 // Get user info by user ID
 app.get("/user/:id", validateCsrf, userController.getUserInfoById);
 // Update display name
-app.put("/user/:id/display_name",userController.updateDisplayName);
+app.put("/user/:id/display_name", userController.updateDisplayName);
 // Update premium status
-app.put("/user/:id/is_premium",validateCsrf, userController.updatePremiumStatus);
+app.put(
+  "/user/:id/is_premium",
+  validateCsrf,
+  userController.updatePremiumStatus
+);
 // Update profile image
-app.put("/user/:id/profile_image", validateCsrf, userController.updateProfileImage);
-app.post("/user/change-password", authenticateToken,  userController.changePassword);
-app.post("/user/check-password",  userController.checkPassword);
+app.put(
+  "/user/:id/profile_image",
+  validateCsrf,
+  userController.updateProfileImage
+);
+app.post(
+  "/user/change-password",
+  authenticateToken,
+  userController.changePassword
+);
+app.post("/user/check-password", userController.checkPassword);
 // Get all users
 app.get("/users", userController.getAllUsers);
 // Get users with pagination (limit and offset)
 app.get("/users/paginated", userController.getAllUsersWithPagination);
 // Search users by username or display_name
 app.get("/users/search", userController.searchUser);
-// Ban a user
-app.put("/user/:id/ban",validateCsrf,  adminController.banUser);
-// Unban a user
-app.put("/user/:id/unban",validateCsrf,  adminController.unbanUser);
-// Check ban status
-app.get("/user/:id/ban-status",validateCsrf,  adminController.banStatus);
+
+if (process.env.NODE_ENV === "test") {
+  // Ban a user
+  app.put("/user/:id/ban", validateCsrf, adminController.banUser);
+  // Unban a user
+  app.put("/user/:id/unban", validateCsrf, adminController.unbanUser);
+  // Check ban status
+  app.get("/user/:id/ban-status", validateCsrf, adminController.banStatus);
+}
 // Delete user and associated data
-app.delete("/user/:id",validateCsrf,  adminController.deleteUser);
+app.delete("/user/:id", validateCsrf, adminController.deleteUser);
 
 /* Feature: TOTP Setup */
 // Helper to validate temporary setup token (used during TOTP setup flow)
@@ -337,13 +360,17 @@ cron.schedule("0 0 * * *", () => {
     if (err) {
       console.error("❌ Failed to archive logs:", err);
     } else {
-      console.log(`✅ Archived ${result.affectedRows} log(s) to app_logs_archive`);
+      console.log(
+        `✅ Archived ${result.affectedRows} log(s) to app_logs_archive`
+      );
 
       db.query(deleteQuery, (err2, result2) => {
         if (err2) {
           console.error("❌ Failed to delete old logs after archive:", err2);
         } else {
-          console.log(`🗑️ Deleted ${result2.affectedRows} old log(s) from app_logs`);
+          console.log(
+            `🗑️ Deleted ${result2.affectedRows} old log(s) from app_logs`
+          );
         }
       });
     }
@@ -352,7 +379,6 @@ cron.schedule("0 0 * * *", () => {
 
 //helper for csrf token
 async function validateCsrf(req, res, next) {
-
   const csrfHeader = req.headers["x-csrf-token"];
   const refreshToken = req.cookies?.refresh_token;
   console.log("CSRF header:", csrfHeader);
@@ -382,4 +408,3 @@ async function validateCsrf(req, res, next) {
     return res.status(403).json({ message: "CSRF validation failed" });
   }
 }
-
