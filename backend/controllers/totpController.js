@@ -198,7 +198,6 @@ exports.totpVerifyLogin = (req, res) => {
         .status(403)
         .json({ message: "Invalid or expired TOTP login token." });
     }
-    console.log("JWT verified");
 
     const userId = decoded.id;
 
