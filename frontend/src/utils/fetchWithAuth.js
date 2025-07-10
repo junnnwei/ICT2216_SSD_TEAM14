@@ -1,9 +1,15 @@
-
 import { getCsrfToken, setCsrfToken } from "./csrfStore";
 
-const API_BASE = process.env.REACT_APP_API_BASE || ""; 
+const API_BASE = process.env.REACT_APP_API_BASE || "";
 const isPublicRoute = (path) =>
-  ["/login", "/register", "/forgotpassword", "/resetpassword", "/verifyemail", "/resend-verification"].includes(path);
+  [
+    "/login",
+    "/register",
+    "/forgotpassword",
+    "/resetpassword",
+    "/verifyemail",
+    "/resend-verification",
+  ].includes(path);
 
 export const fetchWithAuth = async (url, options = {}) => {
   const headers = {
@@ -48,7 +54,7 @@ export const fetchWithAuth = async (url, options = {}) => {
           window.location.href = "/login";
         }
       } catch (logoutError) {
-        //console.warn("⚠️ Failed to call /logout:", logoutError);
+        console.error("Logout failed:", logoutError);
       }
       throw new Error("Session expired. Please log in again.");
     }
