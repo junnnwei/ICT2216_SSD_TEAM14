@@ -191,6 +191,31 @@ io.on("connection", (socket) => {
     }
 
     io.to(`chat_${data.chat_id}`).emit("receive_message", data);
+
+    // Notify the other user to reload their chat list
+    const findOtherUserIdQuery = `
+  SELECT user1_id, user2_id FROM chat WHERE id = ?
+`;
+    db.query(findOtherUserIdQuery, [data.chat_id], (err, result) => {
+      if (!err && result.length > 0) {
+        const { user1_id, user2_id } = result[0];
+        const otherUserId = user1_id === data.sender_id ? user2_id : user1_id;
+
+        const getSocketQuery = `
+      SELECT socket_id FROM active_sessions
+      WHERE user_id = ? AND is_valid = TRUE
+    `;
+        db.query(getSocketQuery, [otherUserId], (err2, socketResults) => {
+          if (!err2 && socketResults.length > 0) {
+            const receiverSocket = socketResults[0].socket_id;
+            io.to(receiverSocket).emit("new_chat_or_message", {
+              chat_id: data.chat_id,
+              sender_id: data.sender_id,
+            });
+          }
+        });
+      }
+    });
   });
 
   socket.on("disconnect", () => {
@@ -259,35 +284,46 @@ app.post("/friend_requests", friendController.sendFriendRequest);
 // Get friend requests received by a user
 
 // For test environment workaround
-if (process.env.NODE_ENV === 'test') {
+if (process.env.NODE_ENV === "test") {
   app.get("/friend_requests/:userId", friendController.getFriendRequestByUser);
   app.post("/acceptFriend", friendController.acceptFriend);
   // Remove friend
   app.post("/removeFriend", friendController.removeFriend);
   // cancel friend request
   app.post("/cancel_friend_request", friendController.cancelFriendRequest);
-  app.get("/friend_requests_sent/:userId", friendController.getFriendRequestSentByUser
+  app.get(
+    "/friend_requests_sent/:userId",
+    friendController.getFriendRequestSentByUser
   );
   // Get all friends for a user
   app.get("/friends/:userId", friendController.getAllFriendsOfUser);
-}
-
-else {
-  app.get("/friend_requests/:userId", validateCsrf, friendController.getFriendRequestByUser);
+} else {
+  app.get(
+    "/friend_requests/:userId",
+    validateCsrf,
+    friendController.getFriendRequestByUser
+  );
   app.post("/acceptFriend", validateCsrf, friendController.acceptFriend);
   // Remove friend
   app.post("/removeFriend", validateCsrf, friendController.removeFriend);
   // cancel friend request
-  app.post("/cancel_friend_request", validateCsrf, friendController.cancelFriendRequest);
+  app.post(
+    "/cancel_friend_request",
+    validateCsrf,
+    friendController.cancelFriendRequest
+  );
   app.get(
     "/friend_requests_sent/:userId",
     validateCsrf,
     friendController.getFriendRequestSentByUser
   );
   // Get all friends for a user
-  app.get("/friends/:userId", validateCsrf, friendController.getAllFriendsOfUser);
+  app.get(
+    "/friends/:userId",
+    validateCsrf,
+    friendController.getAllFriendsOfUser
+  );
 }
-
 
 // Vault Controller -----------------------------------------------------------------------------------------
 /* Feature: Vault Passcode */
@@ -336,7 +372,11 @@ app.get("/check_email", userController.checkEmail);
 // Get user info by user ID
 app.get("/user/:id", validateCsrf, userController.getUserInfoById);
 // Update display name
-app.put("/user/:id/display_name", validateCsrf, userController.updateDisplayName);
+app.put(
+  "/user/:id/display_name",
+  validateCsrf,
+  userController.updateDisplayName
+);
 // Update premium status
 app.put(
   "/user/:id/is_premium",
@@ -432,9 +472,7 @@ cron.schedule("0 0 * * *", () => {
     if (err) {
       console.error("❌ Failed to archive logs:", err);
     } else {
-      console.log(
-        `Archived ${result.affectedRows} log(s) to app_logs_archive`
-      );
+      console.log(`Archived ${result.affectedRows} log(s) to app_logs_archive`);
 
       db.query(deleteQuery, (err2, result2) => {
         if (err2) {
@@ -454,7 +492,6 @@ async function validateCsrf(req, res, next) {
   const csrfHeader = req.headers["x-csrf-token"];
   const refreshToken = req.cookies?.refresh_token;
 
-
   if (!csrfHeader || !refreshToken) {
     console.warn("Missing CSRF or refresh token");
     return res.status(403).json({ message: "Missing CSRF or auth token" });
@@ -465,7 +502,6 @@ async function validateCsrf(req, res, next) {
     const jti = decoded.jti;
 
     const storedToken = await redis.get(`csrf:${jti}`);
-
 
     if (!storedToken || storedToken !== csrfHeader) {
       console.warn("CSRF token mismatch");

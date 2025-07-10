@@ -231,6 +231,12 @@ const MainChatPage = ({
 
     socketRef.current.on("receive_message", handleReceiveMessage);
 
+    const handleNewChatOrMessage = () => {
+      loadChatList();
+    };
+
+    socketRef.current.on("new_chat_or_message", handleNewChatOrMessage);
+
     const handleFriendRequest = (data) => {
       if (data.user_id === currentUserId) {
         setFriendRequestCount((prevCount) => prevCount + 1);
