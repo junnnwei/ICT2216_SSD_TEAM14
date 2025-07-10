@@ -130,11 +130,10 @@ const ChatBox = ({
       }
 
       // WebSocket Payload Validation
-      if (socketRef && socketRef.current) {
+      if (socketRef?.current) {
         socketRef.current.emit("send_message", payload, (response) => {
           if (response?.error) {
             alert(`WebSocket Reject: ${response.error}`);
-            return;
           }
         });
       }
