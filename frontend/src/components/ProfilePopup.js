@@ -268,7 +268,7 @@ const ProfilePopup = ({ onClose }) => {
               </div>
             )}
             <label>
-              Display Name:
+              Display Name: {""}
               <input
                 type="text"
                 value={displayName}
@@ -288,7 +288,7 @@ const ProfilePopup = ({ onClose }) => {
         ) : showChangePassword ? (
           <form onSubmit={handleChangePassword}>
             <label>
-              Old Password:
+              Old Password: {""}
               <input
                 type="password"
                 value={oldPassword}
