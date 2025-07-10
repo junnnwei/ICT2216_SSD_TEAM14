@@ -139,13 +139,6 @@ const ChatBox = ({
         });
       }
 
-      // Temporary: for debugging & screenshotting into report
-      console.log("Sending to server:", {
-        ciphertext,
-        iv,
-        signatureB64,
-      });
-
       setNewMessage("");
       if (loadChatList) loadChatList();
     } catch (err) {
