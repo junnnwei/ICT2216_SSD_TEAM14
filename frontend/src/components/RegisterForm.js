@@ -55,7 +55,7 @@ const RegisterForm = () => {
       return;
     }
 
-    if (!/^\w+$/.test(value)) {
+    if (!/^\w*$/.test(value)) {
       setError(
         "Display name can only contain letters, numbers, and underscores."
       );
