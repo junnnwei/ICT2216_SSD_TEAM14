@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE } from "../utils/api";
@@ -17,6 +17,7 @@ const TOTPVerify = ({
 }) => {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [redirectToLogin, setRedirectToLogin] = useState(false);
   const navigate = useNavigate();
 
   const handleVerify = async () => {
@@ -61,6 +62,9 @@ const TOTPVerify = ({
         err.response?.data?.message || "Invalid token. Please try again.";
       if (responseMessage.startsWith("Account locked")) {
         setError(responseMessage);
+
+        setRedirectToLogin(true);
+
       } else if (
         responseMessage === "Invalid TOTP format. Must be a 6-digit number."
       ) {
@@ -75,6 +79,16 @@ const TOTPVerify = ({
       }
     }
   };
+
+  // Navigate back to /login
+  useEffect(() => {
+    if (redirectToLogin) {
+      const timer = setTimeout(() => {
+        navigate("/login");
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [redirectToLogin, navigate]);
 
   return (
     <div className="totp-verify-container">
