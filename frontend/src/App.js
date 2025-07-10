@@ -129,11 +129,22 @@ function App() {
     );
   };
 
+  PublicOnlyRoute.propTypes = {
+    isFullyAuthenticated: PropTypes.bool.isRequired,
+    isAuthLoading: PropTypes.bool.isRequired,
+    redirectPath: PropTypes.string,
+  };
+
   const VaultGuardRoute = ({ userId, vaultKeys }) => {
     if (isAuthLoading) return <LoadingSpinner />;
     if (!userId) return <Navigate to="/login" replace />;
     if (!vaultKeys) return <Navigate to="/vault-unlock" replace />;
     return <Outlet />;
+  };
+
+  VaultGuardRoute.propTypes = {
+    userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    vaultKeys: PropTypes.object,
   };
 
   const VaultSetupGuard = ({ userId }) => {
@@ -198,6 +209,11 @@ function App() {
     if (userIsAdmin) return <Navigate to="/admin" replace />;
     if (!hasVault) return <Navigate to="/vault-setup" replace />;
     return <Outlet />;
+  };
+
+  VaultUnlockGuard.propTypes = {
+    userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    userIsAdmin: PropTypes.bool.isRequired,
   };
 
   // USER INTERACTION TRACKING
