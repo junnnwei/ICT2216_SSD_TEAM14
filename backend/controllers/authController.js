@@ -587,14 +587,14 @@ exports.register = async (req, res) => {
   if (sanitizedData.username.length > 50) {
     return res.status(400).json({ message: "Username must be 50 characters or fewer." });
   }
-  if (sanitizedData.username.length < 3) {
-    return res.status(400).json({ message: "Username must be at least 3 characters." });
+  if (sanitizedData.username.length < 1) {
+    return res.status(400).json({ message: "Username must be at least 1 characters." });
   }
   if (sanitizedData.display_name.length > 50) {
     return res.status(400).json({ message: "Display name must be 50 characters or fewer." });
   }
-  if (sanitizedData.display_name.length < 1) {
-    return res.status(400).json({ message: "Display name cannot be empty." });
+  if (sanitizedData.display_name.length < 3) {
+    return res.status(400).json({ message: "Display name must be at least 3 characters." });
   }
   if (sanitizedData.email.length > 100) {
     return res.status(400).json({ message: "Email must be 100 characters or fewer." });
@@ -608,7 +608,7 @@ exports.register = async (req, res) => {
 
   // Format validation
   // Username
-  const allowedUsername = /^\w{3,50}$/;
+  const allowedUsername = /^\w{1,50}$/;
   if (!allowedUsername.test(sanitizedData.username)) {
     return res.status(400).json({ 
       message: "Username can only contain letters, numbers, and underscores (3-50 characters)." 
