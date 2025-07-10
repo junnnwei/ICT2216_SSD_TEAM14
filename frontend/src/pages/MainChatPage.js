@@ -584,7 +584,7 @@ const MainChatPage = ({
             </button>
             {userIsPremium ? (
               <div className="premium-badge premium-badge-flex">
-                🌟 Premium User
+                🌟 Premium User {""}
                 <span
                   className="info-icon push-right"
                   title="How to use premium"
