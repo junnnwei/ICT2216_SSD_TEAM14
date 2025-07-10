@@ -179,6 +179,10 @@ function App() {
     return <Outlet />;
   };
 
+  VaultSetupGuard.propTypes = {
+    userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  };
+
   const VaultUnlockGuard = ({ userId, userIsAdmin }) => {
     const [isLoading, setIsLoading] = useState(true);
     const [hasVault, setHasVault] = useState(null);
