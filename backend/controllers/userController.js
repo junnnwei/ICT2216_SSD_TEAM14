@@ -509,10 +509,10 @@ exports.searchUser = (req, res) => {
   const sanitizedQuery = trimmedQuery.replace(/[%_\\]/g, "\\$&");
 
   const query = `
-       SELECT id, username, display_name, profile_image
-    FROM user
-    WHERE (username LIKE ? OR display_name LIKE ?)
-      AND (user_role_id IS NULL OR user_role_id !== '2')
+      SELECT id, username, display_name, profile_image
+      FROM user
+      WHERE (username LIKE ? OR display_name LIKE ?)
+      AND (user_role_id <> 2)
     `;
   const searchTerm = `%${sanitizedQuery}%`;
   db.query(query, [searchTerm, searchTerm], (err, results) => {

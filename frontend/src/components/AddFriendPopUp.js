@@ -124,7 +124,10 @@ const AddFriend = ({ currentUserId, onClose }) => {
       setFriends(friendIds);
 
       // Remove current user
-      const filteredResults = users.filter((user) => user.id !== currentUserId);
+      const filteredResults = users.filter(
+        (user) => user.id !== currentUserId && user.user_role_id !== 1
+      );
+      
       setSearchResults(filteredResults);
     } catch {
       alert("Search failed.");
