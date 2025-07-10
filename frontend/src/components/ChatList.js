@@ -1,3 +1,6 @@
+import React from "react";
+import PropTypes from "prop-types"; 
+
 const ChatList = ({ selectedChatId, chatList, onSelect }) => {
   if (!Array.isArray(chatList)) {
     console.error("Invalid chatList in component:", chatList);
@@ -19,6 +22,18 @@ const ChatList = ({ selectedChatId, chatList, onSelect }) => {
       ))}
     </div>
   );
+};
+
+ChatList.propTypes = {
+  selectedChatId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  chatList: PropTypes.arrayOf(
+    PropTypes.shape({
+      chat_id: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+        .isRequired,
+      chat_name: PropTypes.string.isRequired,
+    })
+  ).isRequired,
+  onSelect: PropTypes.func.isRequired,
 };
 
 export default ChatList;
