@@ -14,7 +14,7 @@ const isStrongPassword = (pwd) => {
   const minLength = 12;
   const upper = /[A-Z]/.test(pwd);
   const lower = /[a-z]/.test(pwd);
-  const digit = /[0-9]/.test(pwd);
+  const digit = /\d/.test(pwd);
   const special = /[!@#$%^&*(),.?":{}|<>]/.test(pwd);
   const noSpaces = !/\s/.test(pwd);
   const strengthCount = [upper, lower, digit, special].filter(Boolean).length;
@@ -64,8 +64,14 @@ const VaultSetup = () => {
     );
 
     // Export Private Keys
-    const ecdhPriv = await crypto.subtle.exportKey("pkcs8", ecdhKeyPair.privateKey);
-    const ecdsaPriv = await crypto.subtle.exportKey("pkcs8", ecdsaKeyPair.privateKey);
+    const ecdhPriv = await crypto.subtle.exportKey(
+      "pkcs8",
+      ecdhKeyPair.privateKey
+    );
+    const ecdsaPriv = await crypto.subtle.exportKey(
+      "pkcs8",
+      ecdsaKeyPair.privateKey
+    );
 
     // Prepare JSON object to contain both private keys
     const privateBlob = {
@@ -102,24 +108,34 @@ const VaultSetup = () => {
 
     // Encrypt the private keys to support E2EE
     const plaintext = enc.encode(JSON.stringify(privateBlob));
-    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, plaintext);
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      aesKey,
+      plaintext
+    );
 
     // Construct and upload blob
     const blob = {
-        ciphertext: toBase64(new Uint8Array(ciphertext)),
-        salt: toBase64(salt),
-        iv: toBase64(iv),
-        kdf: { algo: "PBKDF2", iterations: 200000 },
-        version: 1,
+      ciphertext: toBase64(new Uint8Array(ciphertext)),
+      salt: toBase64(salt),
+      iv: toBase64(iv),
+      kdf: { algo: "PBKDF2", iterations: 200000 },
+      version: 1,
     };
 
     // Export Public Key
-    const ecdhPub = await crypto.subtle.exportKey("spki", ecdhKeyPair.publicKey);
-    const ecdsaPub = await crypto.subtle.exportKey("spki", ecdsaKeyPair.publicKey);
+    const ecdhPub = await crypto.subtle.exportKey(
+      "spki",
+      ecdhKeyPair.publicKey
+    );
+    const ecdsaPub = await crypto.subtle.exportKey(
+      "spki",
+      ecdsaKeyPair.publicKey
+    );
 
     const publicKeys = {
-        ecdh_public: toBase64(new Uint8Array(ecdhPub)),
-        ecdsa_public: toBase64(new Uint8Array(ecdsaPub)),
+      ecdh_public: toBase64(new Uint8Array(ecdhPub)),
+      ecdsa_public: toBase64(new Uint8Array(ecdsaPub)),
     };
 
     const upload = await fetchWithAuth(`${API_BASE}/vault/save`, {
@@ -150,9 +166,11 @@ const VaultSetup = () => {
     }
 
     if (!isStrongPassword(password)) {
-        setError("Password must be at least 12 characters and include 3 of the 4 types: uppercase, lowercase, number, special character. No spaces allowed.");
-        setLoading(false);
-        return;
+      setError(
+        "Password must be at least 12 characters and include 3 of the 4 types: uppercase, lowercase, number, special character. No spaces allowed."
+      );
+      setLoading(false);
+      return;
     }
 
     try {
@@ -181,8 +199,9 @@ const VaultSetup = () => {
       <h2>Secure Your Vault</h2>
       <form onSubmit={handleSubmit}>
         <div className="form-warning">
-            Password must be at least 12 characters long and include at least 3 of:
-            uppercase, lowercase, number, and special character. No spaces allowed.
+          Password must be at least 12 characters long and include at least 3
+          of: uppercase, lowercase, number, and special character. No spaces
+          allowed.
         </div>
         <div className="vault-form-group">
           <label htmlFor="password">Vault Password:</label>
@@ -201,17 +220,21 @@ const VaultSetup = () => {
             type="password"
             id="confirmPassword"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value.replace(/\s/g, ""))}
+            onChange={(e) =>
+              setConfirmPassword(e.target.value.replace(/\s/g, ""))
+            }
             placeholder="Repeat password"
             required
           />
         </div>
         <div className="form-warning">
-        <p>
-            <strong>Important:</strong> This vault password encrypts your private keys.
-            If you forget it, your encrypted conversations will be <strong>permanently inaccessible</strong>.
-            We cannot recover this password for you. Your subsequent logins will require this vault password.
-        </p>
+          <p>
+            <strong>Important:</strong> This vault password encrypts your
+            private keys. If you forget it, your encrypted conversations will be{" "}
+            <strong>permanently inaccessible</strong>. We cannot recover this
+            password for you. Your subsequent logins will require this vault
+            password.
+          </p>
         </div>
         {error && <div className="vault-error">{error}</div>}
         {success && <div className="vault-success">{success}</div>}

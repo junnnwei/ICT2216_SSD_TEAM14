@@ -30,7 +30,7 @@ const RegisterForm = () => {
       return;
     }
 
-    if (!/^[a-zA-Z0-9_]*$/.test(value)) {
+    if (!/^\w*$/.test(value)) {
       setError("Username can only contain letters, numbers, and underscores.");
       return;
     }
@@ -52,6 +52,13 @@ const RegisterForm = () => {
     // Enforce max length
     if (value.length > 50) {
       setError("Display name must be 50 characters or fewer.");
+      return;
+    }
+
+    if (!/^\w*$/.test(value)) {
+      setError(
+        "Display name can only contain letters, numbers, and underscores."
+      );
       return;
     }
 
@@ -80,7 +87,11 @@ const RegisterForm = () => {
 
     const res = await fetch(`${API_BASE}/check_email?email=${value}`);
     const data = await res.json();
-    setError(data.exists ? "Email already exists. Please use another or verify your account." : "");
+    setError(
+      data.exists
+        ? "Email already exists. Please use another or verify your account."
+        : ""
+    );
   };
 
   // Password
@@ -247,7 +258,7 @@ const RegisterForm = () => {
     // Redirect to Login page
     if (success) {
       setError("");
-      
+
       // Wait a few seconds before navigating
       setTimeout(() => {
         navigate("/login");
@@ -264,11 +275,20 @@ const RegisterForm = () => {
         {(error || submitted) && (
           <div className="message-overlay">
             {error && <p className="error">{error}</p>}
-            {submitted && <p className="success">Registration successful. A verification link has been sent to your email.<br/>Redirecting to login...</p>}
+            {submitted && (
+              <p className="success">
+                Registration successful. A verification link has been sent to
+                your email.
+                <br />
+                Redirecting to login...
+              </p>
+            )}
           </div>
         )}
         <form>
-          <label className="input">Username</label>
+          <label htmlFor="username" className="input">
+            Username
+          </label>
           <input
             type="text"
             value={username}
@@ -276,7 +296,9 @@ const RegisterForm = () => {
             onChange={handleUserName}
             placeholder="Enter your username"
           />
-          <label className="input">Display Name</label>
+          <label htmlFor="displayname" className="input">
+            Display Name
+          </label>
           <input
             type="text"
             value={displayName}
@@ -284,7 +306,9 @@ const RegisterForm = () => {
             onChange={handleDisplayName}
             placeholder="Enter your display name"
           />
-          <label className="input">Email</label>
+          <label htmlFor="email" className="input">
+            Email
+          </label>
           <input
             type="email"
             value={email}
@@ -292,7 +316,9 @@ const RegisterForm = () => {
             onChange={handleEmail}
             placeholder="Enter your email"
           />
-          <label className="label">Password</label>
+          <label htmlFor="password" className="label">
+            Password
+          </label>
           <input
             type="password"
             value={password}
@@ -300,7 +326,9 @@ const RegisterForm = () => {
             onChange={handlePassword}
             placeholder="Enter your password"
           />
-          <label className="label">Confirm Password</label>
+          <label htmlFor="cfmpassword" className="label">
+            Confirm Password
+          </label>
           <input
             type="password"
             value={confirmPassword}
@@ -308,7 +336,9 @@ const RegisterForm = () => {
             onChange={handleConfirmPassword}
             placeholder="Confirm your password"
           />
-          <label className="label">Date of Birth</label>
+          <label htmlFor="DOB" className="label">
+            Date of Birth
+          </label>
           <input
             type="date"
             value={dateOfBirth}
@@ -316,7 +346,9 @@ const RegisterForm = () => {
             max={new Date().toISOString().split("T")[0]}
           />
 
-          <label className="label">Gender</label>
+          <label htmlFor="gender" className="label">
+            Gender
+          </label>
           <div className="gender">
             <input
               type="radio"
@@ -340,7 +372,7 @@ const RegisterForm = () => {
             />{" "}
             Other
           </div>
-          
+
           <div className="pdpa">
             <input
               type="checkbox"

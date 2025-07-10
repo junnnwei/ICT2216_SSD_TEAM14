@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import logoutIcon from "../assets/log-out.svg";
 import "../styles/AdminPage.css";
+import PropTypes from "prop-types";
 
 const AdminLogsPage = ({ setUserId }) => {
   const [logs, setLogs] = React.useState([]);
@@ -35,7 +36,6 @@ const AdminLogsPage = ({ setUserId }) => {
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
 
-
   const toggleSortOrder = (column) => {
     if (sortBy === column) {
       // Flip order if clicking the same column
@@ -46,7 +46,6 @@ const AdminLogsPage = ({ setUserId }) => {
       setSortOrder("desc");
     }
   };
-
 
   const handleLogout = async () => {
     try {
@@ -69,7 +68,9 @@ const AdminLogsPage = ({ setUserId }) => {
         if (startDate) queryParams.append("startDate", startDate);
         if (endDate) queryParams.append("endDate", endDate);
 
-        const res = await fetch(`${API_BASE}/admin/logs?${queryParams.toString()}`);
+        const res = await fetch(
+          `${API_BASE}/admin/logs?${queryParams.toString()}`
+        );
 
         const data = await res.json();
         if (res.ok) {
@@ -103,14 +104,15 @@ const AdminLogsPage = ({ setUserId }) => {
       return matchesDate && matchesSearch && matchesLevel;
     })
     .sort((a, b) => {
-      const valA = sortBy === "timestamp" ? new Date(a.timestamp) : a.level?.toLowerCase();
-      const valB = sortBy === "timestamp" ? new Date(b.timestamp) : b.level?.toLowerCase();
+      const valA =
+        sortBy === "timestamp" ? new Date(a.timestamp) : a.level?.toLowerCase();
+      const valB =
+        sortBy === "timestamp" ? new Date(b.timestamp) : b.level?.toLowerCase();
 
       if (valA < valB) return sortOrder === "asc" ? -1 : 1;
       if (valA > valB) return sortOrder === "asc" ? 1 : -1;
       return 0;
     });
-
 
   const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
 
@@ -153,13 +155,16 @@ const AdminLogsPage = ({ setUserId }) => {
     document.body.removeChild(link);
   };
 
-
   return (
     <div className="admin-page">
       {/* Top Tabs */}
       <div className="admin-tabs-full">
-        <Link to="/admin" className="admin-tab-full">Dashboard</Link>
-        <Link to="/admin/logs" className="admin-tab-full active">Logs</Link>
+        <Link to="/admin" className="admin-tab-full">
+          Dashboard
+        </Link>
+        <Link to="/admin/logs" className="admin-tab-full active">
+          Logs
+        </Link>
       </div>
 
       {/* Header */}
@@ -189,7 +194,7 @@ const AdminLogsPage = ({ setUserId }) => {
           className="admin-search-bar"
         />
       </form>
-          
+
       <div
         className="filter-row"
         style={{
@@ -205,7 +210,12 @@ const AdminLogsPage = ({ setUserId }) => {
         <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
           {/* Start Date */}
           <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-            <label style={{ fontSize: "14px", fontWeight: "500" }}>Start Date:</label>
+            <label
+              htmlFor="startDate"
+              style={{ fontSize: "14px", fontWeight: "500" }}
+            >
+              Start Date:
+            </label>
             <input
               type="date"
               value={startDate}
@@ -223,7 +233,12 @@ const AdminLogsPage = ({ setUserId }) => {
 
           {/* End Date */}
           <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-            <label style={{ fontSize: "14px", fontWeight: "500" }}>End Date:</label>
+            <label
+              htmlFor="endDate"
+              style={{ fontSize: "14px", fontWeight: "500" }}
+            >
+              End Date:
+            </label>
             <input
               type="date"
               value={endDate}
@@ -241,7 +256,10 @@ const AdminLogsPage = ({ setUserId }) => {
 
           {/* Severity Filter */}
           <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-            <label htmlFor="log-level-filter" style={{ fontSize: "14px", fontWeight: "500" }}>
+            <label
+              htmlFor="log-level-filter"
+              style={{ fontSize: "14px", fontWeight: "500" }}
+            >
               Filter by Severity:
             </label>
             <select
@@ -281,7 +299,7 @@ const AdminLogsPage = ({ setUserId }) => {
             fontWeight: "600",
             border: "none",
             cursor: "pointer",
-            marginBottom: "23px"
+            marginBottom: "23px",
           }}
         >
           Export Logs
@@ -298,11 +316,17 @@ const AdminLogsPage = ({ setUserId }) => {
           <thead>
             <tr>
               <th>Log ID</th>
-              <th onClick={() => toggleSortOrder("timestamp")} style={{ cursor: "pointer" }}>
+              <th
+                onClick={() => toggleSortOrder("timestamp")}
+                style={{ cursor: "pointer" }}
+              >
                 TIMESTAMP&nbsp;
                 {sortBy === "timestamp" && (sortOrder === "asc" ? "▲" : "▼")}
               </th>
-              <th onClick={() => toggleSortOrder("level")} style={{ cursor: "pointer" }}>
+              <th
+                onClick={() => toggleSortOrder("level")}
+                style={{ cursor: "pointer" }}
+              >
                 Severity&nbsp;
                 {sortBy === "level" && (sortOrder === "asc" ? "▲" : "▼")}
               </th>
@@ -313,22 +337,25 @@ const AdminLogsPage = ({ setUserId }) => {
           </thead>
           <tbody>
             {currentLogs.map((log, index) => {
-              const formattedTime = log.timestamp && !isNaN(Date.parse(log.timestamp))
-                ? new Date(log.timestamp).toLocaleString("en-SG", {
-                    year: "numeric",
-                    month: "short",
-                    day: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
-                    hour12: false,
-                  })
-                : "Invalid Date";
+              const formattedTime =
+                log.timestamp && !isNaN(Date.parse(log.timestamp))
+                  ? new Date(log.timestamp).toLocaleString("en-SG", {
+                      year: "numeric",
+                      month: "short",
+                      day: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                      hour12: false,
+                    })
+                  : "Invalid Date";
 
               const levelColor =
-                log.level === "error" ? "red" :
-                log.level === "warn" ? "orange" :
-                "#00ffaa";
+                log.level === "error"
+                  ? "red"
+                  : log.level === "warn"
+                  ? "orange"
+                  : "#00ffaa";
 
               return (
                 <tr key={index}>
@@ -344,7 +371,6 @@ const AdminLogsPage = ({ setUserId }) => {
               );
             })}
           </tbody>
-
         </table>
       )}
 
@@ -361,24 +387,36 @@ const AdminLogsPage = ({ setUserId }) => {
         )}
 
         {/* Page Buttons */}
-        {Array.from({ length: Math.min(visiblePageCount, totalPages - pageWindowStart + 1) }, (_, index) => {
-          const pageNum = pageWindowStart + index;
-          return (
-            <button
-              key={pageNum}
-              onClick={() => setCurrentPage(pageNum)}
-              className={`pagination-button ${currentPage === pageNum ? "active" : ""}`}
-            >
-              {pageNum}
-            </button>
-          );
-        })}
+        {Array.from(
+          {
+            length: Math.min(
+              visiblePageCount,
+              totalPages - pageWindowStart + 1
+            ),
+          },
+          (_, index) => {
+            const pageNum = pageWindowStart + index;
+            return (
+              <button
+                key={pageNum}
+                onClick={() => setCurrentPage(pageNum)}
+                className={`pagination-button ${
+                  currentPage === pageNum ? "active" : ""
+                }`}
+              >
+                {pageNum}
+              </button>
+            );
+          }
+        )}
 
         {/* Right Arrow */}
         {pageWindowStart + visiblePageCount - 1 < totalPages && (
           <button
             onClick={() =>
-              setPageWindowStart((prev) => Math.min(prev + 1, totalPages - visiblePageCount + 1))
+              setPageWindowStart((prev) =>
+                Math.min(prev + 1, totalPages - visiblePageCount + 1)
+              )
             }
             className="pagination-button"
           >
@@ -388,6 +426,10 @@ const AdminLogsPage = ({ setUserId }) => {
       </div>
     </div>
   );
+};
+
+AdminLogsPage.propTypes = {
+  setUserId: PropTypes.func.isRequired,
 };
 
 export default AdminLogsPage;

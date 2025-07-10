@@ -15,22 +15,14 @@ import VaultUnlock from "./components/VaultUnlock";
 import AdminLogsPage from "./pages/AdminLogsPage";
 import PaymentSuccess from "./components/PaymentSuccess";
 import { setCsrfToken } from "./utils/csrfStore";
+import PropTypes from "prop-types";
 
-
-import {
-  useLocation,
-  Routes,
-  Route,
-  Navigate,
-  Outlet,
-} from "react-router-dom";
+import { useLocation, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import axios from "axios";
 import { fetchWithAuth } from "./utils/fetchWithAuth";
-//import useDevToolsDetector from './utils/test';
 import LoadingSpinner from "./components/LoadingSpinner";
 
 function App() {
-
   const [isFullyAuthenticated, setIsFullyAuthenticated] = useState(false);
   const [setShouldRedirectToLogin] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
@@ -41,24 +33,18 @@ function App() {
   const [totpToken, setTotpToken] = useState(null);
   const [vaultKeys, setVaultKeys] = useState(null);
 
-  
-
   // interaction tracking
   const INACTIVITY_LIMIT = 15 * 60 * 1000; // 15 mins
   const LOGOUT_GRACE_PERIOD = 5 * 60 * 1000; // 5 mins
 
   const location = useLocation();
-  const isChatPage = ["/chat", "/admin", "/admin/logs"].includes(location.pathname);
-
+  const isChatPage = ["/chat", "/admin", "/admin/logs"].includes(
+    location.pathname
+  );
 
   const [showInactivityModal, setShowInactivityModal] = useState(false);
   const inactivityTimerRef = useRef(null);
   const logoutTimerRef = useRef(null);
-
-  // To verify vault keys clearance:
-  // useEffect(() => {
-  //   console.log("vaultKeys updated:", vaultKeys);
-  // }, [vaultKeys]);
 
   const API_BASE = process.env.REACT_APP_API_BASE;
 
@@ -73,12 +59,12 @@ function App() {
     ].includes(path);
 
   useEffect(() => {
-  fetch("/refresh-token", { method: "POST", credentials: "include" })
-    .then(res => res.json())
-    .then(data => {
-      if (data.csrf_token) setCsrfToken(data.csrf_token);
-    });
-}, []);
+    fetch("/refresh-token", { method: "POST", credentials: "include" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.csrf_token) setCsrfToken(data.csrf_token);
+      });
+  }, []);
   useEffect(() => {
     const fetchUser = async () => {
       try {
@@ -123,6 +109,13 @@ function App() {
     return <Outlet />;
   };
 
+  ProtectedAdminRoute.propTypes = {
+    userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    userIsAdmin: PropTypes.bool.isRequired,
+    isAuthLoading: PropTypes.bool.isRequired,
+    redirectPath: PropTypes.string,
+  };
+
   const PublicOnlyRoute = ({
     isFullyAuthenticated,
     isAuthLoading,
@@ -136,11 +129,22 @@ function App() {
     );
   };
 
+  PublicOnlyRoute.propTypes = {
+    isFullyAuthenticated: PropTypes.bool.isRequired,
+    isAuthLoading: PropTypes.bool.isRequired,
+    redirectPath: PropTypes.string,
+  };
+
   const VaultGuardRoute = ({ userId, vaultKeys }) => {
     if (isAuthLoading) return <LoadingSpinner />;
     if (!userId) return <Navigate to="/login" replace />;
     if (!vaultKeys) return <Navigate to="/vault-unlock" replace />;
     return <Outlet />;
+  };
+
+  VaultGuardRoute.propTypes = {
+    userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    vaultKeys: PropTypes.object,
   };
 
   const VaultSetupGuard = ({ userId }) => {
@@ -175,6 +179,10 @@ function App() {
     return <Outlet />;
   };
 
+  VaultSetupGuard.propTypes = {
+    userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  };
+
   const VaultUnlockGuard = ({ userId, userIsAdmin }) => {
     const [isLoading, setIsLoading] = useState(true);
     const [hasVault, setHasVault] = useState(null);
@@ -207,9 +215,13 @@ function App() {
     return <Outlet />;
   };
 
+  VaultUnlockGuard.propTypes = {
+    userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    userIsAdmin: PropTypes.bool.isRequired,
+  };
+
   // USER INTERACTION TRACKING
   const resetInactivityTimer = useCallback(() => {
-    console.log("Resetting inactivity timer"); 
     if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
     if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
     setShowInactivityModal(false);
@@ -236,8 +248,6 @@ function App() {
       console.log("Not on /chat – skipping inactivity logic");
       return;
     }
-    console.log("Current path:", location.pathname);
-    console.log("Is chat page:", isChatPage);
     const activityEvents = ["mousemove", "keydown", "click", "touchstart"];
     const handleActivity = () => resetInactivityTimer();
 
@@ -268,19 +278,18 @@ function App() {
     };
   }, [resetInactivityTimer, isChatPage]);
 
-
-
   return (
-  <>
-    {isChatPage && showInactivityModal && (
-      <div className="modal-overlay">
-        <div className="modal">
-          <p>You’ve been inactive for a while.</p>
-          <p>You’ll be logged out in 5 mins unless you interact with the page.</p>
-          
+    <>
+      {isChatPage && showInactivityModal && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <p>You’ve been inactive for a while.</p>
+            <p>
+              You’ll be logged out in 5 mins unless you interact with the page.
+            </p>
+          </div>
         </div>
-      </div>
-    )}
+      )}
       <Routes>
         <Route
           path="/"
@@ -322,7 +331,7 @@ function App() {
         <Route path="/resetpassword" element={<ResetPasswordPage />} />
         <Route path="/verifyemail" element={<VerifyEmailPage />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
-        
+
         <Route
           path="/resend-verification"
           element={<ResendVerificationPage />}
@@ -350,11 +359,20 @@ function App() {
           <Route path="/vault-setup" element={<VaultSetup />} />
         </Route>
 
-        <Route element={<VaultUnlockGuard userId={userId} userIsAdmin={userIsAdmin} />}>
-          <Route path="/vault-unlock" element={<VaultUnlock setVaultKeys={setVaultKeys} />} />
+        <Route
+          element={
+            <VaultUnlockGuard userId={userId} userIsAdmin={userIsAdmin} />
+          }
+        >
+          <Route
+            path="/vault-unlock"
+            element={<VaultUnlock setVaultKeys={setVaultKeys} />}
+          />
         </Route>
 
-        <Route element={<VaultGuardRoute userId={userId} vaultKeys={vaultKeys} />}>
+        <Route
+          element={<VaultGuardRoute userId={userId} vaultKeys={vaultKeys} />}
+        >
           <Route
             path="/chat"
             element={
@@ -393,15 +411,14 @@ function App() {
               />
             }
           />
-          <Route path="/admin/logs" element={
-            <AdminLogsPage setUserId={setUserId} />
-          } />
+          <Route
+            path="/admin/logs"
+            element={<AdminLogsPage setUserId={setUserId} />}
+          />
         </Route>
       </Routes>
-  </>
-
+    </>
   );
-
 }
 
 export default App;

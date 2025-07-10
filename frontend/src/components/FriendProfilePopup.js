@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { API_BASE } from '../utils/api';
+import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import PropTypes from "prop-types";
 
 const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
   const [user, setUser] = useState(null);
@@ -46,25 +47,6 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
       )}
       <button onClick={onClose}>Close</button>
 
-      {/* {userIsAdmin && (
-        <button
-          onClick={async () => {
-            try {
-              await fetch(`${API_BASE}/user/${userId}/ban`, {
-                method: "PUT",
-              });
-              alert("User has been banned.");
-              onClose();
-            } catch (err) {
-              alert("Failed to ban user.");
-            }
-          }}
-          style={{ backgroundColor: "red", color: "white" }}
-        >
-          Ban User
-        </button>
-      )} */}
-
       {userIsAdmin && user && (
         <button
           onClick={async () => {
@@ -85,6 +67,7 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
               setUser(updatedUser);
               onClose();
             } catch (err) {
+              console.error("Failed to update ban status:", err);
               alert("Failed to update ban status.");
             }
           }}
@@ -98,6 +81,12 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
       )}
     </div>
   );
+};
+
+FriendProfilePopup.propTypes = {
+  userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  onClose: PropTypes.func.isRequired,
+  userIsAdmin: PropTypes.bool,
 };
 
 export default FriendProfilePopup;

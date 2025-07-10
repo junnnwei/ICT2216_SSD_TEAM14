@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import PropTypes from "prop-types";
 
 // popup for friend requests
 const FriendRequestPopUp = ({
@@ -50,7 +51,6 @@ const FriendRequestPopUp = ({
         prev.filter((request) => request.sender_id !== sender_id)
       );
       if (onUpdateFriendRequestCount) onUpdateFriendRequestCount();
-      //window.location.reload();
     } catch {
       alert("Failed to accept request");
     } finally {
@@ -122,6 +122,13 @@ const FriendRequestPopUp = ({
       </button>
     </div>
   );
+};
+
+FriendRequestPopUp.propTypes = {
+  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+    .isRequired,
+  onClose: PropTypes.func.isRequired,
+  onUpdateFriendRequestCount: PropTypes.func,
 };
 
 export default FriendRequestPopUp;

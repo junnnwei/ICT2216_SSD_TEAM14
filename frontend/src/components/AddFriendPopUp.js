@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import PropTypes from "prop-types";
 
 const AddFriend = ({ currentUserId, onClose }) => {
   const [query, setQuery] = useState("");
@@ -9,14 +10,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
   const [pendingRequests, setPendingRequests] = useState([]);
   const [friends, setFriends] = useState([]);
   const [incomingRequests, setIncomingRequests] = useState([]);
-
-  // See pending friend requests
-  // const fetchPendingRequests = async () => {
-  //   const res = await fetchWithAuth(
-  //     `${API_BASE}/friend_requests_sent/${currentUserId}`
-  //   );
-  //   return await res.json();
-  // };
+  const [error, setError] = useState("");
 
   const fetchPendingRequests = async () => {
     const sentRes = await fetchWithAuth(
@@ -57,28 +51,82 @@ const AddFriend = ({ currentUserId, onClose }) => {
     preloadData();
   }, [currentUserId]);
 
+  // Search query validation handler
+  const handleQueryChange = (e) => {
+    const value = e.target.value;
+
+    // Enforce max length
+    if (value.length > 50) {
+      setError("Search query must be 50 characters or fewer.");
+      return;
+    }
+
+    setQuery(value);
+    setError(""); // Clear error if validation passes
+  };
+
   // Search for users
   const handleSearch = async () => {
-    if (query.trim() === "") return;
+    const trimmedQuery = query.trim();
+
+    // Frontend validation
+    if (trimmedQuery === "") {
+      setError("Please enter a search query.");
+      return;
+    }
+
+    if (trimmedQuery.length > 50) {
+      setError("Search query must be 50 characters or fewer.");
+      return;
+    }
+
+    if (trimmedQuery.length < 1) {
+      setError("Search query must be at least 1 character.");
+      return;
+    }
+
+    if (!/^\w+$/.test(trimmedQuery)) {
+      setError("Letters, numbers, underscores only.");
+      return;
+    }
 
     setLoading(true);
+    setError(""); // Clear previous errors
+
     try {
       const [searchRes, pending, friendList] = await Promise.all([
-        fetchWithAuth(`${API_BASE}/users/search?q=${query}`),
+        fetchWithAuth(`${API_BASE}/users/search?q=${trimmedQuery}`),
         fetchPendingRequests(),
         fetchFriends(),
       ]);
 
+      if (!searchRes.ok) {
+        // Handle error response
+        try {
+          const errorData = await searchRes.json();
+          const message =
+            errorData.error || errorData.message || "Search failed.";
+          setError(message);
+        } catch (jsonError) {
+          // If response is not JSON, fall back to text
+          const message = await searchRes.text();
+
+          console.error("Search error:", jsonError);
+          setError(message || "Search failed.");
+        }
+        return;
+      }
+
       const users = await searchRes.json();
-      // const pendingRequests = pending;
       const friendIds = friendList;
 
-      // setPendingRequests(pendingRequests);
       setIncomingRequests(pending.received);
       setFriends(friendIds);
 
       // Remove current user
-      const filteredResults = users.filter((user) => user.id !== currentUserId);
+      const filteredResults = users.filter(
+        (user) => user.id !== currentUserId && user.role !== "admin"
+      );
 
       setSearchResults(filteredResults);
     } catch {
@@ -90,6 +138,8 @@ const AddFriend = ({ currentUserId, onClose }) => {
 
   // add friend
   const handleAddFriend = async (receiver_id) => {
+    setPendingRequests((prev) => [...prev, receiver_id]);
+
     try {
       setLoading(true);
       await fetchWithAuth(`${API_BASE}/friend_requests`, {
@@ -100,8 +150,6 @@ const AddFriend = ({ currentUserId, onClose }) => {
           receiver_id,
         }),
       });
-      // await fetchPendingRequests();
-      // setPendingRequests((prev) => [...prev, receiver_id]);
       const pending = await fetchPendingRequests();
       setPendingRequests(pending.sent);
       setIncomingRequests(pending.received);
@@ -124,7 +172,6 @@ const AddFriend = ({ currentUserId, onClose }) => {
           receiver_id,
         }),
       });
-      // setPendingRequests((prev) => prev.filter((id) => id !== receiver_id));
       const pending = await fetchPendingRequests();
       setPendingRequests(pending.sent);
       setIncomingRequests(pending.received);
@@ -138,12 +185,19 @@ const AddFriend = ({ currentUserId, onClose }) => {
   return (
     <div className="addfriend-popup">
       <div className="header">Add Friend</div>
+      {error && (
+        <div className="message-overlay">
+          <p className="error">{error}</p>
+        </div>
+      )}
+
       <div className="search">
         <input
           type="text"
           placeholder="Search by username..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          maxLength={50}
+          onChange={handleQueryChange}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
         />
         <button onClick={handleSearch} disabled={loading}>
@@ -192,6 +246,12 @@ const AddFriend = ({ currentUserId, onClose }) => {
       </button>
     </div>
   );
+};
+
+AddFriend.propTypes = {
+  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+    .isRequired,
+  onClose: PropTypes.func.isRequired,
 };
 
 export default AddFriend;

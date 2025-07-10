@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import "../styles/ProfilePopUp.css";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import PropTypes from "prop-types";
 
 const ProfilePopup = ({ onClose }) => {
   const [user, setUser] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [displayName, setDisplayName] = useState("");
+  const [error, setError] = useState("");
 
   // Change Password states
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -19,6 +21,25 @@ const ProfilePopup = ({ onClose }) => {
   const [successMessage, setSuccessMessage] = useState("");
 
   const pwRegex = /^.{8,64}$/;
+
+  // Display Name validation handler
+  const handleDisplayName = (e) => {
+    const value = e.target.value;
+
+    // Enforce max length
+    if (value.length > 50) {
+      setError("Display name must be 50 characters or fewer.");
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9\s\-_'.]*$/.test(value)) {
+      setError("Display name contains invalid characters.");
+      return;
+    }
+
+    setDisplayName(value);
+    setError(""); // Clear error if validation passes
+  };
 
   function getNewPasswordError(newPassword, oldPassword) {
     if (newPassword === oldPassword) {
@@ -62,24 +83,72 @@ const ProfilePopup = ({ onClose }) => {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!user) return;
-    const res = await fetchWithAuth(`${API_BASE}/user/${user.id}/display_name`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ display_name: displayName }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      setUser({ ...user, display_name: displayName });
-      setEditMode(false);
-    } else {
-      alert("Failed to update profile.");
+
+    if (!displayName.trim()) {
+      setError("Display name cannot be empty.");
+      return;
+    }
+
+    if (displayName.length > 50) {
+      setError("Display name must be 50 characters or fewer.");
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9\s\-_'.]*$/.test(displayName)) {
+      setError("Display name contains invalid characters.");
+      return;
+    }
+
+    try {
+      const res = await fetchWithAuth(
+        `${API_BASE}/user/${user.id}/display_name`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ display_name: displayName }),
+        }
+      );
+
+      if (!res.ok) {
+        // Handle error response like RegisterForm.js
+        try {
+          const errorData = await res.json();
+          const message =
+            errorData.error || errorData.message || "Failed to update profile.";
+          setError(message);
+        } catch (jsonError) {
+          console.error("Failed to parse JSON response:", jsonError);
+
+          // If response is not JSON, fall back to text
+          const message = await res.text();
+          setError(message || "Failed to update profile.");
+        }
+        return;
+      }
+
+      const data = await res.json();
+      if (data.success) {
+        setUser({ ...user, display_name: displayName });
+        setEditMode(false);
+        setError(""); // Clear any existing errors
+        setSuccessMessage("Profile updated successfully!");
+
+        // Clear success message after 3 seconds
+        setTimeout(() => {
+          setSuccessMessage("");
+        }, 3000);
+      } else {
+        setError("Failed to update profile.");
+      }
+    } catch (error) {
+      console.error("Profile update error:", error);
+      setError("Failed to update profile. Please try again.");
     }
   };
 
   // Change Password handlers
   const checkOldPassword = async (value) => {
     setOldPasswordError(""); // Clear previous error
-    //const userId = localStorage.getItem("userId");
     if (!value) return;
     const response = await fetchWithAuth(`${API_BASE}/user/check-password`, {
       method: "POST",
@@ -130,64 +199,60 @@ const ProfilePopup = ({ onClose }) => {
     }
   };
 
-const handleChangePassword = async (e) => {
-  e.preventDefault();
-  setPasswordError("");
-  setOldPasswordError("");
-  setSuccessMessage("");
-  
-  const error = getNewPasswordError(newPassword, oldPassword);
-  if (error) {
-    setPasswordError(error);
-    return;
-  }
-  
-  if (newPassword !== confirmPassword) {
-    setPasswordError("New password and confirm password do not match.");
-    return;
-  }
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordError("");
+    setOldPasswordError("");
+    setSuccessMessage("");
 
-  try {
-    console.log("Attempting password change..."); // Debug log
-    
-    const response = await fetchWithAuth(`${API_BASE}/user/change-password`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        oldPassword,
-        newPassword,
-      }),
-    });
-
-    console.log("Response status:", response.status); // Debug log
-    
-    const data = await response.json();
-    console.log("Response data:", data); // Debug log
-    
-    if (response.ok && data.success) { // Check both response.ok AND data.success
-      setSuccessMessage("Password changed successfully!");
-      setShowChangePassword(false);
-      setOldPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } else {
-      // Handle different error types
-      if (data.message) {
-        if (data.message.toLowerCase().includes("old password")) {
-          setOldPasswordError(data.message);
-        } else {
-          setPasswordError(data.message);
-        }
-      } else {
-        setPasswordError("Failed to change password.");
-      }
+    const error = getNewPasswordError(newPassword, oldPassword);
+    if (error) {
+      setPasswordError(error);
+      return;
     }
-  } catch (error) {
-    console.error("Password change error:", error);
-    setPasswordError("Failed to change password. Please try again.");
-  }
-};
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New password and confirm password do not match.");
+      return;
+    }
+
+    try {
+      const response = await fetchWithAuth(`${API_BASE}/user/change-password`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          oldPassword,
+          newPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        // Check both response.ok AND data.success
+        setSuccessMessage("Password changed successfully!");
+        setShowChangePassword(false);
+        setOldPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      } else {
+        // Handle different error types
+        if (data.message) {
+          if (data.message.toLowerCase().includes("old password")) {
+            setOldPasswordError(data.message);
+          } else {
+            setPasswordError(data.message);
+          }
+        } else {
+          setPasswordError("Failed to change password.");
+        }
+      }
+    } catch (error) {
+      console.error("Password change error:", error);
+      setPasswordError("Failed to change password. Please try again.");
+    }
+  };
 
   return (
     <div className="profile-popup">
@@ -195,12 +260,20 @@ const handleChangePassword = async (e) => {
       {user ? (
         editMode ? (
           <form onSubmit={handleEditSubmit}>
+            {(error || successMessage) && (
+              <div className="message-overlay">
+                {error && <p className="error">{error}</p>}
+                {successMessage && <p className="success">{successMessage}</p>}
+              </div>
+            )}
             <label>
-              Display Name:
+              Display Name: {""}
               <input
                 type="text"
                 value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
+                maxLength={50}
+                onChange={handleDisplayName}
+                placeholder="Enter your display name"
               />
             </label>
             <br />
@@ -214,7 +287,7 @@ const handleChangePassword = async (e) => {
         ) : showChangePassword ? (
           <form onSubmit={handleChangePassword}>
             <label>
-              Old Password:
+              Old Password: {""}
               <input
                 type="password"
                 value={oldPassword}
@@ -317,7 +390,9 @@ const handleChangePassword = async (e) => {
             </p>
             <p>
               <strong>Created At:</strong>{" "}
-              {user.created_at ? new Date(user.created_at).toLocaleDateString("en-CA") : ""}
+              {user.created_at
+                ? new Date(user.created_at).toLocaleDateString("en-CA")
+                : ""}
             </p>
 
             {successMessage && (
@@ -357,6 +432,10 @@ const handleChangePassword = async (e) => {
       )}
     </div>
   );
+};
+
+ProfilePopup.propTypes = {
+  onClose: PropTypes.func.isRequired,
 };
 
 export default ProfilePopup;

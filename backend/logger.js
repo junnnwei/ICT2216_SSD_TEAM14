@@ -15,16 +15,14 @@ const customFormat = winston.format.printf(({ level, message, timestamp, ...meta
   const userId = meta.userId || null;
   const ip = meta.ip || null;
   const email = meta.email || null;
-  const socketId = meta.socketId || null;
 
   // Remove them from meta so metadata doesn't duplicate them
   delete meta.userId;
   delete meta.ip;
   delete meta.email;
-  delete meta.socketId;
 
-  const query = `INSERT INTO app_logs (timestamp, level, message, user_id, ip_address, email, socketId)
-               VALUES (?, ?, ?, ?, ?, ?, ?)`;
+  const query = `INSERT INTO app_logs (timestamp, level, message, user_id, ip_address, email)
+               VALUES (?, ?, ?, ?, ?, ?)`;
 
 db.query(query, [
   new Date().toLocaleString("sv-SE", {
@@ -36,7 +34,6 @@ db.query(query, [
   userId,
   ip,
   email,
-  socketId,
 ]);
 
   return JSON.stringify({
@@ -45,7 +42,6 @@ db.query(query, [
     userId,
     ip,
     email,
-    socketId,
     ...meta,
     timestamp,
   });

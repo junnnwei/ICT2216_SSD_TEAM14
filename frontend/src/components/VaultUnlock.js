@@ -3,13 +3,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { API_BASE } from "../utils/api";
 import { deriveKeyPBKDF2, decryptVault, fromBase64 } from "../utils/crypto";
+import PropTypes from "prop-types";
 
 const VaultUnlock = ({ setVaultKeys }) => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams(); 
+  const [searchParams] = useSearchParams();
 
   const handleUnlock = async (e) => {
     e.preventDefault();
@@ -27,8 +28,8 @@ const VaultUnlock = ({ setVaultKeys }) => {
 
         // If vault is locked
         if (res.status === 403 && message.includes("Vault access locked")) {
-          alert(message); 
-          navigate("/login"); 
+          alert(message);
+          navigate("/login");
           return;
         }
 
@@ -100,19 +101,18 @@ const VaultUnlock = ({ setVaultKeys }) => {
         console.warn("Vault unlocked but failed to clear lockout:", unlockErr);
       }
 
-      const subscribed = searchParams.get('subscribed');
-      if (subscribed === '1') {
+      const subscribed = searchParams.get("subscribed");
+      if (subscribed === "1") {
         navigate("/chat?subscribed=1");
       } else {
         navigate("/chat");
       }
-
     } catch (err) {
       console.error("Vault unlock failed:", err);
       setError("Invalid password or corrupted vault.");
-    
-    // log vault failed attempts
-     try {
+
+      // log vault failed attempts
+      try {
         const logRes = await fetchWithAuth(`${API_BASE}/vault/log-failed`, {
           method: "POST",
           credentials: "include",
@@ -130,9 +130,11 @@ const VaultUnlock = ({ setVaultKeys }) => {
           );
         }
       } catch (logErr) {
-        console.warn("Failed to log vault unlock failed attempts if any:", logErr);
+        console.warn(
+          "Failed to log vault unlock failed attempts if any:",
+          logErr
+        );
       }
-
     } finally {
       setLoading(false);
     }
@@ -156,6 +158,10 @@ const VaultUnlock = ({ setVaultKeys }) => {
       </form>
     </div>
   );
+};
+
+VaultUnlock.propTypes = {
+  setVaultKeys: PropTypes.func.isRequired,
 };
 
 export default VaultUnlock;

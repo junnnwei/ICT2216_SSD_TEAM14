@@ -164,7 +164,7 @@ exports.unbanUser = (req, res) => {
 exports.deleteUser = (req, res) => {
   const { id } = req.params;
 
-  // Step 0: Get user email before deleting
+  // 0: Get user email before deleting
   db.query("SELECT email FROM user WHERE id = ?", [id], (err, result) => {
     if (err || result.length === 0) {
       return res
@@ -178,59 +178,99 @@ exports.deleteUser = (req, res) => {
     db.query(
       "DELETE FROM message WHERE chat_id IN (SELECT id FROM chat WHERE user1_id = ? OR user2_id = ?) OR sender_id = ?",
       [id, id, id],
-      (err) => {
-        if (err) return res.status(500).send({ success: false, error: err });
+      (err1) => {
+        if (err1) {
+          console.error("Failed to delete messages:", err1.message);
+          return res.status(500).send({ success: false, error: err1.message });
+        }
 
         // 2. Delete chats
         db.query(
           "DELETE FROM chat WHERE user1_id = ? OR user2_id = ?",
           [id, id],
-          (err) => {
-            if (err)
-              return res.status(500).send({ success: false, error: err });
+          (err2) => {
+            if (err2) {
+              console.error("Failed to delete chats:", err2.message);
+              return res
+                .status(500)
+                .send({ success: false, error: err2.message });
+            }
 
             // 3. Delete friendships
             db.query(
               "DELETE FROM friend WHERE user1_id = ? OR user2_id = ?",
               [id, id],
-              (err) => {
-                if (err)
-                  return res.status(500).send({ success: false, error: err });
+              (err3) => {
+                if (err3) {
+                  console.error("Failed to delete friendships:", err3.message);
+                  return res
+                    .status(500)
+                    .send({ success: false, error: err3.message });
+                }
 
                 // 4. Delete friend requests
                 db.query(
                   "DELETE FROM friend_request WHERE sender_id = ? OR receiver_id = ?",
                   [id, id],
-                  (err) => {
-                    if (err)
+                  (err4) => {
+                    if (err4) {
+                      console.error(
+                        "Failed to delete friend requests:",
+                        err4.message
+                      );
                       return res
                         .status(500)
-                        .send({ success: false, error: err });
+                        .send({ success: false, error: err4.message });
+                    }
 
-                    // 5. Finally delete user
+                    // 5. Delete reset tokens
                     db.query(
-                      "DELETE FROM user WHERE id = ?",
+                      "DELETE FROM reset_tokens WHERE user_id = ?",
                       [id],
-                      (err, result) => {
-                        if (err)
+                      (err5) => {
+                        if (err5) {
+                          console.error(
+                            "Failed to delete reset tokens:",
+                            err5.message
+                          );
                           return res
                             .status(500)
-                            .send({ success: false, error: err });
-
-                        if (result.affectedRows === 0) {
-                          return res.status(404).send({
-                            success: false,
-                            error: "User not found",
-                          });
+                            .send({ success: false, error: err5.message });
                         }
 
-                        logger.warn("User account deleted", {
-                          userId: id,
-                          email: userEmail,
-                          ip: req.ip,
-                        });
+                        // 6. Delete user
+                        db.query(
+                          "DELETE FROM user WHERE id = ?",
+                          [id],
+                          (err6, result6) => {
+                            if (err6) {
+                              console.error(
+                                "Failed to delete user:",
+                                err6.message
+                              );
+                              return res
+                                .status(500)
+                                .send({ success: false, error: err6.message });
+                            }
 
-                        res.send({ success: true });
+                            if (result6.affectedRows === 0) {
+                              return res
+                                .status(404)
+                                .send({
+                                  success: false,
+                                  error: "User not found",
+                                });
+                            }
+
+                            logger.warn("User account deleted", {
+                              userId: id,
+                              email: userEmail,
+                              ip: req.ip,
+                            });
+
+                            res.send({ success: true });
+                          }
+                        );
                       }
                     );
                   }

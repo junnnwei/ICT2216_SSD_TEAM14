@@ -16,8 +16,21 @@ import logoutIcon from "../assets/log-out.svg";
 import { useLocation } from "react-router-dom"; // for premium users
 import { API_BASE, WS_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
-import { getAESKey, setAESKey, getPeerECDSAPub, setPeerECDSAPub, clearE2EEKeystore } from "../utils/e2eeKeyStore";
-import { deriveAESKeyFromECDH, decryptMessage, verifyMessage, fromBase64 } from "../utils/crypto"; // fromBase64 for reverting Base64 conversion from database fetching of ECDH & ECDAS public keys
+import PropTypes from "prop-types";
+
+import {
+  getAESKey,
+  setAESKey,
+  getPeerECDSAPub,
+  setPeerECDSAPub,
+  clearE2EEKeystore,
+} from "../utils/e2eeKeyStore";
+import {
+  deriveAESKeyFromECDH,
+  decryptMessage,
+  verifyMessage,
+  fromBase64,
+} from "../utils/crypto"; // fromBase64 for reverting Base64 conversion from database fetching of ECDH & ECDAS public keys
 
 const MainChatPage = ({
   currentUserId,
@@ -55,53 +68,59 @@ const MainChatPage = ({
   const [aesReady, setAesReady] = useState(false);
   const chatIdRef = useRef(null);
 
-//For premium users
-const location = useLocation();
+  //For premium users
+  const location = useLocation();
 
-useEffect(() => {
-  const params = new URLSearchParams(location.search);
-  
-  if (currentUserId) {
-    console.log("Fetching user premium status for:", currentUserId);
-    
-    fetchWithAuth(`${API_BASE}/user/${currentUserId}`, {
-      method: "GET",
-      credentials: "include",
-    })
-    .then(response => {
-      console.log("Response status:", response.status);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(userData => {
-      console.log("User data received:", userData); 
-      console.log("is_premium value:", userData.is_premium, typeof userData.is_premium);
-      
-      if (userData.is_premium === 1 || userData.is_premium === true) {
-        console.log("Setting premium status to true"); 
-        setUserIsPremium(true);
-        
-        // Only show success popup if coming from payment
-        if (params.get("subscribed") === "1") {
-          setShowPremiumSuccess(true); 
-        }
-      } else {
-        console.log("User is not premium yet, is_premium value:", userData.is_premium);
-        setUserIsPremium(false); 
-      }
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
 
+    if (currentUserId) {
+      console.log("Fetching user premium status for:", currentUserId);
 
-      if (params.get("subscribed") === "1") {
-        window.history.replaceState({}, document.title, "/chat");
-      }
-    })
-    .catch(error => {
-      console.error('Failed to fetch user data:', error);
-    });
-  }
-}, [currentUserId, setUserIsPremium]); 
+      fetchWithAuth(`${API_BASE}/user/${currentUserId}`, {
+        method: "GET",
+        credentials: "include",
+      })
+        .then((response) => {
+          console.log("Response status:", response.status);
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((userData) => {
+          console.log("User data received:", userData);
+          console.log(
+            "is_premium value:",
+            userData.is_premium,
+            typeof userData.is_premium
+          );
+
+          if (userData.is_premium === 1 || userData.is_premium === true) {
+            console.log("Setting premium status to true");
+            setUserIsPremium(true);
+
+            // Only show success popup if coming from payment
+            if (params.get("subscribed") === "1") {
+              setShowPremiumSuccess(true);
+            }
+          } else {
+            console.log(
+              "User is not premium yet, is_premium value:",
+              userData.is_premium
+            );
+            setUserIsPremium(false);
+          }
+
+          if (params.get("subscribed") === "1") {
+            window.history.replaceState({}, document.title, "/chat");
+          }
+        })
+        .catch((error) => {
+          console.error("Failed to fetch user data:", error);
+        });
+    }
+  }, [currentUserId, setUserIsPremium]);
   // Loading states
   const [loadingChats, setLoadingChats] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -121,29 +140,28 @@ useEffect(() => {
   }, [currentUserId]);
 
   useEffect(() => {
-  if (!socketRef.current) return;
+    if (!socketRef.current) return;
 
-  socketRef.current.on("force_logout", async () => {
-    try {
-      await fetch(`${API_BASE}/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
+    socketRef.current.on("force_logout", async () => {
+      try {
+        await fetch(`${API_BASE}/logout`, {
+          method: "POST",
+          credentials: "include",
+        });
+      } catch (err) {
+        console.error("Logout failed:", err);
+      } finally {
+        setCurrentUserId(null);
+        clearE2EEKeystore();
+        setVaultKeys(null);
+        window.location.href = "/login";
+      }
+    });
 
-    } catch (err) {
-      console.error("Logout failed:", err);
-    } finally {
-      setCurrentUserId(null);
-      clearE2EEKeystore();
-      setVaultKeys(null);
-      window.location.href = "/login";
-    }
-  });
-
-  return () => {
-    socketRef.current.off("force_logout");
-  };
-}, []);
+    return () => {
+      socketRef.current.off("force_logout");
+    };
+  }, []);
   // Join chat room when chat loads
   useEffect(() => {
     if (socketRef.current && chatList.length > 0) {
@@ -173,7 +191,7 @@ useEffect(() => {
             console.warn("Missing AES key for chat", msg.chat_id);
             return;
           }
-          
+
           // WebSocket Receive: Digital Signature Verification
           const peerECDSAKey =
             msg.sender_id === currentUserId
@@ -192,13 +210,17 @@ useEffect(() => {
 
           const signatureArray = fromBase64(msg.signature);
 
-          const valid = await verifyMessage(peerECDSAKey, dataToVerify, signatureArray);
+          const valid = await verifyMessage(
+            peerECDSAKey,
+            dataToVerify,
+            signatureArray
+          );
 
           if (!valid) {
             console.warn("Signature verification failed:", msg);
             return { ...msg, content: "[Signature verification failed]" };
           }
-        
+
           // Digital Signature Verified -> Decrypt next
           const iv = fromBase64(msg.iv);
           const ciphertext = fromBase64(msg.content);
@@ -210,12 +232,15 @@ useEffect(() => {
           };
 
           setMessages((prev) => [...prev, decryptedMsg]);
-      } catch (err) {
-        console.error("Live decryption failed:", err);
-        setMessages((prev) => [...prev, { ...msg, content: "[Decryption failed]" }]);
-      }
+        } catch (err) {
+          console.error("Live decryption failed:", err);
+          setMessages((prev) => [
+            ...prev,
+            { ...msg, content: "[Decryption failed]" },
+          ]);
+        }
 
-      loadChatList();
+        loadChatList();
       }
     };
 
@@ -303,7 +328,7 @@ useEffect(() => {
               msg.decryptedContent = "[Missing key]";
               return msg;
             }
-            
+
             // Digital Signature Verification Check
             const peerECDSAKey =
               msg.sender_id === currentUserId
@@ -311,7 +336,10 @@ useEffect(() => {
                 : getPeerECDSAPub(msg.sender_id);
 
             if (!peerECDSAKey) {
-              console.warn("Missing ECDSA public key for sender", msg.sender_id);
+              console.warn(
+                "Missing ECDSA public key for sender",
+                msg.sender_id
+              );
               return { ...msg, content: "[Missing sender public key]" };
             }
 
@@ -322,12 +350,16 @@ useEffect(() => {
 
             const signatureArray = fromBase64(msg.signature);
 
-            const valid = await verifyMessage(peerECDSAKey, dataToVerify, signatureArray);
+            const valid = await verifyMessage(
+              peerECDSAKey,
+              dataToVerify,
+              signatureArray
+            );
 
             if (!valid) {
               return { ...msg, content: "[Signature verification failed]" };
             }
-            
+
             // Digital Signature Verified -> Decrypt next
             const ciphertext = fromBase64(msg.content);
             const iv = fromBase64(msg.iv);
@@ -355,7 +387,6 @@ useEffect(() => {
       setLoadingMessages(false);
     }
   };
-
 
   // Fetch chat list for current user
   useEffect(() => {
@@ -388,13 +419,13 @@ useEffect(() => {
 
     // Already viewing this chat, no need to reload
     if (chat_id === selectedChatId) {
-      return; 
+      return;
     }
 
-    setAesReady(false);           // Reset readiness
-    setMessages([]);              // Clear old messages immediately
-    setSelectedChatId(chat_id);   // Mark the new selection
-    chatIdRef.current = chat_id;  // Track this chat for race detection
+    setAesReady(false); // Reset readiness
+    setMessages([]); // Clear old messages immediately
+    setSelectedChatId(chat_id); // Mark the new selection
+    chatIdRef.current = chat_id; // Track this chat for race detection
     setSelectedChatName(chat ? chat.chat_name : null);
     setSelectedChatUserId(chat.user_id);
 
@@ -421,7 +452,10 @@ useEffect(() => {
         ["verify"]
       );
 
-      const aesKey = await deriveAESKeyFromECDH(vaultKeys.ecdhPrivateKey, peerECDHPubKey);
+      const aesKey = await deriveAESKeyFromECDH(
+        vaultKeys.ecdhPrivateKey,
+        peerECDHPubKey
+      );
 
       setAESKey(chat_id, aesKey);
       setPeerECDSAPub(peerId, peerECDSAPubKey);
@@ -432,7 +466,22 @@ useEffect(() => {
 
   return (
     <div className="main-container">
-      {isPopupActive && <div className="overlay" onClick={closePopups}></div>}
+      {isPopupActive && (
+        <button
+          className="overlay"
+          onClick={closePopups}
+          aria-label="Close popup"
+          style={{
+            all: "unset",
+            position: "absolute",
+            inset: 0,
+            cursor: "pointer",
+          }}
+        >
+          {}
+        </button>
+      )}
+
       <div className={`sidebar ${isPopupActive ? "sidebar-dimmed" : ""}`}>
         <div className="top-bar" style={{ justifyContent: "space-between" }}>
           <button
@@ -456,7 +505,6 @@ useEffect(() => {
                   method: "POST",
                   credentials: "include",
                 });
-
               } catch (err) {
                 console.error("Logout failed:", err);
               } finally {
@@ -551,14 +599,15 @@ useEffect(() => {
             </button>
             {userIsPremium ? (
               <div className="premium-badge premium-badge-flex">
-                🌟 Premium User
-                <span
+                🌟 Premium User {""}
+                <button
+                type="button"
                   className="info-icon push-right"
                   title="How to use premium"
                   onClick={() => setShowPremiumTutorial(true)}
                 >
                   i
-                </span>
+                </button>
               </div>
             ) : (
               <button
@@ -682,6 +731,16 @@ useEffect(() => {
       )}
     </div>
   );
+};
+
+MainChatPage.propTypes = {
+  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  setCurrentUserId: PropTypes.func.isRequired,
+  userIsPremium: PropTypes.bool.isRequired,
+  setUserIsPremium: PropTypes.func.isRequired,
+  userIsAdmin: PropTypes.bool.isRequired,
+  vaultKeys: PropTypes.object.isRequired,
+  setVaultKeys: PropTypes.func.isRequired,
 };
 
 export default MainChatPage;

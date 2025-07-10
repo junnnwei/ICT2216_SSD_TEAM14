@@ -75,6 +75,26 @@ exports.sendFriendRequest = (req, res) => {
                   });
 
                   res.send({ id: insertResult.insertId });
+
+                  // Emit socket event to receiver
+                  const io = req.app.get("io");
+
+                  const getReceiverSocketQuery = `
+  SELECT socket_id FROM active_sessions WHERE user_id = ? AND is_valid = TRUE
+`;
+
+                  db.query(
+                    getReceiverSocketQuery,
+                    [receiver_id],
+                    (err4, socketResults) => {
+                      if (!err4 && socketResults.length > 0) {
+                        const receiverSocket = socketResults[0].socket_id;
+                        io.to(receiverSocket).emit("friend_request", {
+                          user_id: receiver_id,
+                        });
+                      }
+                    }
+                  );
                 }
               );
             });

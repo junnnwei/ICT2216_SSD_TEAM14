@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE } from "../utils/api";
 import { setCsrfToken } from "../utils/csrfStore";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import "../styles/TOTPVerify.css";
+import PropTypes from "prop-types";
 
 const TOTPVerify = ({
   totpToken,
@@ -16,6 +17,7 @@ const TOTPVerify = ({
 }) => {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [redirectToLogin, setRedirectToLogin] = useState(false);
   const navigate = useNavigate();
 
   const handleVerify = async () => {
@@ -55,21 +57,38 @@ const TOTPVerify = ({
       } else {
         navigate(data.role === 1 ? "/admin" : "/vault-unlock");
       }
-
     } catch (err) {
-          const responseMessage = err.response?.data?.message || "Invalid token. Please try again.";
+      const responseMessage =
+        err.response?.data?.message || "Invalid token. Please try again.";
       if (responseMessage.startsWith("Account locked")) {
         setError(responseMessage);
-      } else if (responseMessage === "Invalid TOTP format. Must be a 6-digit number.") {
+
+        setRedirectToLogin(true);
+
+      } else if (
+        responseMessage === "Invalid TOTP format. Must be a 6-digit number."
+      ) {
         setError("Invalid format. Please enter a 6-digit code.");
-      } else if (responseMessage === "Invalid TOTP token." || responseMessage === "Invalid token. Please try again.") {
+      } else if (
+        responseMessage === "Invalid TOTP token." ||
+        responseMessage === "Invalid token. Please try again."
+      ) {
         setError("Invalid token. Please try again.");
       } else {
         setError("Verification failed. Please try again.");
       }
     }
-      
   };
+
+  // Navigate back to /login
+  useEffect(() => {
+    if (redirectToLogin) {
+      const timer = setTimeout(() => {
+        navigate("/login");
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [redirectToLogin, navigate]);
 
   return (
     <div className="totp-verify-container">
@@ -90,6 +109,15 @@ const TOTPVerify = ({
       {error && <p className="error">{error}</p>}
     </div>
   );
+};
+
+TOTPVerify.propTypes = {
+  totpToken: PropTypes.string.isRequired,
+  setTotpToken: PropTypes.func.isRequired,
+  setUserId: PropTypes.func.isRequired,
+  setUserIsAdmin: PropTypes.func.isRequired,
+  setUserIsPremium: PropTypes.func.isRequired,
+  setIsFullyAuthenticated: PropTypes.func.isRequired,
 };
 
 export default TOTPVerify;

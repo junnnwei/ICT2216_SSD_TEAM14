@@ -1,12 +1,18 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import "../styles/Login.css";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import Turnstile from "react-turnstile";
-import { Link } from "react-router-dom";
+import PropTypes from "prop-types";
 
-const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken, setTotpToken  }) => {
+const LoginForm = ({
+  setUserId,
+  setUserIsAdmin,
+  setUserIsPremium,
+  setSetupToken,
+  setTotpToken,
+}) => {
   const [captchaKey, setCaptchaKey] = useState(0);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -34,7 +40,6 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
     setError("");
     e.preventDefault();
     setSubmitted(true);
-    
 
     try {
       const response = await fetch(`${API_BASE}/login`, {
@@ -52,7 +57,6 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
       let data = {};
       try {
         data = await response.json();
-
       } catch (err) {
         console.error("Failed to parse server response:", err);
       }
@@ -65,53 +69,63 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
           setError("Wrong username or password. Please try again.");
         } else if (data?.message === "CAPTCHA verification failed.") {
           setError("CAPTCHA Failed. Please try again.");
-        } else if (data?.message === "Please verify your email before logging in.") {
-          setError(<>Email pending verification. Didn&apos;t receive it?<br/><br/><Link to="/resend-verification" className="link-glow">Resend Verification</Link></>);
-         } else if (data?.message?.startsWith("Account locked")) {
+        } else if (
+          data?.message === "Please verify your email before logging in."
+        ) {
+          setError(
+            <>
+              Email pending verification. Didn&apos;t receive it?
+              <br />
+              <br />
+              <Link to="/resend-verification" className="link-glow">
+                Resend Verification
+              </Link>
+            </>
+          );
+        } else if (data?.message?.startsWith("Account locked")) {
           setError(data.message);
         } else {
           setError("Login failed. Please try again.");
         }
 
-        setCaptchaKey(k => k + 1);
-        setTurnstileToken("");      // clear your token state
+        setCaptchaKey((k) => k + 1);
+        setTurnstileToken(""); // clear your token state
         return;
       }
-      
+
       // Already authenticated via refresh_token
       if (data.alreadyAuthenticated) {
-      const meRes = await fetchWithAuth(`${API_BASE}/me`, {
-        method: "GET",
-        credentials: "include",
-      });
+        const meRes = await fetchWithAuth(`${API_BASE}/me`, {
+          method: "GET",
+          credentials: "include",
+        });
 
-      if (!meRes.ok) {
-        setError("Failed to retrieve user session. Try again.");
+        if (!meRes.ok) {
+          setError("Failed to retrieve user session. Try again.");
+          return;
+        }
+
+        const user = await meRes.json();
+        setUserId(user.id);
+        setUserIsAdmin(user.role === 1);
+        setUserIsPremium(user.isPremium);
+
+        // Next: check if vault is already set up
+        const vaultCheck = await fetchWithAuth(`${API_BASE}/vault/exists`, {
+          method: "GET",
+          credentials: "include", // send session cookie
+        });
+
+        const { exists } = await vaultCheck.json();
+
+        if (!exists) {
+          navigate("/vault-setup");
+        } else {
+          navigate(user.role === 1 ? "/admin" : "/vault-unlock");
+        }
+
         return;
       }
-
-      const user = await meRes.json();
-      setUserId(user.id);
-      setUserIsAdmin(user.role === 1);
-      setUserIsPremium(user.isPremium);
-      
-      // Next: check if vault is already set up
-      const vaultCheck = await fetchWithAuth(`${API_BASE}/vault/exists`, {
-        method: "GET",
-        credentials: "include", // send session cookie
-      });
-
-      const { exists } = await vaultCheck.json();
-
-      if (!exists) {
-        navigate("/vault-setup");
-      } else {
-        navigate(user.role === 1 ? "/admin" : "/vault-unlock");
-      }
-      
-      return;
-    }
-
 
       // TOTP not setup yet
       if (data.requireTotpSetup && data.setupToken) {
@@ -174,7 +188,8 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
             type="checkbox"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
-          /> Remember Me
+          />{" "}
+          Remember Me
         </div>
         {submitted && error && <div className="error">{error}</div>}
         <button type="submit">Login</button>
@@ -187,6 +202,14 @@ const LoginForm = ({ setUserId, setUserIsAdmin, setUserIsPremium, setSetupToken,
       </p>
     </div>
   );
+};
+
+LoginForm.propTypes = {
+  setUserId: PropTypes.func.isRequired,
+  setUserIsAdmin: PropTypes.func.isRequired,
+  setUserIsPremium: PropTypes.func.isRequired,
+  setSetupToken: PropTypes.func.isRequired,
+  setTotpToken: PropTypes.func.isRequired,
 };
 
 export default LoginForm;

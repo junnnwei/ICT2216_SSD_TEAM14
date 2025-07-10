@@ -72,7 +72,6 @@ const PaymentSuccess = () => {
     <div className="payment-success-container">
       <h2>Payment Successful!</h2>
       <p>Your premium subscription has been activated.</p>
-      {/* <p>Redirecting to unlock your vault...</p> */}
     </div>
   );
 };

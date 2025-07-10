@@ -57,6 +57,8 @@ const io = new Server(server, {
   maxHttpBufferSize: 5e6, // 5MB
 });
 
+app.set("io", io);
+
 // Rate Limiter
 const rateLimit = require("express-rate-limit");
 
@@ -126,8 +128,9 @@ io.on("connection", (socket) => {
   socket.on("authenticate", async ({ userId }) => {
     if (!userId) return;
 
-     // Check if there's an existing session
-    const checkQuery = "SELECT socket_id FROM active_sessions WHERE user_id = ? AND is_valid = TRUE";
+    // Check if there's an existing session
+    const checkQuery =
+      "SELECT socket_id FROM active_sessions WHERE user_id = ? AND is_valid = TRUE";
     db.query(checkQuery, [userId], (err, results) => {
       if (err) return console.error("DB error:", err);
 
@@ -136,10 +139,15 @@ io.on("connection", (socket) => {
 
         // Force logout old session if it's different
         if (existingSocketId !== socket.id) {
-          console.log(`Forcing logout of user ${userId} on socket ${existingSocketId}`);
-          io.to(existingSocketId).emit("force_logout", { message: "Logged out due to a new login." });
+          console.log(
+            `Forcing logout of user ${userId} on socket ${existingSocketId}`
+          );
+          io.to(existingSocketId).emit("force_logout", {
+            message: "Logged out due to a new login.",
+          });
 
-          const invalidateQuery = "UPDATE active_sessions SET is_valid = FALSE WHERE socket_id = ?";
+          const invalidateQuery =
+            "UPDATE active_sessions SET is_valid = FALSE WHERE socket_id = ?";
           db.query(invalidateQuery, [existingSocketId]);
         }
 
@@ -189,7 +197,6 @@ io.on("connection", (socket) => {
     console.log("User disconnected:", socket.id);
   });
 });
-
 
 app.get("/", (req, res) => {
   res.json({ message: "Welcome to the backend!" });
@@ -391,8 +398,8 @@ function authenticateToken(req, res, next) {
 // Archive logs older than 90 days to app_logs_archive
 cron.schedule("0 0 * * *", () => {
   const archiveQuery = `
-    INSERT INTO app_logs_archive (timestamp, level, message, user_id, ip_address, email, socketId)
-    SELECT timestamp, level, message, user_id, ip_address, email, socketId
+    INSERT INTO app_logs_archive (timestamp, level, message, user_id, ip_address, email)
+    SELECT timestamp, level, message, user_id, ip_address, email
     FROM app_logs
     WHERE timestamp < NOW() - INTERVAL 90 DAY
   `;
@@ -453,5 +460,4 @@ async function validateCsrf(req, res, next) {
     console.error("CSRF middleware error:", err);
     return res.status(403).json({ message: "CSRF validation failed" });
   }
-  
 }

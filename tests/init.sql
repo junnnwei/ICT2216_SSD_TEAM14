@@ -1,3 +1,10 @@
+CREATE TABLE active_sessions (
+  user_id INT NOT NULL PRIMARY KEY,
+  socket_id VARCHAR(255) NOT NULL,
+  login_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  is_valid TINYINT(1) DEFAULT 1
+);
+
 CREATE TABLE IF NOT EXISTS app_logs (
   id INT AUTO_INCREMENT PRIMARY KEY,
   timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -18,7 +25,7 @@ CREATE TABLE IF NOT EXISTS app_logs_archive (
   ip_address VARCHAR(45),
   email VARCHAR(100),
   socketId VARCHAR(100)
-  -- , FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+  -- , FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS chat (
@@ -28,8 +35,8 @@ CREATE TABLE IF NOT EXISTS chat (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX (user1_id),
   INDEX (user2_id)
-  -- , FOREIGN KEY (user1_id) REFERENCES users(id) ON DELETE CASCADE,
-  --   FOREIGN KEY (user2_id) REFERENCES users(id) ON DELETE CASCADE
+  -- , FOREIGN KEY (user1_id) REFERENCES user(id) ON DELETE CASCADE,
+  --   FOREIGN KEY (user2_id) REFERENCES user(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS chat_type (
@@ -164,8 +171,6 @@ DELETE FROM user WHERE username = 'admin';
 -- DELETE FROM user WHERE username = 'hiewtest';
 
 
-
-
 INSERT INTO user (
   username, display_name, email, password, dob, user_role_id,
   is_premium, is_banned, gender, is_verified, totp_enabled
@@ -175,8 +180,6 @@ INSERT INTO user (
   '2001-12-01', 1,
   0, 0, 'female', 1, 0
 );
-
-
 
 INSERT INTO user (
   username, display_name, email, password, dob, user_role_id,

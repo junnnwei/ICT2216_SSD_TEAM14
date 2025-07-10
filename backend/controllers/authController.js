@@ -6,14 +6,12 @@ const { v4: uuidv4 } = require("uuid");
 const axios = require("axios");
 const { pwnedPassword } = require("hibp");
 const redis = require("../redis");
-const { logoutHelper } = require("../logoutHelper");
 const logger = require("../logger");
 const fs = require("fs");
 const nodemailer = require("nodemailer");
 
 const saltRounds = 10;
 const { FRONTEND_BASE_URL } = require("../config");
-const { normalize } = require("path");
 const SECUREFLAG = process.env.SECURE;
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 const user_role_id = 2;
@@ -21,11 +19,11 @@ const lock_threshold = 5;
 const lock_window = 5;
 const lock_duration = 60;
 
-const csrfToken = crypto.randomBytes(32).toString("hex");
 const normalizeIp = (ip) => {
   if (ip === "::1") return "127.0.0.1";
   return ip;
 };
+
 // Helper functions (move to utils if needed)
 // Log login failed attempts
 function logFailedAttempts(email, ip) {
@@ -119,6 +117,51 @@ const transporter = nodemailer.createTransport({
 // --- Controllers ---
 
 exports.login = async (req, res) => {
+  // === INPUT VALIDATION ===
+  const { email, password, turnstileToken } = req.body;
+
+  // Required fields validation
+  if (!email || !password) {
+    logger.warn("Login attempt with missing credentials", { 
+      ip: req.ip, 
+      hasEmail: !!email, 
+      hasPassword: !!password 
+    });
+    return res.status(400).json({ message: "Email and password are required." });
+  }
+
+  // Type validation
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    logger.warn("Login attempt with invalid data types", { ip: req.ip, email });
+    return res.status(400).json({ message: "Invalid input format." });
+  }
+
+  // Length validation
+  if (email.length > 32 || password.length > 64) {
+    logger.warn("Login attempt with oversized input", { 
+      ip: req.ip, 
+      email, 
+      emailLength: email.length, 
+      passwordLength: password.length 
+    });
+    return res.status(400).json({ message: "Input too long." });
+  }
+  
+  if (password.length < 1) {
+    logger.warn("Login attempt with empty password", { ip: req.ip, email });
+    return res.status(400).json({ message: "Password cannot be empty." });
+  }
+
+  // Basic email format validation
+  const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
+  if (!emailRegex.test(email.trim())) {
+    logger.warn("Login attempt with invalid email format", { ip: req.ip, email });
+    return res.status(400).json({ message: "Invalid email format." });
+  }
+
+  // Sanitize inputs
+  const sanitizedEmail = email.trim().toLowerCase();
+
   // If valid refresh_token exists, short-circuit login
   if (req.cookies.refresh_token) {
     try {
@@ -153,8 +196,6 @@ exports.login = async (req, res) => {
       // fall through to continue full login flow
     }
   }
-
-  const { email, password, turnstileToken } = req.body;
 
   if (process.env.NODE_ENV === 'test') {
     // Skip test environment
@@ -199,14 +240,14 @@ exports.login = async (req, res) => {
 
   // After CAPTCHA Verification
   const query = "SELECT * FROM user WHERE email = ?";
-  db.query(query, [email], async (err, results) => {
+  db.query(query, [sanitizedEmail], async (err, results) => {
     if (err) return res.status(500).json({ message: "Server error." });
 
     // Error messages
     if (results.length === 0) {
       //invalid emails are still logged for obscurity for security purpose
-      await logFailedAttempts(email, req.ip);
-      logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
+      await logFailedAttempts(sanitizedEmail, req.ip);
+      logger.warn("Login failed: Invalid credentials", { ip: req.ip, email: sanitizedEmail });
       return res.status(401).json({ message: "Invalid credentials." });
     }
 
@@ -221,7 +262,7 @@ exports.login = async (req, res) => {
           ? `${Math.floor(minutesLeft / 60)} hour(s)`
           : `${minutesLeft} minute(s)`;
       logger.warn("Login blocked: account currently locked", {
-        email,
+        email: sanitizedEmail,
         ip: req.ip,
         expiresAt: user.lockout_expiry,
       });
@@ -236,13 +277,13 @@ exports.login = async (req, res) => {
     // Password checking against salted Bcrypt hash value
     bcrypt.compare(password, user.password, async (err, result) => {
       if (err || !result) {
-        logFailedAttempts(email, req.ip);
-        const recent_locked = await accountlock_condition(email, user.id);
+        logFailedAttempts(sanitizedEmail, req.ip);
+        const recent_locked = await accountlock_condition(sanitizedEmail, user.id);
 
         if (recent_locked) {
           const lockQuery = "SELECT lockout_expiry FROM user WHERE email = ?";
 
-          db.query(lockQuery, [email], (lockErr, lockResults) => {
+          db.query(lockQuery, [sanitizedEmail], (lockErr, lockResults) => {
             if (lockErr || lockResults.length === 0) {
               return res.status(500).json({
                 message: "Account locked, but unable to retrieve expiry.",
@@ -261,7 +302,7 @@ exports.login = async (req, res) => {
 
             logger.warn("Login failed: Account has been locked", {
               ip: req.ip,
-              email,
+              email: sanitizedEmail,
             });
             return res.status(403).json({
               message: `Account locked. Please try again in ${durationText} (at ${updatedExpiry.toLocaleTimeString(
@@ -273,16 +314,16 @@ exports.login = async (req, res) => {
           return;
         }
 
-        logger.warn("Login failed: Invalid credentials", { ip: req.ip, email });
+        logger.warn("Login failed: Invalid credentials", { ip: req.ip, email: sanitizedEmail });
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
       //if successful, remove old attempts
-      clearFailedAttempts(email);
+      clearFailedAttempts(sanitizedEmail);
 
       // Banned user check
       if (user.is_banned) {
-        logger.warn("Login failed: Banned account", { ip: req.ip, email });
+        logger.warn("Login failed: Banned account", { ip: req.ip, email: sanitizedEmail });
         return res
           .status(403)
           .json({ message: "This account has been banned." });
@@ -290,7 +331,7 @@ exports.login = async (req, res) => {
 
       // Check email verification
       if (!user.is_verified) {
-        logger.warn("Login failed: Email not verified", { ip: req.ip, email });
+        logger.warn("Login failed: Email not verified", { ip: req.ip, email: sanitizedEmail });
         return res
           .status(403)
           .json({ message: "Please verify your email before logging in." });
@@ -301,7 +342,7 @@ exports.login = async (req, res) => {
         logger.info("Login: Credentials valid, prompting user to set up TOTP", {
           ip: req.ip,
           userId: user.id,
-          email,
+          email: sanitizedEmail,
         });
 
         const setupToken = jwt.sign(
@@ -326,7 +367,7 @@ exports.login = async (req, res) => {
         logger.info("Login: Credentials valid, prompting user for TOTP code", {
           ip: req.ip,
           userId: user.id,
-          email,
+          email: sanitizedEmail,
         });
 
         const totpToken = jwt.sign(
@@ -480,13 +521,6 @@ exports.refreshToken = async (req, res) => {
 };
 
 exports.logout = (req, res) => {
-  // logger.info(
-  //   req.user?.role === 1 ? "Admin logged out" : "User logged out",
-  //   {
-  //     userId: req.user?.id || "unknown",
-  //     ip: req.ip,
-  //   }
-  // );
   res.clearCookie("access_token", {
     httpOnly: true,
     secure: SECUREFLAG,
@@ -512,6 +546,117 @@ exports.register = async (req, res) => {
     turnstileToken,
   } = req.body;
 
+  // Required fields validation
+  if (!username || !display_name || !email || !password || !confirmPassword || !dob || !gender) {
+    logger.warn("Registration attempt with missing fields", {
+      ip: req.ip,
+      hasUsername: !!username,
+      hasDisplayName: !!display_name,
+      hasEmail: !!email,
+      hasPassword: !!password,
+      hasConfirmPassword: !!confirmPassword,
+      hasDob: !!dob,
+      hasGender: !!gender
+    });
+    return res.status(400).send("All fields are required.");
+  }
+
+  // Type validation
+  const stringFields = { username, display_name, email, password, confirmPassword, dob, gender };
+  for (const [field, value] of Object.entries(stringFields)) {
+    if (typeof value !== 'string') {
+      logger.warn(`Registration attempt with invalid ${field} type`, { ip: req.ip, email });
+      return res.status(400).send(`Invalid ${field} format.`);
+    }
+  }
+
+  // Trim and sanitize inputs
+  const sanitizedData = {
+    username: username.trim(),
+    display_name: display_name.trim(),
+    email: email.trim().toLowerCase(),
+    password: password, // Don't trim passwords - they might intentionally start/end with spaces
+    confirmPassword: confirmPassword,
+    dob: dob.trim(),
+    gender: gender.trim().toLowerCase()
+  };
+
+  // Length validation
+  if (sanitizedData.username.length > 50) {
+    return res.status(400).send("Username must be 50 characters or fewer.");
+  }
+  if (sanitizedData.username.length < 1) {
+    return res.status(400).send("Username must be at least 1 character.");
+  }
+  if (sanitizedData.display_name.length > 50) {
+    return res.status(400).send("Display name must be 50 characters or fewer.");
+  }
+
+  if (sanitizedData.display_name.length < 1) {
+    return res.status(400).send("Display name cannot be empty.");
+  }
+  
+  if (sanitizedData.email.length > 32) {
+    return res.status(400).send("Email must be 32 characters or fewer.");
+  }
+
+  if (password.length < 8 || password.length > 64) {
+    return res
+      .status(400).send("Password must be at least 8 characters (max 64).");
+  }
+
+  // Format validation
+  // Username
+  const allowedUsername = /^\w{1,50}$/;
+  if (!allowedUsername.test(sanitizedData.username)) {
+    return res.status(400).send("Username can only contain letters, numbers, and underscores (1-50 characters).");
+  }
+
+  // Display name
+  const displayNameRegex = /^\w{1,50}$/;
+  if (!displayNameRegex.test(sanitizedData.display_name)) {
+    return res.status(400).send("Display name contains invalid characters.");
+  }
+
+  // Email
+  const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
+  if (!emailRegex.test(sanitizedData.email)) {
+    return res.status(400).send("Email must be in format: 7digits@sit.singaporetech.edu.sg");
+  }
+
+  // Gender validation
+  const validGenders = ['male', 'female', 'other'];
+  if (!validGenders.includes(sanitizedData.gender)) {
+    return res.status(400).send("Gender must be one of: male, female, other.");
+  }
+
+  // Date of birth validation
+  const dobDate = new Date(sanitizedData.dob);
+  if (isNaN(dobDate.getTime())) {
+    return res.status(400).send("Invalid date of birth format." );
+  }
+
+  const today = new Date();
+  const minDob = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+  const maxDob = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
+  
+  if (dobDate > minDob) {
+    return res.status(400).send("You must be at least 18 years old.");
+  }
+  if (dobDate < maxDob) {
+    return res.status(400).send("Invalid date of birth.");
+  }
+
+  // Password validation
+  if (password !== confirmPassword) {
+    return res.status(400).send("Passwords do not match.");
+  }
+
+  const pwRegex = /^.{8,64}$/;
+  if (!pwRegex.test(password)) {
+    return res.status(400).send("Password must be between 8 and 64 characters.");
+  }
+
   if (process.env.NODE_ENV === 'test') {
     // Skip test environment
   }
@@ -520,7 +665,7 @@ exports.register = async (req, res) => {
     // Cloudflare Turnstile Check
     if (!turnstileToken) {
       logger.info("Registration failed: missing CAPTCHA token", {
-        email,
+        email: sanitizedData.email,
         ip: req.ip,
       });
       return res.status(400).send("Missing CAPTCHA token.");
@@ -538,13 +683,13 @@ exports.register = async (req, res) => {
 
       if (!captchaRes.data.success) {
         logger.info("Registration failed: CAPTCHA verification failed", {
-          email,
+          email: sanitizedData.email,
           ip: req.ip,
         });
         return res.status(403).send("CAPTCHA verification failed.");
       }
     } catch (err) {
-      console.error("Turnstile verification error:", err.message); // edit (jun) 9/6/25 6:23pm: replace with logging in the future
+      console.error("Turnstile verification error:", err.message);
       logger.error("Turnstile verification error", {
         error: err.message,
         stack: err.stack,
@@ -554,97 +699,31 @@ exports.register = async (req, res) => {
     }
   }
 
-  // Required fields
-  if (!username || !display_name || !email || !password || !dob || !gender) {
-    return res.status(400).send("Please fill in all required fields.");
-  }
-
-  // First Layer: Check MAX Length
-  if (username.length > 50) {
-    return res.status(400).send("Username must be 50 characters or fewer.");
-  }
-
-  if (display_name.length > 50) {
-    return res.status(400).send("Display name must be 50 characters or fewer.");
-  }
-
-  if (email.length > 32) {
-    return res.status(400).send("Email must be 32 characters or fewer.");
-  }
-
-  if (password.length > 64) {
-    return res.status(400).send("Password must be 64 characters or fewer.");
-  }
-
-  // Limit username & display name characters
-  const allowedUsername = /^[a-zA-Z0-9_]{1,50}$/;
-  if (!allowedUsername.test(username)) {
-    return res
-      .status(400)
-      .send("Username can only contain letters, numbers, and underscores.");
-  }
-
-  // Email format validation
-  const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
-  if (!emailRegex.test(email)) {
-    return res
-      .status(400)
-      .send("Email must be 7digits@sit.singaporetech.edu.sg.");
-  }
-
-  // Check if Password and ConfirmPassword Matches
-  if (password !== confirmPassword) {
-    return res.status(400).send("Passwords do not match.");
-  }
-
-  // Password Validation Regex + Breach Detection using HaveIBeenPwned Library
-  // Password Regex
-  const pwRegex = /^.{8,64}$/;
-  if (!pwRegex.test(password)) {
-    return res
-      .status(400)
-      .send("Password must be at least 8 characters (max 64).");
-  }
-
-  // Breach Detection: HIBP
+  // Password breach detection
   const breachCount = await pwnedPassword(password);
   if (breachCount > 0) {
-    return res
-      .status(400)
-      .send(
+    return res.status(400).send(
         "This password has appeared in a data breach. Please choose a different one."
       );
   }
 
-  // Age validation
-  const today = new Date();
-  const dobDate = new Date(dob);
-  const minDob = new Date(
-    today.getFullYear() - 18,
-    today.getMonth(),
-    today.getDate()
-  );
-  if (dobDate > minDob) {
-    return res.status(400).send("You must be at least 18 years old.");
-  }
-
   // Check for duplicate username
   const checkUsernameQuery = "SELECT id FROM user WHERE username = ?";
-  db.query(checkUsernameQuery, [username], (err, usernameResults) => {
+  db.query(checkUsernameQuery, [sanitizedData.username], (err, usernameResults) => {
     if (err) {
-      logger.error(`Registration DB error: checking username "${username}"`, {
-      error: err,
-      username,
-      email,
-      ip: req.ip,
-    });
-
+      logger.error(`Registration DB error: checking username "${sanitizedData.username}"`, {
+        error: err,
+        username: sanitizedData.username,
+        email: sanitizedData.email,
+        ip: req.ip,
+      });
       return res.status(500).send("Error checking username.");
     }
+    
     if (usernameResults.length > 0) {
-      logger.info(`Registration failed: username "${username}" already exists`, {
-        username,
-        email,
+      logger.info(`Registration failed: username "${sanitizedData.username}" already exists`, {
+        username: sanitizedData.username,
+        email: sanitizedData.email,
         ip: req.ip,
       });
 
@@ -653,15 +732,16 @@ exports.register = async (req, res) => {
 
     // Check for duplicate email
     const checkEmailQuery = "SELECT id FROM user WHERE email = ?";
-    db.query(checkEmailQuery, [email], (err2, emailResults) => {
+    db.query(checkEmailQuery, [sanitizedData.email], (err2, emailResults) => {
       if (err2) {
         logger.error("Registration DB error: checking email", {
           error: err2,
-          email,
+          email: sanitizedData.email,
           ip: req.ip,
         });
         return res.status(500).send("Error checking email.");
       }
+      
       if (emailResults.length > 0) {
         logger.warn("Registration failed: email exists", { email, ip: req.ip });
         return res.status(409).send("Email already exists.");
@@ -684,12 +764,12 @@ exports.register = async (req, res) => {
         db.query(
           insertQuery,
           [
-            username,
-            display_name,
-            email,
+            sanitizedData.username,
+            sanitizedData.display_name,
+            sanitizedData.email,
             hashedPassword,
-            dob,
-            gender,
+            sanitizedData.dob,
+            sanitizedData.gender,
             defaultProfilePic,
             user_role_id,
             verificationToken,
@@ -699,8 +779,8 @@ exports.register = async (req, res) => {
             if (err3) return res.status(500).send("Registration failed.");
 
             logger.info("User registered successfully (DB insert)", {
-              email,
-              username,
+              email: sanitizedData.email,
+              username: sanitizedData.username,
               ip: req.ip,
             });
             
@@ -718,10 +798,10 @@ exports.register = async (req, res) => {
               const verificationLink = `${FRONTEND_BASE_URL}/verifyemail?token=${verificationToken}`;
               const mailOptions = {
                 from: "SIT&Chat Email Verification",
-                to: email,
+                to: sanitizedData.email,
                 subject: "Verify Your SIT&Chat Account",
                 html: `
-                  <p>Welcome ${display_name},</p>
+                  <p>Welcome ${sanitizedData.display_name},</p>
                   <p>Click the link below to verify your account: <a href="${verificationLink}">Verify Email</a></p>
                   <p>This link will expire in 30 minutes. Kindly ignore this if you did not request for it.</p><br>
                   <p>Best Regards,<br>SIT&Chat</p>
@@ -733,7 +813,7 @@ exports.register = async (req, res) => {
                   console.error("Failed to send verification email:", error);
                   logger.error(
                     "Failed to send verification email (registration)",
-                    { error, to: email, ip: req.ip }
+                    { error, to: sanitizedData.email, ip: req.ip }
                   );
                   return res
                     .status(500)
@@ -741,8 +821,8 @@ exports.register = async (req, res) => {
                 }
                 console.log("Verification email sent:", info.response);
                 logger.info("Verification email sent (registration)", {
-                  email,
-                  username,
+                  email: sanitizedData.email,
+                  username: sanitizedData.username,
                   ip: req.ip,
                 });
                 res.send({
@@ -760,24 +840,32 @@ exports.register = async (req, res) => {
 
 exports.forgotPassword = (req, res) => {
   const { email } = req.body;
-  if (!email) return res.status(400).json({ message: "Missing email." });
+  
+  if (!email) {
+    return res.status(400).json({ message: "Email is required." });
+  }
 
-  // Email format validation
-  const domainRegex = /@sit\.singaporetech\.edu\.sg$/;
-  if (!domainRegex.test(email)) {
-    console.log("Invalid domain format:", email);
-    logger.info("Registration attempt failed: invalid SIT email format", {
-      email,
+  if (typeof email !== 'string') {
+    return res.status(400).json({ message: "Invalid input format." });
+  }
+
+  if (email.length > 32) {
+    return res.status(400).json({ message: "Email too long." });
+  }
+
+  const sanitizedEmail = email.trim().toLowerCase();
+
+  const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
+  if (!emailRegex.test(sanitizedEmail)) {
+    logger.info("Password reset attempt with invalid SIT email format", {
+      email: sanitizedEmail,
       ip: req.ip,
     });
-
-    return res
-      .status(400)
-      .json({ message: "Please enter a SIT email address." });
+    return res.status(400).json({ message: "Please enter a valid SIT email address." });
   }
 
   const query = "SELECT id FROM user WHERE email = ?";
-  db.query(query, [email], (err, results) => {
+  db.query(query, [sanitizedEmail], (err, results) => {
     if (err) return res.status(500).json({ message: "Server error." });
 
     if (results.length > 0) {
@@ -788,7 +876,7 @@ exports.forgotPassword = (req, res) => {
       logger.info(
         "Password reset requested: email found in DB, reset email sent",
         {
-          email,
+          email: sanitizedEmail,
           userId,
           ip: req.ip,
         }
@@ -809,7 +897,7 @@ exports.forgotPassword = (req, res) => {
           logger.error("Failed to save reset token", {
             error: err,
             userId,
-            email,
+            email: sanitizedEmail,
             ip: req.ip,
           });
           return res.status(500).json({ message: "Server received error." });
@@ -872,8 +960,17 @@ exports.resetPassword = async (req, res) => {
 
   // Validation checks
   if (!token || !newPassword || !confirmPassword) {
-    return res.status(400).json({ message: "Missing fields." });
+    return res.status(400).json({ message: "All fields are required." });
   }
+
+  if (typeof token !== 'string' || typeof newPassword !== 'string' || typeof confirmPassword !== 'string') {
+    return res.status(400).json({ message: "Invalid input format." });
+  }
+
+  if (token.length > 500 || newPassword.length > 64 || confirmPassword.length > 64) {
+    return res.status(400).json({ message: "Input too long." });
+  }
+
   if (newPassword !== confirmPassword) {
     return res.status(400).json({ message: "Passwords do not match." });
   }
