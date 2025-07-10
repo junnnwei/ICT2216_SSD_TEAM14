@@ -239,9 +239,16 @@ const MainChatPage = ({
 
     socketRef.current.on("friend_request", handleFriendRequest);
 
+    const handleFriendRemoved = ({ remover_id, removed_id }) => {
+      if (removed_id === currentUserId || remover_id === currentUserId) {
+        loadChatList();
+      }
+    };
+
     return () => {
       socketRef.current.off("receive_message", handleReceiveMessage);
       socketRef.current.off("friend_request", handleFriendRequest);
+      socketRef.current.off("friend_removed", handleFriendRemoved);
     };
     // eslint-disable-next-line
   }, [selectedChatId, currentUserId]);
@@ -674,6 +681,7 @@ const MainChatPage = ({
       {showFriendList && (
         <FriendList
           currentUserId={currentUserId}
+          socketRef={socketRef}
           onClose={() => setShowFriendList(false)}
         />
       )}
