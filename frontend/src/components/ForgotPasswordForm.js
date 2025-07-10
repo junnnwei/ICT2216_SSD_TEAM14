@@ -3,7 +3,6 @@ import "../styles/ForgotPasswordPage.css";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
-
 const ForgotPasswordForm = () => {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -29,20 +28,19 @@ const ForgotPasswordForm = () => {
       });
 
       const data = await response.json();
-    
+
       if (!response.ok) {
-      // If response status is not OK (e.g., 400 or 500)
-      setError(data.message || "Something went wrong.");
-      setSubmitted(false);
-    } else {
-      // Success response (status 200)
-      setSubmitted(true);
-      setError("");
-    }
-   
+        // If response status is not OK (e.g., 400 or 500)
+        setError(data.message || "Something went wrong.");
+        setSubmitted(false);
+      } else {
+        // Success response (status 200)
+        setSubmitted(true);
+        setError("");
+      }
     } catch (err) {
-       console.error("Network or server error:", err);
-       setSubmitted(true); 
+      console.error("Network or server error:", err);
+      setSubmitted(true);
     }
   };
 
@@ -58,7 +56,9 @@ const ForgotPasswordForm = () => {
         )}
       </div>
       <form onSubmit={handleSubmit}>
-        <label className="input">Enter your email</label>
+        <label htmlFor="email" className="input">
+          Enter your email
+        </label>
         <input
           type="email"
           value={email}
