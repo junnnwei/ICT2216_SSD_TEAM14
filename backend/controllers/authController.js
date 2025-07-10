@@ -610,13 +610,13 @@ exports.register = async (req, res) => {
 
   // Format validation
   // Username
-  const allowedUsername = /^\w{1,50}$/;
+  const allowedUsername = /^\w+{1,50}$/;
   if (!allowedUsername.test(sanitizedData.username)) {
     return res.status(400).send("Username can only contain letters, numbers, and underscores (1-50 characters).");
   }
 
   // Display name
-  const displayNameRegex = /^\w{1,50}$/;
+  const displayNameRegex = /^\w+{1,50}$/;
   if (!displayNameRegex.test(sanitizedData.display_name)) {
     return res.status(400).send("Display name contains invalid characters.");
   }

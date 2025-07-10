@@ -57,7 +57,7 @@ exports.checkUsername = (req, res) => {
   }
 
   // Format validation
-  const allowedUsername = /^\w{1,50}$/;
+  const allowedUsername = /^\w+{1,50}$/;
   if (!allowedUsername.test(username)) {
     return res.status(400).json({ 
       error: "Username can only contain letters, numbers, and underscores (1-50 characters)." 
@@ -142,7 +142,7 @@ exports.updateDisplayName = (req, res) => {
   }
 
   // Format validation (matching authController)
-  const displayNameRegex = /^\w{1,50}$/;
+  const displayNameRegex = /^\w+{1,50}$/;
   if (!displayNameRegex.test(trimmedDisplayName)) {
     return res.status(400).json({ 
       error: "Display name contains invalid characters." 
@@ -445,7 +445,7 @@ exports.searchUser = (req, res) => {
     return res.status(400).json({ error: "Search query must be 1-50 characters long" });
   }
 
-  const allowedPattern = /^\w{1,50}$/;
+  const allowedPattern = /^\w+{1,50}$/;
   if (!allowedPattern.test(trimmedQuery)) {
     return res.status(400).json({ error: "Search query contains invalid characters" });
   }
