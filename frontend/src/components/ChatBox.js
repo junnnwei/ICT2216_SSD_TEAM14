@@ -47,7 +47,7 @@ const ChatBox = ({
     };
 
     verifyFriendship();
-  }, [messages]); 
+  }, [messages]);
 
   // Check friendship status whenever selectedChatUserId changes
   useEffect(() => {
@@ -308,6 +308,7 @@ ChatBox.propTypes = {
   selectedChatUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   userIsPremium: PropTypes.bool,
   userIsAdmin: PropTypes.bool,
+  socketRef: PropTypes.shape({ current: PropTypes.any }),
 };
 
 export default ChatBox;

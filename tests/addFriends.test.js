@@ -12,6 +12,9 @@ describe("Send A Friend Request Test", () => {
   before(async () => {
     // Sender login
     const senderLogin = await axios.post(`${BASE_URL}/login`, {
+      // email: "2302193@sit.singaporetech.edu.sg",
+      // password: "TengTeng123!",
+
       email: "2300000@sit.singaporetech.edu.sg",
       password: "Juntest1#",
       turnstileToken: "BYPASS_TEST",
