@@ -218,6 +218,24 @@ io.on("connection", (socket) => {
     });
   });
 
+  socket.on("friend_removed", ({ remover_id, removed_id }) => {
+    if (!remover_id || !removed_id) return;
+
+    const getSocketQuery = `
+      SELECT socket_id FROM active_sessions
+      WHERE user_id = ? AND is_valid = TRUE
+    `;
+
+    [remover_id, removed_id].forEach((userId) => {
+      db.query(getSocketQuery, [userId], (err, results) => {
+        if (!err && results.length > 0) {
+          const socketId = results[0].socket_id;
+          io.to(socketId).emit("friend_removed", { remover_id, removed_id });
+        }
+      });
+    });
+  });
+  
   socket.on("disconnect", () => {
     console.log("User disconnected:", socket.id);
   });

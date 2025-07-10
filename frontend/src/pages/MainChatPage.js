@@ -245,11 +245,25 @@ const MainChatPage = ({
 
     socketRef.current.on("friend_request", handleFriendRequest);
 
-    const handleFriendRemoved = ({ remover_id, removed_id }) => {
+    const handleFriendRemoved = async ({ remover_id, removed_id }) => {
       if (removed_id === currentUserId || remover_id === currentUserId) {
         loadChatList();
+
+        if (
+          selectedChatUserId ===
+          (removed_id === currentUserId ? remover_id : removed_id)
+        ) {
+          const stillFriends = await checkIfStillFriends();
+          if (!stillFriends) {
+            alert("You are no longer friends with this user.");
+            setSelectedChatId(null);
+            setSelectedChatUserId(null);
+          }
+        }
       }
     };
+
+    socketRef.current.on("friend_removed", handleFriendRemoved);
 
     return () => {
       socketRef.current.off("receive_message", handleReceiveMessage);
@@ -276,6 +290,17 @@ const MainChatPage = ({
 
     fetchFriendRequestCount();
   }, [currentUserId]);
+  const checkIfStillFriends = async () => {
+    if (!currentUserId || !selectedChatUserId) return false;
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/friends/${currentUserId}`);
+      const friends = await res.json();
+      return friends.some((friend) => friend.friend_id === selectedChatUserId);
+    } catch (err) {
+      console.error("Failed to check friendship after removal", err);
+      return false;
+    }
+  };
 
   const refreshFriendRequestCount = async () => {
     try {
@@ -658,6 +683,7 @@ const MainChatPage = ({
             selectedChatUserId={selectedChatUserId}
             userIsPremium={userIsPremium}
             userIsAdmin={userIsAdmin}
+            checkIfStillFriends={checkIfStillFriends}
           />
         )}
       </div>

@@ -24,6 +24,7 @@ const ChatBox = ({
   selectedChatUserId,
   userIsPremium,
   userIsAdmin,
+  checkIfStillFriends,
 }) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef(null);
@@ -36,6 +37,17 @@ const ChatBox = ({
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, selectedChatId]);
+
+  useEffect(() => {
+    if (!checkIfStillFriends) return;
+
+    const verifyFriendship = async () => {
+      const stillFriend = await checkIfStillFriends();
+      setIsFriend(stillFriend);
+    };
+
+    verifyFriendship();
+  }, [messages]); 
 
   // Check friendship status whenever selectedChatUserId changes
   useEffect(() => {
