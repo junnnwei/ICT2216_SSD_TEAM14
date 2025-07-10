@@ -13,7 +13,7 @@ exports.getUserPublicKey = (req, res) => {
   if (!userId) {
     return res.status(400).json({ error: "User ID is required" });
   }
-  
+
   if (!/^\d+$/.test(userId)) {
     return res.status(400).json({ error: "Invalid user ID format" });
   }
@@ -46,21 +46,28 @@ exports.checkUsername = (req, res) => {
 
   // Input Validation
   if (!username || typeof username !== "string") {
-    return res.status(400).json({ error: "Missing or invalid username parameter." });
+    return res
+      .status(400)
+      .json({ error: "Missing or invalid username parameter." });
   }
 
   if (username.length > 50) {
-    return res.status(400).json({ error: "Username must be 50 characters or fewer." });
+    return res
+      .status(400)
+      .json({ error: "Username must be 50 characters or fewer." });
   }
   if (username.length < 1) {
-    return res.status(400).json({ error: "Username must be at least 1 characters." });
+    return res
+      .status(400)
+      .json({ error: "Username must be at least 1 characters." });
   }
 
   // Format validation
   const allowedUsername = /^\w{1,50}$/;
   if (!allowedUsername.test(username)) {
-    return res.status(400).json({ 
-      error: "Username can only contain letters, numbers, and underscores (1-50 characters)." 
+    return res.status(400).json({
+      error:
+        "Username can only contain letters, numbers, and underscores (1-50 characters).",
     });
   }
 
@@ -78,19 +85,23 @@ exports.checkEmail = (req, res) => {
 
   // Input Validation
   if (!email || typeof email !== "string") {
-    return res.status(400).json({ error: "Missing or invalid email parameter." });
+    return res
+      .status(400)
+      .json({ error: "Missing or invalid email parameter." });
   }
 
   // Length validation (matching authController)
   if (email.length > 32) {
-    return res.status(400).json({ error: "Email must be 32 characters or fewer." });
+    return res
+      .status(400)
+      .json({ error: "Email must be 32 characters or fewer." });
   }
 
   // Format validation (matching authController - SIT email format)
   const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
   if (!emailRegex.test(email.trim().toLowerCase())) {
-    return res.status(400).json({ 
-      error: "Email must be in format: 7digits@sit.singaporetech.edu.sg" 
+    return res.status(400).json({
+      error: "Email must be in format: 7digits@sit.singaporetech.edu.sg",
     });
   }
 
@@ -129,13 +140,17 @@ exports.updateDisplayName = (req, res) => {
   }
 
   if (!newDisplayName || typeof newDisplayName !== "string") {
-    return res.status(400).json({ error: "Display name is required and must be a string." });
+    return res
+      .status(400)
+      .json({ error: "Display name is required and must be a string." });
   }
 
   // Validate display name length and content (matching authController)
   const trimmedDisplayName = newDisplayName.trim();
   if (trimmedDisplayName.length > 50) {
-    return res.status(400).json({ error: "Display name must be 50 characters or fewer." });
+    return res
+      .status(400)
+      .json({ error: "Display name must be 50 characters or fewer." });
   }
   if (trimmedDisplayName.length < 1) {
     return res.status(400).json({ error: "Display name cannot be empty." });
@@ -144,8 +159,8 @@ exports.updateDisplayName = (req, res) => {
   // Format validation (matching authController)
   const displayNameRegex = /^\w{1,50}$/;
   if (!displayNameRegex.test(trimmedDisplayName)) {
-    return res.status(400).json({ 
-      error: "Display name contains invalid characters." 
+    return res.status(400).json({
+      error: "Display name contains invalid characters.",
     });
   }
 
@@ -154,7 +169,8 @@ exports.updateDisplayName = (req, res) => {
   // Step 1: Get current display name and email
   const selectQuery = "SELECT display_name, email FROM user WHERE id = ?";
   db.query(selectQuery, [parseInt(id)], (err1, result1) => {
-    if (err1 || result1.length === 0) return res.status(500).send(err1 || "User not found");
+    if (err1 || result1.length === 0)
+      return res.status(500).send(err1 || "User not found");
 
     const oldDisplayName = result1[0].display_name || "unknown";
     const email = result1[0].email || "unknown";
@@ -165,17 +181,19 @@ exports.updateDisplayName = (req, res) => {
       if (err2) return res.status(500).send(err2);
 
       // Step 3: Log the change
-      logger.info(`User display name updated from "${oldDisplayName}" to "${sanitizedDisplayName}"`, {
-        userId: parseInt(id),
-        email,
-        ip: req.ip,
-      });
+      logger.info(
+        `User display name updated from "${oldDisplayName}" to "${sanitizedDisplayName}"`,
+        {
+          userId: parseInt(id),
+          email,
+          ip: req.ip,
+        }
+      );
 
       res.send({ success: true });
     });
   });
 };
-
 
 exports.updatePremiumStatus = (req, res) => {
   const { id } = req.params;
@@ -187,25 +205,31 @@ exports.updatePremiumStatus = (req, res) => {
   }
 
   if (typeof is_premium !== "boolean") {
-    return res.status(400).json({ error: "is_premium must be a boolean value" });
+    return res
+      .status(400)
+      .json({ error: "is_premium must be a boolean value" });
   }
 
   const query = "UPDATE user SET is_premium = ? WHERE id = ?";
   db.query(query, [is_premium, parseInt(id)], (err, result) => {
     if (err) return res.status(500).send(err);
 
-    db.query("SELECT email FROM user WHERE id = ?", [parseInt(id)], (err2, result2) => {
-      const email = result2?.[0]?.email || "unknown";
+    db.query(
+      "SELECT email FROM user WHERE id = ?",
+      [parseInt(id)],
+      (err2, result2) => {
+        const email = result2?.[0]?.email || "unknown";
 
-      logger.info("User premium status updated", {
-        userId: parseInt(id),
-        email,
-        newStatus: is_premium,
-        ip: req.ip,
-      });
+        logger.info("User premium status updated", {
+          userId: parseInt(id),
+          email,
+          newStatus: is_premium,
+          ip: req.ip,
+        });
 
-      res.send({ success: true });
-    });
+        res.send({ success: true });
+      }
+    );
   });
 };
 
@@ -219,32 +243,40 @@ exports.updateProfileImage = (req, res) => {
   }
 
   if (!profile_image || typeof profile_image !== "string") {
-    return res.status(400).json({ error: "Profile image is required and must be a string" });
+    return res
+      .status(400)
+      .json({ error: "Profile image is required and must be a string" });
   }
 
   // Validate profile image size (assuming base64 encoded image)
-  if (profile_image.length > 1000000) { // 1MB limit for base64 encoded image
-    return res.status(400).json({ error: "Profile image is too large (max 1MB)" });
+  if (profile_image.length > 1000000) {
+    // 1MB limit for base64 encoded image
+    return res
+      .status(400)
+      .json({ error: "Profile image is too large (max 1MB)" });
   }
 
   const query = "UPDATE user SET profile_image = ? WHERE id = ?";
   db.query(query, [profile_image, parseInt(id)], (err, result) => {
     if (err) return res.status(500).send(err);
 
-    db.query("SELECT email FROM user WHERE id = ?", [parseInt(id)], (err2, result2) => {
-      const email = result2?.[0]?.email || "unknown";
+    db.query(
+      "SELECT email FROM user WHERE id = ?",
+      [parseInt(id)],
+      (err2, result2) => {
+        const email = result2?.[0]?.email || "unknown";
 
-      logger.info("User profile image updated", {
-        userId: parseInt(id),
-        email,
-        ip: req.ip,
-      });
+        logger.info("User profile image updated", {
+          userId: parseInt(id),
+          email,
+          ip: req.ip,
+        });
 
-      res.send({ success: true });
-    });
+        res.send({ success: true });
+      }
+    );
   });
 };
-
 
 exports.changePassword = (req, res) => {
   const userId = req.user.id;
@@ -256,18 +288,23 @@ exports.changePassword = (req, res) => {
 
   // Type validation
   if (typeof oldPassword !== "string" || typeof newPassword !== "string") {
-    return res.status(400).json({ success: false, message: "Invalid input format." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid input format." });
   }
 
   // Length validation (matching authController)
   if (oldPassword.length > 64) {
-    return res.status(400).json({ success: false, message: "Old password must be 64 characters or fewer." });
+    return res.status(400).json({
+      success: false,
+      message: "Old password must be 64 characters or fewer.",
+    });
   }
-  
+
   if (newPassword.length < 8 || newPassword.length > 64) {
     return res.status(400).json({
       success: false,
-      message: "New password must be at least 8 characters (max 64)."
+      message: "New password must be at least 8 characters (max 64).",
     });
   }
 
@@ -310,12 +347,13 @@ exports.changePassword = (req, res) => {
       }
 
       // Password strength validation (matching authController)
-      const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/;
+      const strongPasswordRegex =
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/;
       if (!strongPasswordRegex.test(newPassword)) {
-        logger.info("Password change with weak password", { 
-          userId, 
-          email: user.email || "unknown", 
-          ip: req.ip 
+        logger.info("Password change with weak password", {
+          userId,
+          email: user.email || "unknown",
+          ip: req.ip,
         });
       }
 
@@ -361,32 +399,43 @@ exports.changePassword = (req, res) => {
 
 exports.checkPassword = (req, res) => {
   const { userId, oldPassword } = req.body;
-  
+
   // Enhanced input validation (matching authController standards)
   if (!userId || !oldPassword) {
     return res.status(400).json({ success: false, message: "Missing fields." });
   }
 
   if (typeof userId !== "number" && typeof userId !== "string") {
-    return res.status(400).json({ success: false, message: "Invalid user ID format." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid user ID format." });
   }
 
   if (typeof oldPassword !== "string") {
-    return res.status(400).json({ success: false, message: "Invalid password format." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid password format." });
   }
 
   // Password length validation (matching authController)
   if (oldPassword.length > 64) {
-    return res.status(400).json({ success: false, message: "Password must be 64 characters or fewer." });
+    return res.status(400).json({
+      success: false,
+      message: "Password must be 64 characters or fewer.",
+    });
   }
 
   if (oldPassword.length < 1) {
-    return res.status(400).json({ success: false, message: "Password cannot be empty." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Password cannot be empty." });
   }
 
   const parsedUserId = parseInt(userId);
   if (isNaN(parsedUserId) || parsedUserId <= 0) {
-    return res.status(400).json({ success: false, message: "Invalid user ID." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid user ID." });
   }
 
   // Bcrypt Update: 4/6/25
@@ -437,25 +486,33 @@ exports.searchUser = (req, res) => {
 
   // Input validation
   if (!q || typeof q !== "string") {
-    return res.status(400).json({ error: "Search query is required and must be a string" });
+    return res
+      .status(400)
+      .json({ error: "Search query is required and must be a string" });
   }
 
   const trimmedQuery = q.trim();
   if (trimmedQuery.length < 1 || trimmedQuery.length > 50) {
-    return res.status(400).json({ error: "Search query must be 1-50 characters long" });
+    return res
+      .status(400)
+      .json({ error: "Search query must be 1-50 characters long" });
   }
 
   const allowedPattern = /^\w{1,50}$/;
   if (!allowedPattern.test(trimmedQuery)) {
-    return res.status(400).json({ error: "Search query contains invalid characters" });
+    return res
+      .status(400)
+      .json({ error: "Search query contains invalid characters" });
   }
 
   // Sanitize search term to prevent potential issues
-  const sanitizedQuery = trimmedQuery.replace(/[%_\\]/g, '\\$&');
+  const sanitizedQuery = trimmedQuery.replace(/[%_\\]/g, "\\$&");
 
   const query = `
-      SELECT * FROM user
-      WHERE username LIKE ? OR display_name LIKE ?
+       SELECT id, username, display_name, profile_image
+    FROM user
+    WHERE (username LIKE ? OR display_name LIKE ?)
+      AND role != 'admin'
     `;
   const searchTerm = `%${sanitizedQuery}%`;
   db.query(query, [searchTerm, searchTerm], (err, results) => {
