@@ -122,7 +122,7 @@ const ChatBox = ({
         return;
       }
 
-      const res = await fetch(`${API_BASE}/sendMessage`, {
+      const res = await fetchWithAuth(`${API_BASE}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

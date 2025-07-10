@@ -270,7 +270,7 @@ app.post("/purchaseFeature", paymentController.purchaseFeature);
 
 // Chat Controller -----------------------------------------------------------------------------------------
 // To send message regardless of content type
-app.post("/sendMessage", chatController.sendMessage);
+app.post("/sendMessage", validateCsrf, chatController.sendMessage);
 // To get list of chats of user by user_id
 app.get("/chats/:userId", validateCsrf, chatController.getChatsByUserId);
 // To get all messages of a chat by chat_id
