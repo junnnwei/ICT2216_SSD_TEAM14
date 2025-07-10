@@ -35,7 +35,6 @@ export function toBase64(uint8Array) {
 // Recommended size: 45000 to 65000 bytes, 65000 bytes is set to our baseline maximum for text.
 export function toBase64Chat(uint8Array, content_type_id) {
   const MAX_RECOMMENDED_CONTENT_LENGTH = 65000;
-  console.log(uint8Array.length);
 
   // Check if text, this is to be treated with one method only as compared to image files
   const isText = content_type_id === 1;

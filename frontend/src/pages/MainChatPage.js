@@ -75,29 +75,18 @@ const MainChatPage = ({
     const params = new URLSearchParams(location.search);
 
     if (currentUserId) {
-      console.log("Fetching user premium status for:", currentUserId);
-
       fetchWithAuth(`${API_BASE}/user/${currentUserId}`, {
         method: "GET",
         credentials: "include",
       })
         .then((response) => {
-          console.log("Response status:", response.status);
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
           }
           return response.json();
         })
         .then((userData) => {
-          console.log("User data received:", userData);
-          console.log(
-            "is_premium value:",
-            userData.is_premium,
-            typeof userData.is_premium
-          );
-
           if (userData.is_premium === 1 || userData.is_premium === true) {
-            console.log("Setting premium status to true");
             setUserIsPremium(true);
 
             // Only show success popup if coming from payment
@@ -105,10 +94,6 @@ const MainChatPage = ({
               setShowPremiumSuccess(true);
             }
           } else {
-            console.log(
-              "User is not premium yet, is_premium value:",
-              userData.is_premium
-            );
             setUserIsPremium(false);
           }
 
@@ -136,7 +121,6 @@ const MainChatPage = ({
   }, []);
   useEffect(() => {
     socketRef.current.emit("authenticate", { userId: currentUserId });
-    console.log("Socket authenticated with user ID:", currentUserId);
   }, [currentUserId]);
 
   useEffect(() => {
@@ -184,6 +168,8 @@ const MainChatPage = ({
 
     // Websocket: Receive live message & perform decryption logic
     const handleReceiveMessage = async (msg) => {
+      loadChatList();
+
       if (selectedChatId && msg.chat_id === selectedChatId) {
         try {
           const aesKey = getAESKey(msg.chat_id);
@@ -238,9 +224,8 @@ const MainChatPage = ({
             ...prev,
             { ...msg, content: "[Decryption failed]" },
           ]);
+          loadChatList();
         }
-
-        loadChatList();
       }
     };
 
@@ -254,9 +239,16 @@ const MainChatPage = ({
 
     socketRef.current.on("friend_request", handleFriendRequest);
 
+    const handleFriendRemoved = ({ remover_id, removed_id }) => {
+      if (removed_id === currentUserId || remover_id === currentUserId) {
+        loadChatList();
+      }
+    };
+
     return () => {
       socketRef.current.off("receive_message", handleReceiveMessage);
       socketRef.current.off("friend_request", handleFriendRequest);
+      socketRef.current.off("friend_removed", handleFriendRemoved);
     };
     // eslint-disable-next-line
   }, [selectedChatId, currentUserId]);
@@ -601,7 +593,7 @@ const MainChatPage = ({
               <div className="premium-badge premium-badge-flex">
                 🌟 Premium User {""}
                 <button
-                type="button"
+                  type="button"
                   className="info-icon push-right"
                   title="How to use premium"
                   onClick={() => setShowPremiumTutorial(true)}
@@ -689,6 +681,7 @@ const MainChatPage = ({
       {showFriendList && (
         <FriendList
           currentUserId={currentUserId}
+          socketRef={socketRef}
           onClose={() => setShowFriendList(false)}
         />
       )}

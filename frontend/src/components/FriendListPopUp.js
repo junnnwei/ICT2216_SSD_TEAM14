@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { API_BASE } from '../utils/api';
+import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import PropTypes from "prop-types";
 
 // popup for friend list
-const FriendListPopUp = ({ currentUserId, onClose }) => {
+const FriendListPopUp = ({ currentUserId, onClose, socketRef }) => {
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -12,9 +12,7 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
     const fetchFriends = async () => {
       setLoading(true);
       try {
-        const res = await fetchWithAuth(
-          `${API_BASE}/friends/${currentUserId}`
-        );
+        const res = await fetchWithAuth(`${API_BASE}/friends/${currentUserId}`);
         const data = await res.json();
         setFriends(data);
       } catch (error) {
@@ -58,6 +56,12 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
         body: JSON.stringify({ user1_id, user2_id }),
       });
       setFriends(friends.filter((f) => f.friend_id !== friendId));
+      if (socketRef?.current) {
+        socketRef.current.emit("friend_removed", {
+          remover_id: currentUserId,
+          removed_id: friendId,
+        });
+      }
     } catch (err) {
       console.error("Failed to unfriend", err);
       alert("Failed to unfriend.");
@@ -75,7 +79,10 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
         <ul>
           {friends.map((friend) => (
             <li key={friend.friend_id}>
-              <img src={`data:image/jpeg;base64,${friend.profile_image}`} alt="Profile" />
+              <img
+                src={`data:image/jpeg;base64,${friend.profile_image}`}
+                alt="Profile"
+              />
               <div className="friend-info">
                 <div className="friend-name">{friend.display_name}</div>
                 <div className="friend-username">@{friend.username}</div>
@@ -106,9 +113,9 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
 };
 
 FriendListPopUp.propTypes = {
-  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+    .isRequired,
   onClose: PropTypes.func.isRequired,
 };
-
 
 export default FriendListPopUp;
