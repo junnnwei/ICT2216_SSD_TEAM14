@@ -123,9 +123,9 @@ const AddFriend = ({ currentUserId, onClose }) => {
       setIncomingRequests(pending.received);
       setFriends(friendIds);
 
-      // Remove current user
+      // Remove current user & admin
       const filteredResults = users.filter(
-        (user) => user.id !== currentUserId && user.role !== "admin"
+        (user) => user.id !== currentUserId && user.role !== "1"
       );
 
       setSearchResults(filteredResults);
