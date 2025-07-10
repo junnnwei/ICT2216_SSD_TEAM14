@@ -512,7 +512,7 @@ exports.searchUser = (req, res) => {
        SELECT id, username, display_name, profile_image
     FROM user
     WHERE (username LIKE ? OR display_name LIKE ?)
-      AND role != 'admin'
+      AND user_role_id != '2'
     `;
   const searchTerm = `%${sanitizedQuery}%`;
   db.query(query, [searchTerm, searchTerm], (err, results) => {
