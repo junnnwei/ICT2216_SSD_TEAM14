@@ -210,7 +210,10 @@ const AdminLogsPage = ({ setUserId }) => {
         <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
           {/* Start Date */}
           <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-            <label style={{ fontSize: "14px", fontWeight: "500" }}>
+            <label
+              htmlFor="startDate"
+              style={{ fontSize: "14px", fontWeight: "500" }}
+            >
               Start Date:
             </label>
             <input
@@ -230,7 +233,10 @@ const AdminLogsPage = ({ setUserId }) => {
 
           {/* End Date */}
           <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-            <label style={{ fontSize: "14px", fontWeight: "500" }}>
+            <label
+              htmlFor="endDate"
+              style={{ fontSize: "14px", fontWeight: "500" }}
+            >
               End Date:
             </label>
             <input
