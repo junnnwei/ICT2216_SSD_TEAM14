@@ -57,10 +57,10 @@ exports.checkUsername = (req, res) => {
   }
 
   // Format validation
-  const allowedUsername = /^\w{3,50}$/;
+  const allowedUsername = /^\w{1,50}$/;
   if (!allowedUsername.test(username)) {
     return res.status(400).json({ 
-      error: "Username can only contain letters, numbers, and underscores (3-50 characters)." 
+      error: "Username can only contain letters, numbers, and underscores (1-50 characters)." 
     });
   }
 
