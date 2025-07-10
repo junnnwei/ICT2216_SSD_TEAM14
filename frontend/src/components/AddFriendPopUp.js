@@ -85,7 +85,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
       return;
     }
 
-    if (!/^[a-zA-Z0-9_]*$/.test(trimmedQuery)) {
+    if (!/^\w+$/.test(trimmedQuery)) {
       setError("Letters, numbers, underscores only.");
       return;
     }
