@@ -398,8 +398,8 @@ function authenticateToken(req, res, next) {
 // Archive logs older than 90 days to app_logs_archive
 cron.schedule("0 0 * * *", () => {
   const archiveQuery = `
-    INSERT INTO app_logs_archive (timestamp, level, message, user_id, ip_address, email, socketId)
-    SELECT timestamp, level, message, user_id, ip_address, email, socketId
+    INSERT INTO app_logs_archive (timestamp, level, message, user_id, ip_address, email)
+    SELECT timestamp, level, message, user_id, ip_address, email
     FROM app_logs
     WHERE timestamp < NOW() - INTERVAL 90 DAY
   `;

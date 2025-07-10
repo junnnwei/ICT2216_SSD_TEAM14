@@ -228,10 +228,7 @@ const ProfilePopup = ({ onClose }) => {
         }),
       });
 
-      console.log("Response status:", response.status); // Debug log
-
       const data = await response.json();
-      console.log("Response data:", data); // Debug log
 
       if (response.ok && data.success) {
         // Check both response.ok AND data.success

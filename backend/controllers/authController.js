@@ -6,14 +6,12 @@ const { v4: uuidv4 } = require("uuid");
 const axios = require("axios");
 const { pwnedPassword } = require("hibp");
 const redis = require("../redis");
-const { logoutHelper } = require("../logoutHelper");
 const logger = require("../logger");
 const fs = require("fs");
 const nodemailer = require("nodemailer");
 
 const saltRounds = 10;
 const { FRONTEND_BASE_URL } = require("../config");
-const { normalize } = require("path");
 const SECUREFLAG = process.env.SECURE;
 const defaultProfilePic = fs.readFileSync("default_profile_pic.txt", "utf8");
 const user_role_id = 2;
@@ -21,11 +19,11 @@ const lock_threshold = 5;
 const lock_window = 5;
 const lock_duration = 60;
 
-const csrfToken = crypto.randomBytes(32).toString("hex");
 const normalizeIp = (ip) => {
   if (ip === "::1") return "127.0.0.1";
   return ip;
 };
+
 // Helper functions (move to utils if needed)
 // Log login failed attempts
 function logFailedAttempts(email, ip) {

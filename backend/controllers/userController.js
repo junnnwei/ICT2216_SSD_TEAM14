@@ -82,8 +82,8 @@ exports.checkEmail = (req, res) => {
   }
 
   // Length validation (matching authController)
-  if (email.length > 100) {
-    return res.status(400).json({ error: "Email must be 100 characters or fewer." });
+  if (email.length > 32) {
+    return res.status(400).json({ error: "Email must be 32 characters or fewer." });
   }
 
   // Format validation (matching authController - SIT email format)
@@ -263,11 +263,12 @@ exports.changePassword = (req, res) => {
   if (oldPassword.length > 64) {
     return res.status(400).json({ success: false, message: "Old password must be 64 characters or fewer." });
   }
-  if (newPassword.length > 64) {
-    return res.status(400).json({ success: false, message: "New password must be 64 characters or fewer." });
-  }
-  if (newPassword.length < 8) {
-    return res.status(400).json({ success: false, message: "New password must be at least 8 characters." });
+  
+  if (newPassword.length < 8 || newPassword.length > 64) {
+    return res.status(400).json({
+      success: false,
+      message: "New password must be at least 8 characters (max 64)."
+    });
   }
 
   // Bcrypt Update: Check whether user ID exists first
@@ -316,7 +317,6 @@ exports.changePassword = (req, res) => {
           email: user.email || "unknown", 
           ip: req.ip 
         });
-        // Note: We're not blocking this, just logging for security awareness
       }
 
       // Breach Detection: HIBP
