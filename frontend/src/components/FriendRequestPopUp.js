@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import PropTypes from "prop-types";
 
 // popup for friend requests
 const FriendRequestPopUp = ({
@@ -121,6 +122,13 @@ const FriendRequestPopUp = ({
       </button>
     </div>
   );
+};
+
+FriendRequestPopUp.propTypes = {
+  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+    .isRequired,
+  onClose: PropTypes.func.isRequired,
+  onUpdateFriendRequestCount: PropTypes.func,
 };
 
 export default FriendRequestPopUp;
