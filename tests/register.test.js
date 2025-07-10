@@ -7,7 +7,7 @@ describe('Registration Tests', () => {
   it('should be able to register a new account with no duplicate username, email and secure password', async () => {
     const response = await axios.post(`${BACKEND_URL}/register`, {
       username: 'registeruser',
-      display_name: 'Register User',
+      display_name: 'RegisterUser',
       email: '1000000@sit.singaporetech.edu.sg',
       password: 'Juntest1#',
       confirmPassword: 'Juntest1#',
@@ -24,7 +24,7 @@ describe('Registration Tests', () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'uniqueusername',
-        display_name: 'Unique Display Name',
+        display_name: 'UniqueDisplayName',
         email: '2300000@sit.singaporetech.edu.sg',
         password: 'Juntest1#',
         confirmPassword: 'Juntest1#',
@@ -42,7 +42,7 @@ describe('Registration Tests', () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'testuser',
-        display_name: 'Existing Username',
+        display_name: 'ExistingUsername',
         email: '9000009@sit.singaporetech.edu.sg',
         password: 'Juntest1#',
         confirmPassword: 'Juntest1#',
@@ -78,7 +78,7 @@ describe('Registration Tests', () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'invalidemailuser',
-        display_name: 'Invalid Email User',
+        display_name: 'InvalidEmailUser',
         email: 'invalidemail@gmail.com',
         password: 'Juntest1#',
         confirmPassword: 'Juntest1#',
@@ -96,7 +96,7 @@ describe('Registration Tests', () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'mismatchpassuser',
-        display_name: 'Mismatch Pass',
+        display_name: 'MismatchPass',
         email: '9000009@sit.singaporetech.edu.sg',
         password: 'Juntest1#',
         confirmPassword: 'Juntest2#',
@@ -114,7 +114,7 @@ describe('Registration Tests', () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'weakpassuser',
-        display_name: 'Weak Pass',
+        display_name: 'WeakPass',
         email: '9000009@sit.singaporetech.edu.sg',
         password: '123',
         confirmPassword: '123',
@@ -132,7 +132,7 @@ describe('Registration Tests', () => {
     try {
       await axios.post(`${BACKEND_URL}/register`, {
         username: 'breachedpassuser',
-        display_name: 'Breached Pass',
+        display_name: 'BreachedPass',
         email: '9000009@sit.singaporetech.edu.sg',
         password: 'password',
         confirmPassword: 'password',
