@@ -593,9 +593,11 @@ exports.register = async (req, res) => {
   if (sanitizedData.display_name.length > 50) {
     return res.status(400).send("Display name must be 50 characters or fewer.");
   }
+
   if (sanitizedData.display_name.length < 1) {
     return res.status(400).send("Display name cannot be empty.");
   }
+  
   if (sanitizedData.email.length > 32) {
     return res.status(400).send("Email must be 32 characters or fewer.");
   }
