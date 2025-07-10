@@ -223,31 +223,54 @@ exports.deleteUser = (req, res) => {
                         .send({ success: false, error: err4.message });
                     }
 
-                    // 5. Delete user
+                    // 5. Delete reset tokens
                     db.query(
-                      "DELETE FROM user WHERE id = ?",
+                      "DELETE FROM reset_tokens WHERE user_id = ?",
                       [id],
-                      (err5, result5) => {
+                      (err5) => {
                         if (err5) {
-                          console.error("Failed to delete user:", err5.message);
+                          console.error(
+                            "Failed to delete reset tokens:",
+                            err5.message
+                          );
                           return res
                             .status(500)
                             .send({ success: false, error: err5.message });
                         }
 
-                        if (result5.affectedRows === 0) {
-                          return res
-                            .status(404)
-                            .send({ success: false, error: "User not found" });
-                        }
+                        // 6. Delete user
+                        db.query(
+                          "DELETE FROM user WHERE id = ?",
+                          [id],
+                          (err6, result6) => {
+                            if (err6) {
+                              console.error(
+                                "Failed to delete user:",
+                                err6.message
+                              );
+                              return res
+                                .status(500)
+                                .send({ success: false, error: err6.message });
+                            }
 
-                        logger.warn("User account deleted", {
-                          userId: id,
-                          email: userEmail,
-                          ip: req.ip,
-                        });
+                            if (result6.affectedRows === 0) {
+                              return res
+                                .status(404)
+                                .send({
+                                  success: false,
+                                  error: "User not found",
+                                });
+                            }
 
-                        res.send({ success: true });
+                            logger.warn("User account deleted", {
+                              userId: id,
+                              email: userEmail,
+                              ip: req.ip,
+                            });
+
+                            res.send({ success: true });
+                          }
+                        );
                       }
                     );
                   }
