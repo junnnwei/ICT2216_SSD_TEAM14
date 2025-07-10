@@ -52,8 +52,8 @@ exports.checkUsername = (req, res) => {
   if (username.length > 50) {
     return res.status(400).json({ error: "Username must be 50 characters or fewer." });
   }
-  if (username.length < 3) {
-    return res.status(400).json({ error: "Username must be at least 3 characters." });
+  if (username.length < 1) {
+    return res.status(400).json({ error: "Username must be at least 1 characters." });
   }
 
   // Format validation
