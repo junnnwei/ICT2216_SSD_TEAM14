@@ -242,7 +242,6 @@ const RegisterForm = () => {
         throw new Error(message || "Failed to register.");
       }
 
-      const data = await response.json();
       setSubmitted(true);
       success = true;
     } catch (error) {
