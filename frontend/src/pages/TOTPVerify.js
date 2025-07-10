@@ -58,22 +58,29 @@ const TOTPVerify = ({
         navigate(data.role === 1 ? "/admin" : "/vault-unlock");
       }
     } catch (err) {
-      const responseMessage =
-        err.response?.data?.message || "Invalid token. Please try again.";
+      const responseMessage = err.response?.data?.message || "Invalid token. Please try again.";
+
       if (responseMessage.startsWith("Account locked")) {
         setError(responseMessage);
-
         setRedirectToLogin(true);
-
-      } else if (
-        responseMessage === "Invalid TOTP format. Must be a 6-digit number."
-      ) {
+      } else if (responseMessage === "Invalid TOTP format. Must be a 6-digit number.") {
         setError("Invalid format. Please enter a 6-digit code.");
-      } else if (
-        responseMessage === "Invalid TOTP token." ||
-        responseMessage === "Invalid token. Please try again."
-      ) {
+      } else if (responseMessage === "Invalid or expired TOTP login token." || responseMessage === "Missing TOTP token.") {
         setError("Invalid token. Please try again.");
+        
+        try {
+          await fetch(`${API_BASE}/logout`, {
+            method: "POST",
+            credentials: "include",
+          });
+        } catch (err) {
+          console.error("Logout failed:", err);
+
+        } finally {
+          setUserId(null);
+          window.location.href = "/login";
+        }
+
       } else {
         setError("Verification failed. Please try again.");
       }
