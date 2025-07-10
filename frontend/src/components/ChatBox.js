@@ -153,6 +153,7 @@ const ChatBox = ({
             <h2
               className="chat-header"
               onClick={() => setPopupUserId(selectedChatUserId)}
+              style={{ all: "unset", cursor: "pointer" }}
             >
               {selectedChatName} 👤
             </h2>
@@ -235,6 +236,8 @@ const ChatBox = ({
                         setSelectedFile(null);
                         setShowAttachPhoto(false);
                       } catch (err) {
+                        console.error("Error uploading photo:", err);
+                        alert("Failed to send the photo. Please try again.");
                         setSelectedFile(null);
                       }
                     }}
