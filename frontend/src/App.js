@@ -257,7 +257,6 @@ function App() {
 
   useEffect(() => {
     if (!isChatPage) {
-      console.log("Not on /chat – skipping inactivity logic");
       return;
     }
     const activityEvents = ["mousemove", "keydown", "click", "touchstart"];

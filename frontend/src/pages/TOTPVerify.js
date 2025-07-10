@@ -35,7 +35,6 @@ const TOTPVerify = ({
 
       // Obtain backend verification using temporary token from TOTP
       const data = res.data;
-      console.log("TOTP verification response:", data);
       setTotpToken(null); // clear temp token
       setUserId(data.id);
       setUserIsAdmin(data.role === 1);
@@ -43,7 +42,6 @@ const TOTPVerify = ({
       setIsFullyAuthenticated(true);
 
       setCsrfToken(data.csrf_token);
-      console.log("CSRF token set:", data.csrf_token);
       // Next: check if vault is already set up
       const vaultCheck = await fetchWithAuth(`${API_BASE}/vault/exists`, {
         method: "GET",
