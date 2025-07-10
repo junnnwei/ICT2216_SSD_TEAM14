@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import FriendProfilePopup from "./FriendProfilePopup"; // For friend profile popup
 import AttachPhotoPopup from "./AttachPhotoPopup";
-import { API_BASE } from '../utils/api';
+import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import he from "he";
-import { encryptMessage, signMessage, toBase64} from "../utils/crypto";
+import { encryptMessage, signMessage, toBase64 } from "../utils/crypto";
 import { getAESKey } from "../utils/e2eeKeyStore";
 import "../styles/MainChatPage.css";
+import PropTypes from "prop-types";
 
 const ChatBox = ({
   vaultKeys,
@@ -30,8 +31,6 @@ const ChatBox = ({
 
   const [isFriend, setIsFriend] = useState(true); // Add friendship status
 
-
-  
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
@@ -49,13 +48,14 @@ const ChatBox = ({
       try {
         const res = await fetchWithAuth(`${API_BASE}/friends/${currentUserId}`);
         const friends = await res.json();
-        const friendExists = friends.some(friend => friend.friend_id === selectedChatUserId);
+        const friendExists = friends.some(
+          (friend) => friend.friend_id === selectedChatUserId
+        );
         setIsFriend(friendExists);
       } catch (error) {
         console.error("Failed to check friendship status", error);
         setIsFriend(false);
       }
-
     };
 
     if (selectedChatUserId) {
@@ -73,7 +73,6 @@ const ChatBox = ({
   };
 
   const handleSendMessage = async (content, messageType) => {
-
     // Check friendship status before sending
     if (!isFriend) {
       alert("You need to be friends to send messages.");
@@ -92,7 +91,6 @@ const ChatBox = ({
       const encrypted = await encryptMessage(aesKey, content, messageType);
       ciphertext = encrypted.ciphertext;
       iv = encrypted.iv;
-
     } catch {
       alert("Your message is too long. Please shorten it before sending.");
       return;
@@ -102,7 +100,7 @@ const ChatBox = ({
     const signedData = JSON.stringify({ ciphertext: ciphertext, iv: iv });
     const signature = await signMessage(vaultKeys.ecdsaPrivateKey, signedData);
     const signatureB64 = await toBase64(signature);
-  
+
     const payload = {
       chat_id: selectedChatId,
       sender_id: currentUserId,
@@ -123,7 +121,10 @@ const ChatBox = ({
 
       if (!res.ok) {
         const errorData = await res.json();
-        console.error("Server rejected message:", errorData.error || "Unknown error");
+        console.error(
+          "Server rejected message:",
+          errorData.error || "Unknown error"
+        );
         alert(`Server rejected message: ${errorData.error || "Unknown error"}`);
         return;
       }
@@ -175,12 +176,15 @@ const ChatBox = ({
                 >
                   {msg.content_type_id === 1 ? (
                     <p className="chat-message-text">
-                      {he.decode(String(msg.content || "")).split("\n").map((line, index) => (
-                        <React.Fragment key={index}>
-                          {line}
-                          <br />
-                        </React.Fragment>
-                      ))}
+                      {he
+                        .decode(String(msg.content || ""))
+                        .split("\n")
+                        .map((line, index) => (
+                          <React.Fragment key={index}>
+                            {line}
+                            <br />
+                          </React.Fragment>
+                        ))}
                     </p>
                   ) : msg.content_type_id === 2 ? (
                     <img
@@ -198,8 +202,8 @@ const ChatBox = ({
               ))}
               <div ref={messagesEndRef} />
             </div>
-             
-            { isFriend ? (
+
+            {isFriend ? (
               <div className="message-input-container">
                 {userIsPremium && (
                   <button
@@ -231,7 +235,7 @@ const ChatBox = ({
                 {showAttachPhoto && (
                   <AttachPhotoPopup
                     selectedFile={selectedFile}
-                    handleUpload={ async () => {
+                    handleUpload={async () => {
                       try {
                         if (!selectedFile) return;
 
@@ -270,6 +274,23 @@ const ChatBox = ({
       )}
     </>
   );
+};
+
+ChatBox.propTypes = {
+  vaultKeys: PropTypes.object.isRequired,
+  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  selectedChatId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  messages: PropTypes.array.isRequired,
+  selectedChatName: PropTypes.string,
+  setSelectedFile: PropTypes.func,
+  selectedFile: PropTypes.string,
+  setShowAttachPhoto: PropTypes.func,
+  showAttachPhoto: PropTypes.bool,
+  loadChatList: PropTypes.func,
+  socketRef: PropTypes.object,
+  selectedChatUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  userIsPremium: PropTypes.bool,
+  userIsAdmin: PropTypes.bool,
 };
 
 export default ChatBox;
