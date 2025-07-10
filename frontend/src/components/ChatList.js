@@ -10,15 +10,16 @@ const ChatList = ({ selectedChatId, chatList, onSelect }) => {
   return (
     <div className="chat-list">
       {chatList.map((chat) => (
-        <div
+        <button
           key={chat.chat_id}
           className={`chat-item${
             chat.chat_id === selectedChatId ? "-selected" : ""
           }`}
           onClick={() => onSelect(chat.chat_id)}
+          type="button"
         >
           <div className="chat-name">{chat.chat_name}</div>
-        </div>
+        </button>
       ))}
     </div>
   );
