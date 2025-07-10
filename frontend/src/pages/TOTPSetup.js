@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE } from "../utils/api";
 import "../styles/TOTPSetup.css";
 import LoadingSpinner from "../components/LoadingSpinner";
+import PropTypes from "prop-types";
 
 const TOTPSetup = ({ setupToken, setSetupToken }) => {
   const [otpUrl, setOtpUrl] = useState("");
@@ -35,11 +36,15 @@ const TOTPSetup = ({ setupToken, setSetupToken }) => {
           return;
         }
 
-        const qrRes = await axios.post(`${API_BASE}/totp/setup`, {}, {
-          headers: {
-            Authorization: `Bearer ${setupToken}`,
-          },
-        });
+        const qrRes = await axios.post(
+          `${API_BASE}/totp/setup`,
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${setupToken}`,
+            },
+          }
+        );
 
         setOtpUrl(qrRes.data.otpauth_url);
       } catch (err) {
@@ -59,22 +64,25 @@ const TOTPSetup = ({ setupToken, setSetupToken }) => {
 
   const handleVerify = async () => {
     try {
-      await axios.post(`${API_BASE}/totp/verify`, { token }, {
-        headers: {
-          Authorization: `Bearer ${setupToken}`,
-        },
-      });
+      await axios.post(
+        `${API_BASE}/totp/verify`,
+        { token },
+        {
+          headers: {
+            Authorization: `Bearer ${setupToken}`,
+          },
+        }
+      );
 
       if (typeof setSetupToken === "function") setSetupToken(null);
       setError("");
       setSuccess("2FA setup complete. Redirecting back to login.");
-      
+
       setLoading(true);
 
       setTimeout(() => {
         navigate("/login");
       }, 2000);
-
     } catch (err) {
       console.error("TOTP verification error:", err);
       setError("Invalid TOTP code. Please try again.");
@@ -101,7 +109,7 @@ const TOTPSetup = ({ setupToken, setSetupToken }) => {
         value={token}
         onChange={(e) => {
           const onlyDigits = e.target.value.replace(/\D/g, ""); // remove non-digits
-          setToken(onlyDigits)
+          setToken(onlyDigits);
         }}
       />
       <button onClick={handleVerify}>Verify</button>
@@ -111,5 +119,9 @@ const TOTPSetup = ({ setupToken, setSetupToken }) => {
   );
 };
 
+TOTPSetup.propTypes = {
+  setupToken: PropTypes.string,
+  setSetupToken: PropTypes.func.isRequired,
+};
 
 export default TOTPSetup;
