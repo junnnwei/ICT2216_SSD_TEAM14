@@ -523,13 +523,6 @@ exports.refreshToken = async (req, res) => {
 };
 
 exports.logout = (req, res) => {
-  // logger.info(
-  //   req.user?.role === 1 ? "Admin logged out" : "User logged out",
-  //   {
-  //     userId: req.user?.id || "unknown",
-  //     ip: req.ip,
-  //   }
-  // );
   res.clearCookie("access_token", {
     httpOnly: true,
     secure: SECUREFLAG,
