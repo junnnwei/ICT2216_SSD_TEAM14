@@ -67,6 +67,7 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
               setUser(updatedUser);
               onClose();
             } catch (err) {
+              console.error("Failed to update ban status:", err);
               alert("Failed to update ban status.");
             }
           }}
