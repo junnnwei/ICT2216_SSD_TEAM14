@@ -477,7 +477,9 @@ const MainChatPage = ({
             inset: 0,
             cursor: "pointer",
           }}
-        />
+        >
+          {}
+        </button>
       )}
 
       <div className={`sidebar ${isPopupActive ? "sidebar-dimmed" : ""}`}>
