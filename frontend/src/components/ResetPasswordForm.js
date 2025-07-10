@@ -8,7 +8,7 @@ const ChangePassword = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-    const [searchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   const navigate = useNavigate();
 
@@ -25,7 +25,7 @@ const ChangePassword = () => {
       try {
         const res = await fetch(`${API_BASE}/verifytoken?token=${token}`);
         const data = await res.json();
-        
+
         if (!res.ok || !data.valid) {
           alert(data.message || "Reset link expired or invalid.");
           setTimeout(() => navigate("/forgotpassword"), 3000);
@@ -49,20 +49,20 @@ const ChangePassword = () => {
       return;
     }
 
-  try {
-    const res = await fetch(`${API_BASE}/resetpassword`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, newPassword, confirmPassword }),
-    });
+    try {
+      const res = await fetch(`${API_BASE}/resetpassword`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, newPassword, confirmPassword }),
+      });
 
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.message || "Error.");
-    } else {
-      setMessage("Password has been updated. Redirecting to login page...");
-      setTimeout(() => navigate("/login"), 2000);
-    }
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || "Error.");
+      } else {
+        setMessage("Password has been updated. Redirecting to login page...");
+        setTimeout(() => navigate("/login"), 2000);
+      }
     } catch {
       setError("Something went wrong.");
     }
@@ -75,7 +75,7 @@ const ChangePassword = () => {
       {message && <p className="success">{message}</p>}
       <form onSubmit={handleSubmit}>
         <div>
-          <label>New Password:</label>
+          <label htmlFor="newPassword">New Password:</label>
           <input
             type="password"
             value={newPassword}
@@ -85,7 +85,7 @@ const ChangePassword = () => {
           />
         </div>
         <div>
-          <label>Confirm New Password:</label>
+          <label htmlFor="confirmNewPassword">Confirm New Password:</label>
           <input
             type="password"
             value={confirmPassword}
