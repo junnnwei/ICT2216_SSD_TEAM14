@@ -445,6 +445,11 @@ exports.searchUser = (req, res) => {
     return res.status(400).json({ error: "Search query must be 1-50 characters long" });
   }
 
+  const allowedPattern = /^\w{1,50}$/;
+  if (!allowedPattern.test(trimmedQuery)) {
+    return res.status(400).json({ error: "Search query contains invalid characters" });
+  }
+
   // Sanitize search term to prevent potential issues
   const sanitizedQuery = trimmedQuery.replace(/[%_\\]/g, '\\$&');
 

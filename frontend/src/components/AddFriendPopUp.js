@@ -85,6 +85,11 @@ const AddFriend = ({ currentUserId, onClose }) => {
       return;
     }
 
+    if (!/^[a-zA-Z0-9_]*$/.test(trimmedQuery)) {
+      setError("Letters, numbers, underscores only.");
+      return;
+    }
+
     setLoading(true);
     setError(""); // Clear previous errors
 
