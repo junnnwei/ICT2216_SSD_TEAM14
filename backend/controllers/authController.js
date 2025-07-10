@@ -155,7 +155,7 @@ exports.login = async (req, res) => {
   }
 
   // Basic email format validation
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
   if (!emailRegex.test(email.trim())) {
     logger.warn("Login attempt with invalid email format", { ip: req.ip, email });
     return res.status(400).json({ message: "Invalid email format." });
@@ -560,7 +560,7 @@ exports.register = async (req, res) => {
       hasDob: !!dob,
       hasGender: !!gender
     });
-    return res.status(400).json({ message: "All fields are required." });
+    return res.status(400).send("All fields are required.");
   }
 
   // Type validation
@@ -568,7 +568,7 @@ exports.register = async (req, res) => {
   for (const [field, value] of Object.entries(stringFields)) {
     if (typeof value !== 'string') {
       logger.warn(`Registration attempt with invalid ${field} type`, { ip: req.ip, email });
-      return res.status(400).json({ message: `Invalid ${field} format.` });
+      return res.status(400).send(`Invalid ${field} format.`);
     }
   }
 
@@ -585,64 +585,56 @@ exports.register = async (req, res) => {
 
   // Length validation
   if (sanitizedData.username.length > 50) {
-    return res.status(400).json({ message: "Username must be 50 characters or fewer." });
+    return res.status(400).send("Username must be 50 characters or fewer.");
   }
-  if (sanitizedData.username.length < 3) {
-    return res.status(400).json({ message: "Username must be at least 3 characters." });
+  if (sanitizedData.username.length < 1) {
+    return res.status(400).send("Username must be at least 1 character.");
   }
   if (sanitizedData.display_name.length > 50) {
-    return res.status(400).json({ message: "Display name must be 50 characters or fewer." });
+    return res.status(400).send("Display name must be 50 characters or fewer.");
   }
   if (sanitizedData.display_name.length < 1) {
-    return res.status(400).json({ message: "Display name cannot be empty." });
+    return res.status(400).send("Display name cannot be empty.");
   }
-  if (sanitizedData.email.length > 100) {
-    return res.status(400).json({ message: "Email must be 100 characters or fewer." });
+  if (sanitizedData.email.length > 32) {
+    return res.status(400).send("Email must be 32 characters or fewer.");
   }
   if (password.length > 64) {
-    return res.status(400).json({ message: "Password must be 64 characters or fewer." });
+    return res.status(400).send("Password must be 64 characters or fewer.");
   }
   if (password.length < 8) {
-    return res.status(400).json({ message: "Password must be at least 8 characters." });
+    return res.status(400).send("Password must be at least 8 characters.");
   }
 
   // Format validation
   // Username
-  const allowedUsername = /^\w{3,50}$/;
+  const allowedUsername = /^\w{1,50}$/;
   if (!allowedUsername.test(sanitizedData.username)) {
-    return res.status(400).json({ 
-      message: "Username can only contain letters, numbers, and underscores (3-50 characters)." 
-    });
+    return res.status(400).send("Username can only contain letters, numbers, and underscores (1-50 characters).");
   }
 
   // Display name
   const displayNameRegex = /^\w{1,50}$/;
   if (!displayNameRegex.test(sanitizedData.display_name)) {
-    return res.status(400).json({ 
-      message: "Display name contains invalid characters." 
-    });
+    return res.status(400).send("Display name contains invalid characters.");
   }
 
   // Email
   const emailRegex = /^\d{7}@sit\.singaporetech\.edu\.sg$/;
   if (!emailRegex.test(sanitizedData.email)) {
-    return res.status(400).json({ 
-      message: "Email must be in format: 7digits@sit.singaporetech.edu.sg" 
-    });
+    return res.status(400).send("Email must be in format: 7digits@sit.singaporetech.edu.sg");
   }
 
   // Gender validation
   const validGenders = ['male', 'female', 'other'];
   if (!validGenders.includes(sanitizedData.gender)) {
-    return res.status(400).json({ 
-      message: "Gender must be one of: male, female, other." 
-    });
+    return res.status(400).send("Gender must be one of: male, female, other.");
   }
 
   // Date of birth validation
   const dobDate = new Date(sanitizedData.dob);
   if (isNaN(dobDate.getTime())) {
-    return res.status(400).json({ message: "Invalid date of birth format." });
+    return res.status(400).send("Invalid date of birth format." );
   }
 
   const today = new Date();
@@ -650,33 +642,20 @@ exports.register = async (req, res) => {
   const maxDob = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
   
   if (dobDate > minDob) {
-    return res.status(400).json({ message: "You must be at least 18 years old." });
+    return res.status(400).send("You must be at least 18 years old.");
   }
   if (dobDate < maxDob) {
-    return res.status(400).json({ message: "Invalid date of birth." });
+    return res.status(400).send("Invalid date of birth.");
   }
 
   // Password validation
   if (password !== confirmPassword) {
-    return res.status(400).json({ message: "Passwords do not match." });
+    return res.status(400).send("Passwords do not match.");
   }
 
   const pwRegex = /^.{8,64}$/;
   if (!pwRegex.test(password)) {
-    return res.status(400).json({ 
-      message: "Password must be between 8 and 64 characters." 
-    });
-  }
-
-  // Password strength validation (optional but recommended)
-  const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/;
-  if (!strongPasswordRegex.test(password)) {
-    logger.info("Registration with weak password", { 
-      ip: req.ip, 
-      email: sanitizedData.email, 
-      username: sanitizedData.username 
-    });
-    // Note: We're not blocking this, just logging for security awareness
+    return res.status(400).send("Password must be between 8 and 64 characters.");
   }
 
   if (process.env.NODE_ENV === 'test') {
@@ -711,13 +690,13 @@ exports.register = async (req, res) => {
         return res.status(403).send("CAPTCHA verification failed.");
       }
     } catch (err) {
-      console.error("Turnstile verification error:", err.message); // edit (jun) 9/6/25 6:23pm: replace with logging in the future
+      console.error("Turnstile verification error:", err.message);
       logger.error("Turnstile verification error", {
         error: err.message,
         stack: err.stack,
         ip: req.ip,
       });
-      return res.status(500).json({ message: "Internal CAPTCHA verification error." });
+      return res.status(500).send("Internal CAPTCHA verification error.");
     }
   }
 
@@ -739,7 +718,7 @@ exports.register = async (req, res) => {
         email: sanitizedData.email,
         ip: req.ip,
       });
-      return res.status(500).json({ message: "Error checking username." });
+      return res.status(500).send("Error checking username.");
     }
     
     if (usernameResults.length > 0) {
