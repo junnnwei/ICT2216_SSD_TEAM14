@@ -1,0 +1,49 @@
+name: OWASP Dependency Check
+
+on:
+  push:
+    branches:
+      - backend-controller-refactor
+
+jobs:
+  dependency-check-frontend:
+    runs-on: ubuntu-latest
+    name: Scan Frontend Dependencies
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Run Dependency Check on Frontend
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: "SIT&Chat Frontend"
+          path: "frontend"
+          format: "HTML"
+          out: "frontend-dependency-check-report"
+
+      - name: Upload Frontend Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Frontend-Dependency-Check-Report
+          path: frontend-dependency-check-report
+
+  dependency-check-backend:
+    runs-on: ubuntu-latest
+    name: Scan Backend Dependencies
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Run Dependency Check on Backend
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: "SIT&Chat Backend"
+          path: "backend"
+          format: "HTML"
+          out: "backend-dependency-check-report"
+
+      - name: Upload Backend Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Backend-Dependency-Check-Report
+          path: backend-dependency-check-report
