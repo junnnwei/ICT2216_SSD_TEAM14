@@ -125,7 +125,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
 
       // Remove current user
       const filteredResults = users.filter(
-        (user) => user.id !== currentUserId && user.role !== "1"
+        (user) => user.id !== currentUserId && user.role !== "admin"
       );
 
       setSearchResults(filteredResults);
