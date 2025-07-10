@@ -467,17 +467,19 @@ const MainChatPage = ({
   return (
     <div className="main-container">
       {isPopupActive && (
-        <div
+        <button
           className="overlay"
           onClick={closePopups}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") closePopups();
-          }}
-          role="button"
-          tabIndex={0}
           aria-label="Close popup"
-        ></div>
+          style={{
+            all: "unset",
+            position: "absolute",
+            inset: 0,
+            cursor: "pointer",
+          }}
+        />
       )}
+
       <div className={`sidebar ${isPopupActive ? "sidebar-dimmed" : ""}`}>
         <div className="top-bar" style={{ justifyContent: "space-between" }}>
           <button
