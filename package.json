@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "axios-cookiejar-support": "^6.0.3",
+    "prop-types": "^15.8.1",
     "tough-cookie": "^5.1.2"
   },
   "description": "Follow these steps to set up the project on your local machine:",
