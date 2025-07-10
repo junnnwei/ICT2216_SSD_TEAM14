@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import PropTypes from "prop-types";
 
 const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
   const [user, setUser] = useState(null);
@@ -79,6 +80,12 @@ const FriendProfilePopup = ({ userId, onClose, userIsAdmin }) => {
       )}
     </div>
   );
+};
+
+FriendProfilePopup.propTypes = {
+  userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  onClose: PropTypes.func.isRequired,
+  userIsAdmin: PropTypes.bool,
 };
 
 export default FriendProfilePopup;
