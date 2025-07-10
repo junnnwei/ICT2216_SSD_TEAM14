@@ -139,7 +139,7 @@ exports.login = async (req, res) => {
   }
 
   // Length validation
-  if (email.length > 100 || password.length > 64) {
+  if (email.length > 32 || password.length > 64) {
     logger.warn("Login attempt with oversized input", { 
       ip: req.ip, 
       email, 
@@ -852,7 +852,7 @@ exports.forgotPassword = (req, res) => {
     return res.status(400).json({ message: "Invalid input format." });
   }
 
-  if (email.length > 100) {
+  if (email.length > 32) {
     return res.status(400).json({ message: "Email too long." });
   }
 
