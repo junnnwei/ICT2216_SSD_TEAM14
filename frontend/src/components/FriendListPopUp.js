@@ -116,6 +116,6 @@ FriendListPopUp.propTypes = {
   currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
     .isRequired,
   onClose: PropTypes.func.isRequired,
+  socketRef: PropTypes.shape({ current: PropTypes.any }).isRequired, // ✅ added this line
 };
-
 export default FriendListPopUp;
