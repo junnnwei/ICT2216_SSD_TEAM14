@@ -608,7 +608,7 @@ exports.register = async (req, res) => {
 
   // Format validation
   // Username
-  const allowedUsername = /^[a-zA-Z0-9_]{3,50}$/;
+  const allowedUsername = /^\w{3,50}$/;
   if (!allowedUsername.test(sanitizedData.username)) {
     return res.status(400).json({ 
       message: "Username can only contain letters, numbers, and underscores (3-50 characters)." 
@@ -616,7 +616,7 @@ exports.register = async (req, res) => {
   }
 
   // Display name
-  const displayNameRegex = /^[a-zA-Z0-9\s\-_'.]{1,50}$/;
+  const displayNameRegex = /^\w{1,50}$/;
   if (!displayNameRegex.test(sanitizedData.display_name)) {
     return res.status(400).json({ 
       message: "Display name contains invalid characters." 
