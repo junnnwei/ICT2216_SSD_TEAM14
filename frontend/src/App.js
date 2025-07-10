@@ -222,7 +222,6 @@ function App() {
 
   // USER INTERACTION TRACKING
   const resetInactivityTimer = useCallback(() => {
-    console.log("Resetting inactivity timer");
     if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
     if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
     setShowInactivityModal(false);
@@ -249,8 +248,6 @@ function App() {
       console.log("Not on /chat – skipping inactivity logic");
       return;
     }
-    console.log("Current path:", location.pathname);
-    console.log("Is chat page:", isChatPage);
     const activityEvents = ["mousemove", "keydown", "click", "touchstart"];
     const handleActivity = () => resetInactivityTimer();
 
