@@ -110,6 +110,8 @@ const AddFriend = ({ currentUserId, onClose }) => {
         } catch (jsonError) {
           // If response is not JSON, fall back to text
           const message = await searchRes.text();
+
+          console.error("Search error:", err);
           setError(message || "Search failed.");
         }
         return;
