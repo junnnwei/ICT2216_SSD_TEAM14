@@ -240,6 +240,7 @@ const MainChatPage = ({
             ...prev,
             { ...msg, content: "[Decryption failed]" },
           ]);
+          loadChatList();
         }
       }
     };
