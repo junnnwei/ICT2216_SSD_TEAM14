@@ -44,7 +44,6 @@ const AdminPage = ({ userId, userIsAdmin, setUserId }) => {
   useEffect(() => {
     if (socketRef.current && userId) {
       socketRef.current.emit("authenticate", { userId });
-      console.log("Socket authenticated with user ID:", userId);
     }
   }, [userId]);
 

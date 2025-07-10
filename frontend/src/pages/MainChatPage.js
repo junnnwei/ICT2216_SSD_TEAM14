@@ -75,29 +75,18 @@ const MainChatPage = ({
     const params = new URLSearchParams(location.search);
 
     if (currentUserId) {
-      console.log("Fetching user premium status for:", currentUserId);
-
       fetchWithAuth(`${API_BASE}/user/${currentUserId}`, {
         method: "GET",
         credentials: "include",
       })
         .then((response) => {
-          console.log("Response status:", response.status);
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
           }
           return response.json();
         })
         .then((userData) => {
-          console.log("User data received:", userData);
-          console.log(
-            "is_premium value:",
-            userData.is_premium,
-            typeof userData.is_premium
-          );
-
           if (userData.is_premium === 1 || userData.is_premium === true) {
-            console.log("Setting premium status to true");
             setUserIsPremium(true);
 
             // Only show success popup if coming from payment
@@ -105,10 +94,6 @@ const MainChatPage = ({
               setShowPremiumSuccess(true);
             }
           } else {
-            console.log(
-              "User is not premium yet, is_premium value:",
-              userData.is_premium
-            );
             setUserIsPremium(false);
           }
 
@@ -136,7 +121,6 @@ const MainChatPage = ({
   }, []);
   useEffect(() => {
     socketRef.current.emit("authenticate", { userId: currentUserId });
-    console.log("Socket authenticated with user ID:", currentUserId);
   }, [currentUserId]);
 
   useEffect(() => {
