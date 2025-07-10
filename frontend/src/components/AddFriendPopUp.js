@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { API_BASE } from "../utils/api";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import PropTypes from "prop-types";
 
 const AddFriend = ({ currentUserId, onClose }) => {
   const [query, setQuery] = useState("");
@@ -67,7 +68,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
   // Search for users
   const handleSearch = async () => {
     const trimmedQuery = query.trim();
-    
+
     // Frontend validation
     if (trimmedQuery === "") {
       setError("Please enter a search query.");
@@ -86,7 +87,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
 
     setLoading(true);
     setError(""); // Clear previous errors
-    
+
     try {
       const [searchRes, pending, friendList] = await Promise.all([
         fetchWithAuth(`${API_BASE}/users/search?q=${trimmedQuery}`),
@@ -98,7 +99,8 @@ const AddFriend = ({ currentUserId, onClose }) => {
         // Handle error response
         try {
           const errorData = await searchRes.json();
-          const message = errorData.error || errorData.message || "Search failed.";
+          const message =
+            errorData.error || errorData.message || "Search failed.";
           setError(message);
         } catch (jsonError) {
           // If response is not JSON, fall back to text
@@ -179,7 +181,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
           <p className="error">{error}</p>
         </div>
       )}
-      
+
       <div className="search">
         <input
           type="text"
@@ -235,6 +237,12 @@ const AddFriend = ({ currentUserId, onClose }) => {
       </button>
     </div>
   );
+};
+
+AddFriend.propTypes = {
+  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+    .isRequired,
+  onClose: PropTypes.func.isRequired,
 };
 
 export default AddFriend;
