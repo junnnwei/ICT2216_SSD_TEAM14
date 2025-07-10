@@ -243,7 +243,6 @@ const RegisterForm = () => {
       }
 
       const data = await response.json();
-      console.log("Registration successful:", data);
       setSubmitted(true);
       success = true;
     } catch (error) {
