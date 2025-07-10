@@ -7,6 +7,7 @@ const ProfilePopup = ({ onClose }) => {
   const [user, setUser] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [displayName, setDisplayName] = useState("");
+  const [error, setError] = useState("");
 
   // Change Password states
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -19,6 +20,25 @@ const ProfilePopup = ({ onClose }) => {
   const [successMessage, setSuccessMessage] = useState("");
 
   const pwRegex = /^.{8,64}$/;
+
+  // Display Name validation handler
+  const handleDisplayName = (e) => {
+    const value = e.target.value;
+
+    // Enforce max length
+    if (value.length > 50) {
+      setError("Display name must be 50 characters or fewer.");
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9\s\-_'.]*$/.test(value)) {
+      setError("Display name contains invalid characters.");
+      return;
+    }
+
+    setDisplayName(value);
+    setError(""); // Clear error if validation passes
+  };
 
   function getNewPasswordError(newPassword, oldPassword) {
     if (newPassword === oldPassword) {
@@ -63,17 +83,60 @@ const ProfilePopup = ({ onClose }) => {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!user) return;
-    const res = await fetchWithAuth(`${API_BASE}/user/${user.id}/display_name`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ display_name: displayName }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      setUser({ ...user, display_name: displayName });
-      setEditMode(false);
-    } else {
-      alert("Failed to update profile.");
+
+    if (!displayName.trim()) {
+      setError("Display name cannot be empty.");
+      return;
+    }
+
+    if (displayName.length > 50) {
+      setError("Display name must be 50 characters or fewer.");
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9\s\-_'.]*$/.test(displayName)) {
+      setError("Display name contains invalid characters.");
+      return;
+    }
+
+    try {
+      const res = await fetchWithAuth(`${API_BASE}/user/${user.id}/display_name`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ display_name: displayName }),
+      });
+
+      if (!res.ok) {
+        // Handle error response like RegisterForm.js
+        try {
+          const errorData = await res.json();
+          const message = errorData.error || errorData.message || "Failed to update profile.";
+          setError(message);
+        } catch (jsonError) {
+          // If response is not JSON, fall back to text
+          const message = await res.text();
+          setError(message || "Failed to update profile.");
+        }
+        return;
+      }
+
+      const data = await res.json();
+      if (data.success) {
+        setUser({ ...user, display_name: displayName });
+        setEditMode(false);
+        setError(""); // Clear any existing errors
+        setSuccessMessage("Profile updated successfully!");
+        
+        // Clear success message after 3 seconds
+        setTimeout(() => {
+          setSuccessMessage("");
+        }, 3000);
+      } else {
+        setError("Failed to update profile.");
+      }
+    } catch (error) {
+      console.error("Profile update error:", error);
+      setError("Failed to update profile. Please try again.");
     }
   };
 
@@ -195,12 +258,20 @@ const handleChangePassword = async (e) => {
       {user ? (
         editMode ? (
           <form onSubmit={handleEditSubmit}>
+            {(error || successMessage) && (
+              <div className="message-overlay">
+                {error && <p className="error">{error}</p>}
+                {successMessage && <p className="success">{successMessage}</p>}
+              </div>
+            )}
             <label>
               Display Name:
               <input
                 type="text"
                 value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
+                maxLength={50}
+                onChange={handleDisplayName}
+                placeholder="Enter your display name"
               />
             </label>
             <br />

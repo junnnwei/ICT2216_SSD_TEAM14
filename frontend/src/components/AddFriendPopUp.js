@@ -9,6 +9,7 @@ const AddFriend = ({ currentUserId, onClose }) => {
   const [pendingRequests, setPendingRequests] = useState([]);
   const [friends, setFriends] = useState([]);
   const [incomingRequests, setIncomingRequests] = useState([]);
+  const [error, setError] = useState("");
 
   const fetchPendingRequests = async () => {
     const sentRes = await fetchWithAuth(
@@ -49,17 +50,63 @@ const AddFriend = ({ currentUserId, onClose }) => {
     preloadData();
   }, [currentUserId]);
 
+  // Search query validation handler
+  const handleQueryChange = (e) => {
+    const value = e.target.value;
+
+    // Enforce max length
+    if (value.length > 50) {
+      setError("Search query must be 50 characters or fewer.");
+      return;
+    }
+
+    setQuery(value);
+    setError(""); // Clear error if validation passes
+  };
+
   // Search for users
   const handleSearch = async () => {
-    if (query.trim() === "") return;
+    const trimmedQuery = query.trim();
+    
+    // Frontend validation
+    if (trimmedQuery === "") {
+      setError("Please enter a search query.");
+      return;
+    }
+
+    if (trimmedQuery.length > 50) {
+      setError("Search query must be 50 characters or fewer.");
+      return;
+    }
+
+    if (trimmedQuery.length < 1) {
+      setError("Search query must be at least 1 character.");
+      return;
+    }
 
     setLoading(true);
+    setError(""); // Clear previous errors
+    
     try {
       const [searchRes, pending, friendList] = await Promise.all([
-        fetchWithAuth(`${API_BASE}/users/search?q=${query}`),
+        fetchWithAuth(`${API_BASE}/users/search?q=${trimmedQuery}`),
         fetchPendingRequests(),
         fetchFriends(),
       ]);
+
+      if (!searchRes.ok) {
+        // Handle error response
+        try {
+          const errorData = await searchRes.json();
+          const message = errorData.error || errorData.message || "Search failed.";
+          setError(message);
+        } catch (jsonError) {
+          // If response is not JSON, fall back to text
+          const message = await searchRes.text();
+          setError(message || "Search failed.");
+        }
+        return;
+      }
 
       const users = await searchRes.json();
       // const pendingRequests = pending;
@@ -132,12 +179,19 @@ const AddFriend = ({ currentUserId, onClose }) => {
   return (
     <div className="addfriend-popup">
       <div className="header">Add Friend</div>
+      {error && (
+        <div className="message-overlay">
+          <p className="error">{error}</p>
+        </div>
+      )}
+      
       <div className="search">
         <input
           type="text"
           placeholder="Search by username..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          maxLength={50}
+          onChange={handleQueryChange}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
         />
         <button onClick={handleSearch} disabled={loading}>
