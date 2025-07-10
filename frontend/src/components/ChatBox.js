@@ -150,20 +150,13 @@ const ChatBox = ({
       <div className="chat-box">
         {selectedChatId ? (
           <>
-            <h2
-              className="chat-header"
+            <button
               onClick={() => setPopupUserId(selectedChatUserId)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  setPopupUserId(selectedChatUserId);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              style={{ cursor: "pointer" }}
+              className="chat-header-button"
+              style={{ all: "unset", cursor: "pointer" }}
             >
-              {selectedChatName} 👤
-            </h2>
+              <h2 className="chat-header">{selectedChatName} 👤</h2>
+            </button>
 
             <div className="messages">
               {messages.map((msg) => (
