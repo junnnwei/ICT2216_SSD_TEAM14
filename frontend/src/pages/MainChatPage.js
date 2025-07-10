@@ -466,7 +466,18 @@ const MainChatPage = ({
 
   return (
     <div className="main-container">
-      {isPopupActive && <div className="overlay" onClick={closePopups}></div>}
+      {isPopupActive && (
+        <div
+          className="overlay"
+          onClick={closePopups}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") closePopups();
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label="Close popup"
+        ></div>
+      )}
       <div className={`sidebar ${isPopupActive ? "sidebar-dimmed" : ""}`}>
         <div className="top-bar" style={{ justifyContent: "space-between" }}>
           <button
@@ -584,7 +595,7 @@ const MainChatPage = ({
             </button>
             {userIsPremium ? (
               <div className="premium-badge premium-badge-flex">
-                🌟 Premium User
+                🌟 Premium User {""}
                 <span
                   className="info-icon push-right"
                   title="How to use premium"
