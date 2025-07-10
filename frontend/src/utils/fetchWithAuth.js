@@ -1,7 +1,7 @@
 
 import { getCsrfToken, setCsrfToken } from "./csrfStore";
 
-const API_BASE = process.env.REACT_APP_API_BASE || ""; // or use from env vars
+const API_BASE = process.env.REACT_APP_API_BASE || ""; 
 const isPublicRoute = (path) =>
   ["/login", "/register", "/forgotpassword", "/resetpassword", "/verifyemail", "/resend-verification"].includes(path);
 
@@ -10,8 +10,6 @@ export const fetchWithAuth = async (url, options = {}) => {
     ...(options.headers || {}),
     ...(getCsrfToken() ? { "X-CSRF-Token": getCsrfToken() } : {}),
   };
-
-  console.log("Using CSRF token in request:", getCsrfToken());
 
   let response = await fetch(url, {
     ...options,
@@ -25,7 +23,6 @@ export const fetchWithAuth = async (url, options = {}) => {
       method: "POST",
       credentials: "include",
     });
-    console.log("Refresh response:", refresh);
 
     if (getCsrfToken()) {
       headers["X-CSRF-Token"] = getCsrfToken();
@@ -51,7 +48,7 @@ export const fetchWithAuth = async (url, options = {}) => {
           window.location.href = "/login";
         }
       } catch (logoutError) {
-        console.warn("⚠️ Failed to call /logout:", logoutError);
+        //console.warn("⚠️ Failed to call /logout:", logoutError);
       }
       throw new Error("Session expired. Please log in again.");
     }

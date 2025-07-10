@@ -320,9 +320,6 @@ exports.totpVerifyLogin = (req, res) => {
               await redis.set(`csrf:${jti}`, csrfToken, { EX: refreshTokenExpirySeconds });
               
               // Log the successful login
-              console.log("CSRF token stored in Redis:", csrfToken);
-              console.log("Refresh token stored in Redis with JTI:", jti);
-              console.log("User IP:", userIp);
               logger.info(
                 user.user_role_id === 1
                   ? "Admin logged in successfully"
@@ -363,7 +360,6 @@ exports.totpVerifyLogin = (req, res) => {
                 message: "2FA login successful",
                 csrf_token: csrfToken,
               });
-              console.log("Cookies set, sending response");
             } catch (err) {
               console.error("Redis or token error:", err);
               res.status(500).json({ message: "Server error during login." });

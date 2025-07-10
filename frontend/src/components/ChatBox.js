@@ -113,6 +113,15 @@ const ChatBox = ({
 
     try {
       // Database Payload Validation
+      const data = await fetchWithAuth(`${API_BASE}/me`, {
+        credentials: "include",
+      });
+
+      if (!data.ok) {
+        console.warn("User not authenticated or session expired.");
+        return;
+      }
+
       const res = await fetchWithAuth(`${API_BASE}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -229,7 +229,7 @@ app.get("/me", authenticateToken, authController.me);
 
 // Admin Controller -----------------------------------------------------------------------------------------
 // logs that can be viewed at admin homepage
-app.get("/admin/logs", adminController.adminLog);
+app.get("/admin/logs", validateCsrf, adminController.adminLog);
 
 // Payment Controller -----------------------------------------------------------------------------------------
 // Stripe payment functions ---------------------------------------------------------------------------------
@@ -245,30 +245,31 @@ app.post("/purchaseFeature", paymentController.purchaseFeature);
 
 // Chat Controller -----------------------------------------------------------------------------------------
 // To send message regardless of content type
-app.post("/sendMessage", chatController.sendMessage);
+app.post("/sendMessage", validateCsrf, chatController.sendMessage);
 // To get list of chats of user by user_id
 app.get("/chats/:userId", validateCsrf, chatController.getChatsByUserId);
 // To get all messages of a chat by chat_id
 app.get("/chatMessages/:chat_id", chatController.getMessagesByChatId);
 // Create 1-1 chats
-app.post("/chat/create", chatController.createChat);
+app.post("/chat/create", validateCsrf, chatController.createChat);
 
 // Friend Controller -----------------------------------------------------------------------------------------
 // Send friend request
 app.post("/friend_requests", friendController.sendFriendRequest);
 // Get friend requests received by a user
-app.get("/friend_requests/:userId", friendController.getFriendRequestByUser);
-app.post("/acceptFriend", friendController.acceptFriend);
+app.get("/friend_requests/:userId", validateCsrf, friendController.getFriendRequestByUser);
+app.post("/acceptFriend", validateCsrf, friendController.acceptFriend);
 // Remove friend
-app.post("/removeFriend", friendController.removeFriend);
+app.post("/removeFriend", validateCsrf, friendController.removeFriend);
 // cancel friend request
-app.post("/cancel_friend_request", friendController.cancelFriendRequest);
+app.post("/cancel_friend_request", validateCsrf, friendController.cancelFriendRequest);
 app.get(
   "/friend_requests_sent/:userId",
+  validateCsrf,
   friendController.getFriendRequestSentByUser
 );
 // Get all friends for a user
-app.get("/friends/:userId", friendController.getAllFriendsOfUser);
+app.get("/friends/:userId", validateCsrf, friendController.getAllFriendsOfUser);
 
 // Vault Controller -----------------------------------------------------------------------------------------
 /* Feature: Vault Passcode */
@@ -317,7 +318,7 @@ app.get("/check_email", userController.checkEmail);
 // Get user info by user ID
 app.get("/user/:id", validateCsrf, userController.getUserInfoById);
 // Update display name
-app.put("/user/:id/display_name", userController.updateDisplayName);
+app.put("/user/:id/display_name", validateCsrf, userController.updateDisplayName);
 // Update premium status
 app.put(
   "/user/:id/is_premium",
@@ -414,7 +415,7 @@ cron.schedule("0 0 * * *", () => {
       console.error("❌ Failed to archive logs:", err);
     } else {
       console.log(
-        `✅ Archived ${result.affectedRows} log(s) to app_logs_archive`
+        `Archived ${result.affectedRows} log(s) to app_logs_archive`
       );
 
       db.query(deleteQuery, (err2, result2) => {
@@ -422,7 +423,7 @@ cron.schedule("0 0 * * *", () => {
           console.error("❌ Failed to delete old logs after archive:", err2);
         } else {
           console.log(
-            `🗑️ Deleted ${result2.affectedRows} old log(s) from app_logs`
+            `Deleted ${result2.affectedRows} old log(s) from app_logs`
           );
         }
       });
@@ -434,8 +435,7 @@ cron.schedule("0 0 * * *", () => {
 async function validateCsrf(req, res, next) {
   const csrfHeader = req.headers["x-csrf-token"];
   const refreshToken = req.cookies?.refresh_token;
-  console.log("CSRF header:", csrfHeader);
-  console.log("Refresh token:", refreshToken);
+
 
   if (!csrfHeader || !refreshToken) {
     console.warn("Missing CSRF or refresh token");
@@ -445,10 +445,9 @@ async function validateCsrf(req, res, next) {
   try {
     const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
     const jti = decoded.jti;
-    console.log("Decoded JTI:", jti);
 
     const storedToken = await redis.get(`csrf:${jti}`);
-    console.log("Stored CSRF token from Redis:", storedToken);
+
 
     if (!storedToken || storedToken !== csrfHeader) {
       console.warn("CSRF token mismatch");

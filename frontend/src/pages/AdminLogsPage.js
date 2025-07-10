@@ -4,6 +4,7 @@ import { API_BASE } from "../utils/api";
 import logoutIcon from "../assets/log-out.svg";
 import "../styles/AdminPage.css";
 import PropTypes from "prop-types";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 const AdminLogsPage = ({ setUserId }) => {
   const [logs, setLogs] = React.useState([]);
@@ -68,7 +69,7 @@ const AdminLogsPage = ({ setUserId }) => {
         if (startDate) queryParams.append("startDate", startDate);
         if (endDate) queryParams.append("endDate", endDate);
 
-        const res = await fetch(
+        const res = await fetchWithAuth(
           `${API_BASE}/admin/logs?${queryParams.toString()}`
         );
 

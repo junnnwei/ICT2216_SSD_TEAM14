@@ -396,10 +396,8 @@ exports.refreshToken = async (req, res) => {
   let userIp = req.ip;
   userIp = normalizeIp(userIp);
 
-  console.log("Refresh token called");
 
   if (!refreshToken) {
-    console.warn("No refresh token cookie");
     return res.sendStatus(401);
   }
 
@@ -417,7 +415,6 @@ exports.refreshToken = async (req, res) => {
         return res.sendStatus(403);
       }
 
-      console.log("JWT decoded:", decoded);
       const oldJti = decoded.jti;
       const userId = decoded.id;
 
@@ -471,7 +468,7 @@ exports.refreshToken = async (req, res) => {
         await redis.set(`csrf:${newJti}`, newCsrfToken, {
           EX: newRefreshTokenExpirySeconds,
         });
-        console.log("New refresh token and CSRF token stored in Redis");
+       
         // Step 5: Generate new access token
         const newAccessToken = jwt.sign(
           {
@@ -511,7 +508,6 @@ exports.refreshToken = async (req, res) => {
           csrf_token: newCsrfToken, // 👈 returned to frontend
         });
 
-        console.log("Access token & CSRF token refreshed");
       } catch (error) {
         console.error("Error during refresh-token:", error);
         res.sendStatus(500);

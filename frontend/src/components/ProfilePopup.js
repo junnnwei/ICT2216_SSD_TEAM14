@@ -100,6 +100,15 @@ const ProfilePopup = ({ onClose }) => {
     }
 
     try {
+        const data1 = await fetchWithAuth(`${API_BASE}/me`, {
+          credentials: "include",
+        });
+
+        if (!data1.ok) {
+          console.warn("User not authenticated or session expired.");
+          return;
+        }
+        
       const res = await fetchWithAuth(
         `${API_BASE}/user/${user.id}/display_name`,
         {
@@ -217,6 +226,15 @@ const ProfilePopup = ({ onClose }) => {
     }
 
     try {
+      const res = await fetchWithAuth(`${API_BASE}/me`, {
+          credentials: "include",
+        });
+
+        if (!res.ok) {
+          console.warn("User not authenticated or session expired.");
+          return;
+        }
+        
       const response = await fetchWithAuth(`${API_BASE}/user/change-password`, {
         method: "POST",
         credentials: "include",
