@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { API_BASE } from '../utils/api';
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import PropTypes from "prop-types";
 
 // popup for friend list
 const FriendListPopUp = ({ currentUserId, onClose }) => {
@@ -103,5 +104,11 @@ const FriendListPopUp = ({ currentUserId, onClose }) => {
     </div>
   );
 };
+
+FriendListPopUp.propTypes = {
+  currentUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  onClose: PropTypes.func.isRequired,
+};
+
 
 export default FriendListPopUp;
