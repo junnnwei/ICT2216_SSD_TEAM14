@@ -118,6 +118,8 @@ const ProfilePopup = ({ onClose }) => {
             errorData.error || errorData.message || "Failed to update profile.";
           setError(message);
         } catch (jsonError) {
+          console.error("Failed to parse JSON response:", jsonError);
+
           // If response is not JSON, fall back to text
           const message = await res.text();
           setError(message || "Failed to update profile.");
