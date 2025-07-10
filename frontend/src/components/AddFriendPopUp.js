@@ -109,10 +109,8 @@ const AddFriend = ({ currentUserId, onClose }) => {
       }
 
       const users = await searchRes.json();
-      // const pendingRequests = pending;
       const friendIds = friendList;
 
-      // setPendingRequests(pendingRequests);
       setIncomingRequests(pending.received);
       setFriends(friendIds);
 
@@ -141,8 +139,6 @@ const AddFriend = ({ currentUserId, onClose }) => {
           receiver_id,
         }),
       });
-      // await fetchPendingRequests();
-      // setPendingRequests((prev) => [...prev, receiver_id]);
       const pending = await fetchPendingRequests();
       setPendingRequests(pending.sent);
       setIncomingRequests(pending.received);
@@ -165,7 +161,6 @@ const AddFriend = ({ currentUserId, onClose }) => {
           receiver_id,
         }),
       });
-      // setPendingRequests((prev) => prev.filter((id) => id !== receiver_id));
       const pending = await fetchPendingRequests();
       setPendingRequests(pending.sent);
       setIncomingRequests(pending.received);
