@@ -82,7 +82,7 @@ if (process.env.NODE_ENV === "test") {
 else {
   authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 50,
+    max: 30,
     message: { message: "Too many attempts, please try again later." },
     handler: (req, res, next, options) => {
       console.warn(`Rate limit exceeded for IP: ${req.ip}`);

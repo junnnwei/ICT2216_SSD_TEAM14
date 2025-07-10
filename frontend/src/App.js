@@ -243,6 +243,18 @@ function App() {
     }
   };
 
+  const TOTPGuard = ({ totpToken }) => {
+    if (!totpToken) {
+      return <Navigate to="/login" replace />;
+    }
+
+    return <Outlet />;
+  };
+
+  TOTPGuard.propTypes = {
+    totpToken: PropTypes.string,
+  };
+
   useEffect(() => {
     if (!isChatPage) {
       console.log("Not on /chat – skipping inactivity logic");
@@ -341,7 +353,8 @@ function App() {
           path="/totp-setup"
           element={<TOTPSetup setupToken={setupToken} />}
         />
-        <Route
+        <Route element={<TOTPGuard totpToken={totpToken} />}>
+          <Route
           path="/totp-verify"
           element={
             <TOTPVerify
@@ -354,6 +367,7 @@ function App() {
             />
           }
         />
+        </Route>
 
         <Route element={<VaultSetupGuard userId={userId} />}>
           <Route path="/vault-setup" element={<VaultSetup />} />
