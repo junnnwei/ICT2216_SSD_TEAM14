@@ -168,6 +168,8 @@ const MainChatPage = ({
 
     // Websocket: Receive live message & perform decryption logic
     const handleReceiveMessage = async (msg) => {
+      loadChatList();
+
       if (selectedChatId && msg.chat_id === selectedChatId) {
         try {
           const aesKey = getAESKey(msg.chat_id);
@@ -223,8 +225,6 @@ const MainChatPage = ({
             { ...msg, content: "[Decryption failed]" },
           ]);
         }
-
-        loadChatList();
       }
     };
 
@@ -585,7 +585,7 @@ const MainChatPage = ({
               <div className="premium-badge premium-badge-flex">
                 🌟 Premium User {""}
                 <button
-                type="button"
+                  type="button"
                   className="info-icon push-right"
                   title="How to use premium"
                   onClick={() => setShowPremiumTutorial(true)}
