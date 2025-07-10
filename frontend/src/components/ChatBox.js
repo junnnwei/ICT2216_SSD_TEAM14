@@ -304,11 +304,11 @@ ChatBox.propTypes = {
   setShowAttachPhoto: PropTypes.func,
   showAttachPhoto: PropTypes.bool,
   loadChatList: PropTypes.func,
-  socketRef: PropTypes.object,
+  socketRef: PropTypes.shape({ current: PropTypes.any }),
   selectedChatUserId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   userIsPremium: PropTypes.bool,
   userIsAdmin: PropTypes.bool,
-  socketRef: PropTypes.shape({ current: PropTypes.any }),
+  checkIfStillFriends: PropTypes.func,
 };
 
 export default ChatBox;
