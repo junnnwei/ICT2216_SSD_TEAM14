@@ -26,7 +26,6 @@ import {
 } from "react-router-dom";
 import axios from "axios";
 import { fetchWithAuth } from "./utils/fetchWithAuth";
-//import useDevToolsDetector from './utils/test';
 import LoadingSpinner from "./components/LoadingSpinner";
 
 function App() {
@@ -54,11 +53,6 @@ function App() {
   const [showInactivityModal, setShowInactivityModal] = useState(false);
   const inactivityTimerRef = useRef(null);
   const logoutTimerRef = useRef(null);
-
-  // To verify vault keys clearance:
-  // useEffect(() => {
-  //   console.log("vaultKeys updated:", vaultKeys);
-  // }, [vaultKeys]);
 
   const API_BASE = process.env.REACT_APP_API_BASE;
 
