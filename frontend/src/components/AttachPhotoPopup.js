@@ -1,3 +1,6 @@
+import React from "react";
+import PropTypes from "prop-types";
+
 const AttachPhotoPopup = ({
   onClose,
   handleFileChange,
@@ -14,6 +17,13 @@ const AttachPhotoPopup = ({
       <button onClick={onClose}>Close</button>
     </div>
   );
+};
+
+AttachPhotoPopup.propTypes = {
+  onClose: PropTypes.func.isRequired,
+  handleFileChange: PropTypes.func.isRequired,
+  handleUpload: PropTypes.func.isRequired,
+  selectedFile: PropTypes.string,
 };
 
 export default AttachPhotoPopup;
