@@ -601,11 +601,10 @@ exports.register = async (req, res) => {
   if (sanitizedData.email.length > 32) {
     return res.status(400).send("Email must be 32 characters or fewer.");
   }
-  if (password.length > 64) {
-    return res.status(400).send("Password must be 64 characters or fewer.");
-  }
-  if (password.length < 8) {
-    return res.status(400).send("Password must be at least 8 characters.");
+
+  if (password.length < 8 || password.length > 64) {
+    return res
+      .status(400).send("Password must be at least 8 characters (max 64).");
   }
 
   // Format validation

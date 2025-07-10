@@ -70,7 +70,7 @@ describe('Registration Tests', () => {
       }, { timeout: 10000 }); // Axios timeout
     } catch (err) {
         expect(err.response.status).to.equal(400);
-        expect(err.response.data).to.equal("Please fill in all required fields.");
+        expect(err.response.data).to.equal("All fields are required.");
     }
   });
 
@@ -88,7 +88,7 @@ describe('Registration Tests', () => {
       });
     } catch (err) {
       expect(err.response.status).to.equal(400);
-      expect(err.response.data).to.equal('Email must be 7digits@sit.singaporetech.edu.sg.');
+      expect(err.response.data).to.equal('Email must be in format: 7digits@sit.singaporetech.edu.sg');
     }
   });
 
