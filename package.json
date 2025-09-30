@@ -6,7 +6,7 @@
     "test": "node --no-warnings ./node_modules/mocha/bin/mocha tests/**/*.test.js"
   },
   "devDependencies": {
-    "axios": "^1.10.0",
+    "axios": "^1.12.2",
     "chai": "^4.5.0",
     "cross-env": "^7.0.3",
     "mocha": "^11.7.1"
